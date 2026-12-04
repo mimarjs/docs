@@ -51,7 +51,7 @@ route.fallback(notFound)
 
 Each registration returns the route for per-route settings: `.middleware(…)`, `.without(factory)`, `.where(…)`, `.limits({ body: '10mb' })`, `.timeout('5 minutes' | false)`.
 
-`resource` registers whichever of the seven actions the object exports. The parameter is the last segment without its trailing `s` (`photos` → `{photo}`), or `{ parameter: 'name' }`.
+`resource` registers whichever of the seven actions the object exports. The parameter is the last segment without its trailing `s`, in snake case (`photos` → `{photo}`, `blog-posts` → `{blog_post}`), or `{ parameter: 'name' }`. `mimar make:handler photos --resource` writes the seven handlers and prints the line to add ([Console commands](console.md#generators)).
 
 ## Links come from handlers, not names
 

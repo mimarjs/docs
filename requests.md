@@ -34,7 +34,7 @@ export function show(request: HttpRequest<{ post: string }>) {
 
 ## Reading the body
 
-Form and JSON input will be read through validation, which arrives in the next release. For webhooks and proxies there are raw accessors, each limited by the route's body size:
+Form, JSON and multipart input is read through [validation](validation.md): `await request.validate(StorePost)` returns the typed values, and `await request.query({ page: v.number() })` reads the query string. For webhooks and proxies there are raw accessors, each limited by the route's body size:
 
 <!-- snippet -->
 ```ts
@@ -45,6 +45,8 @@ const stream = request.stream()
 ```
 
 A body that is too large, malformed JSON, or JSON that is nested too deeply is answered (413 or 400) before your handler runs.
+
+Cookies are decrypted before the handler sees them: `request.cookie('theme')` gives the value the application set, or `undefined` if the visitor changed it ([Session](session.md#cookies)). Browsers send forms only as GET or POST, so a POST with a `_method` field or query parameter of `PUT`, `PATCH` or `DELETE` is routed as that method, and `request.method` says so.
 
 ## Coming from Laravel
 

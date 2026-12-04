@@ -14,7 +14,13 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Requests](requests.md) | What a handler receives |
 | [Responses](responses.md) | JSON, redirects, streams, files, and what JSON sends |
 | [Middleware](middleware.md) | `defineMiddleware`, the stacks, the built-in middleware |
-| [Error handling](errors.md) | `abort`, how errors become responses, reporting |
+| [Validation](validation.md) | Inputs, rules, failures for forms and JSON, Precognition |
+| [Session](session.md) | Session values, flash data, drivers, encrypted cookies |
+| [CSRF protection](csrf.md) | How forms from other sites are refused |
+| [Rate limiting](rate-limiting.md) | `throttle()` on routes, `rateLimit` for anything else |
+| [Views](views.md) | Server-rendered HTML with `html`, forms, head tags, translations |
+| [File uploads](uploads.md) | Validating and keeping uploaded files |
+| [Error handling](errors.md) | `abort`, how errors become responses, error pages, maintenance mode |
 | [Console commands](console.md) | `defineCommand`, arguments and flags, the io object |
 | [Logging](logging.md) | Structured logs, channels, levels, redaction |
 | [Testing](testing.md) | One application per test, requests, assertions, time |

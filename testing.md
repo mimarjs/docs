@@ -56,7 +56,9 @@ Run the suite with `npm test`. Each test runs inside its application's scope, so
 
 ## Requests
 
-`app.get`, `post`, `put`, `patch`, `delete`, `head` and `options` take a path and options: `{ json }`, `{ form }`, `{ body }`, `{ headers }`, `{ query }`. Clients with defaults: `app.withHeaders({...})`, `app.withToken(token)`, `app.from(url)`, `app.followingRedirects()`.
+`app.get`, `post`, `put`, `patch`, `delete`, `head` and `options` take a path and options: `{ json }`, `{ form }`, `{ multipart }` (with `fakeFile`, see [File uploads](uploads.md#testing)), `{ body }`, `{ headers }`, `{ query }`. Clients with defaults: `app.withHeaders({...})`, `app.withToken(token)`, `app.from(url)`, `app.followingRedirects()`, `app.withIp(address)`.
+
+Each client keeps its cookies between requests, as a browser does, so a session carries from one request to the next. `app.withSession({...})` starts with session values, `app.withCookie(name, value)` sends an encrypted cookie, `app.session()` reads the current session, and `app.withCsrf()` makes requests that must pass the [CSRF check](csrf.md#testing).
 
 ## Assertions
 
@@ -67,6 +69,10 @@ Run the suite with `npm test`. Each test runs inside its application's scope, so
 | `assertHeader(name, value?)`, `assertHeaderMissing(name)` | headers |
 | `assertJson(subset)`, `assertExactJson(value)`, `assertJsonPath('data.0.title', value)` | the JSON body |
 | `assertSee(text)`, `assertDontSee(text)` | the body text |
+| `assertTooManyRequests()` | a 429 |
+| `assertInvalid(['title'])`, `assertInvalid({ title: 'required' })`, `assertValid(fields?)` | validation errors, as JSON or flashed to the session |
+| `assertSessionHas(key, value?)`, `assertSessionMissing(key)`, `assertFlash(key, value?)` | the session after the request |
+| `assertCookie(name, value?)`, `assertCookieMissing(name)`, `assertCookieExpired(name)` | cookies the response set (decrypted) |
 
 A failed assertion shows the response it got.
 

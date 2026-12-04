@@ -1,0 +1,54 @@
+# CSRF protection
+
+Another site can make a visitor's browser send a form to yours, with your cookies attached. The `csrf()` middleware in the `web` stack refuses such requests, so a signed-in visitor cannot be made to post, pay or delete without knowing it.
+
+```ts
+import { type HttpRequest, html } from 'mimar/http'
+import { csrfField, html as markup } from 'mimar/view'
+
+export function edit(_request: HttpRequest) {
+    return html(markup`<form method="post" action="/profile">
+    ${csrfField()}
+    <input name="name">
+    <button>Save</button>
+</form>`)
+}
+```
+
+## The check
+
+A request passes when one of these holds:
+
+1. It is a `GET`, `HEAD` or `OPTIONS` request, which must never change anything.
+2. The browser marks it `Sec-Fetch-Site: same-origin`, which every current browser does for your own pages and which no page can forge.
+3. It carries the session's token: the `_token` form field (`csrfField()`), the `X-CSRF-TOKEN` header, or the `X-XSRF-TOKEN` header.
+
+Anything else fails with 419: "CSRF token mismatch." for JSON clients, a "Page Expired" page for browsers. Put your own page in `resources/views/errors/419.ts` ([Error handling](errors.md)).
+
+For JavaScript clients the middleware sets an `XSRF-TOKEN` cookie that scripts can read. Axios and similar clients send it back as `X-XSRF-TOKEN` by themselves; otherwise send `session.token()` as `X-CSRF-TOKEN`.
+
+`session.regenerate()` on sign-in gives the session a new token, so a token seen before sign-in stops working.
+
+## Options
+
+<!-- snippet -->
+```ts
+.withMiddleware((middleware) => {
+    middleware.web.replace(csrf, csrf({ except: ['/webhooks/*'] }))
+})
+```
+
+| Option | Does |
+| --- | --- |
+| `except` | Paths that skip the check: webhooks from services that sign their requests instead |
+| `originOnly: true` | Accept only `Sec-Fetch-Site: same-origin`, never a token: for routes no script should call |
+
+`api` routes have no session and no CSRF check; they authenticate each request with a token instead.
+
+## Testing
+
+Test requests pass the check, as same-origin requests do. To test the check itself, `app.withCsrf()` makes requests that must carry the token: `await client.csrfToken()` gives it.
+
+## Coming from Laravel
+
+The same token, field, headers, `XSRF-TOKEN` cookie and 419 status. The `Sec-Fetch-Site` check comes first, as in Laravel Rust, so most requests from your own pages pass without reading a token.

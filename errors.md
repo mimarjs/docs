@@ -23,10 +23,46 @@ export function show(request: HttpRequest<{ post: string }>) {
 
 1. If it has a `render(request)` method, its response is used.
 2. Else, if `exceptions.render(ErrorClass, fn)` matches it, that response is used.
-3. Else, if it has a `status` from 400 to 599, that status is rendered: JSON for API clients and `api` routes, an HTML page for browsers, plain text otherwise.
+3. Else, if it has a `status` from 400 to 599, that status is rendered: JSON for API clients and `api` routes, an HTML page for browsers (yours, if you made one: see below), plain text otherwise.
 4. Else it is a 500.
 
-Errors with a status of 500 or more, and errors without one, are **reported**: logged with the request's context and passed to your report hooks, once. 4xx errors are not reported. Outside debug mode a 500's message is replaced by "Server Error".
+Errors with a status of 500 or more, and errors without one, are **reported**: logged with the request's context and passed to your report hooks, once. 4xx errors are not reported.
+
+With `APP_DEBUG=false`, which production must use, a server error never shows its message or its stack: the page, the JSON and the text all say "Server Error". A 4xx keeps its message, which you wrote for the visitor (`abort(403, 'Only the author can do that.')`).
+
+The framework's own errors use their Laravel statuses: 419 for a failed [CSRF check](csrf.md), 422 for [validation](validation.md), 429 for a [rate limit](rate-limiting.md) (with `Retry-After`), 503 in maintenance mode.
+
+## Error pages
+
+Put a view in `resources/views/errors/` to replace the built-in page for a status: `404.ts`, `419.ts`, `503.ts`, or `4xx.ts` and `5xx.ts` for a whole range. Each default-exports a function of the error:
+
+```ts
+import { type ErrorPage, html } from 'mimar/view'
+
+export default (error: ErrorPage) => html`<!doctype html>
+<title>${error.status} ${error.title}</title>
+<h1>Lost? (${error.status})</h1>
+<p>${error.message}</p>
+<p><a href="/">Back to the home page</a></p>`
+```
+
+`error.status`, `error.title` ("Not Found") and `error.message` (the error's message for a 4xx, "Server Error" for a 5xx) are given. The pages are found when the application starts.
+
+## The debug page
+
+With `APP_DEBUG=true` (local development only), a server error in a browser shows the debug page instead: the error and its causes, each stack frame with the source lines around it, the request with its secrets redacted (`Authorization`, `Cookie`, …), and the context values set during the request. JSON clients get the message and the exception's name.
+
+## Maintenance mode
+
+`mimar down` answers every request with 503 and your `503.ts` page until `mimar up`. The health route keeps answering, so a load balancer keeps the instance.
+
+| Option | Does |
+| --- | --- |
+| `--retry=60` | Sends `Retry-After: 60` |
+| `--secret=let-me-in` | Visiting `/let-me-in` sets a cookie that lets that browser use the site while it is down |
+| `--with-secret` | Generates the secret and prints the link |
+
+The flag is a file in `storage/framework/`, so every process on the server sees it.
 
 ## Customising
 
@@ -36,8 +72,11 @@ Errors with a status of 500 or more, and errors without one, are **reported**: l
     exceptions.dontReport(CardDeclined)
     exceptions.report((error, information) => errorTracker.capture(error, information))
     exceptions.render(CardDeclined, () => json({ message: 'Your card was declined.' }, 402))
+    exceptions.dontFlash('card_number')
 })
 ```
+
+`dontFlash` names form fields that are never flashed back to a form that failed validation, on top of password fields, which never are.
 
 Record an error without failing the request with `report(error)` from `mimar`.
 

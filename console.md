@@ -64,7 +64,30 @@ Without a terminal, or with `--no-interaction`, a question takes its default or 
 
 ## Built-in commands
 
-`list`, `help`, `serve`, `about [--json]`, `route:list [--json] [--middleware]`, `env`, `key:generate`, `eval "<expression>"`, `docs [topic]`.
+`list`, `help`, `serve`, `about [--json]`, `route:list [--json] [--middleware]`, `env`, `key:generate`, `eval "<expression>"`, `docs [topic]`, `down [--secret=…] [--retry=…]` and `up` ([maintenance mode](errors.md#maintenance-mode)), and the generators below.
+
+## Generators
+
+A generator writes one file where it belongs and tells you what to add elsewhere. It never replaces a file (unless you pass `--force`) and never edits one:
+
+```
+$ mimar make:handler photos --resource
+Created app/http/handlers/photos.ts
+Add this to routes/web.ts:
+
+    import * as photos from 'app/http/handlers/photos'
+    route.resource('/photos', photos)
+```
+
+| Command | Writes |
+| --- | --- |
+| `make:handler photos` | `app/http/handlers/photos.ts` with an `index` page. `--resource` writes the seven resource actions; `--api` answers JSON (with `--resource`, the five without forms) and goes in `routes/api.ts`. `posts.comments` makes a nested resource, `/posts/{post}/comments`; `admin/users` a sub-folder. |
+| `make:middleware ensure-team-member` | `app/http/middleware/ensure-team-member.ts` |
+| `make:command send-emails` | `app/console/commands/send-emails.ts`, run as `mimar app:send-emails` (`--command=emails:send` names it) |
+| `make:provider billing` | `app/providers/billing-service-provider.ts`, and the line for `.withProviders([...])` |
+| `make:test posts` | `tests/feature/posts.test.ts`; with `--unit`, `tests/unit/posts.test.ts` |
+
+Names can be typed in any case: `make:handler BlogPosts` writes `blog-posts.ts`, exported as `blogPosts`, with the parameter `{blog_post}`. The generated files pass `tsc` and `biome check` as they are.
 
 ## Coming from Laravel
 

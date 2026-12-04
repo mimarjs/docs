@@ -1,0 +1,74 @@
+# File uploads
+
+A file arrives with a `multipart/form-data` request and is validated like any other field. The validated value is an `UploadedFile`, already on disk in a temporary folder.
+
+```ts
+import { copyFile, mkdir } from 'node:fs/promises'
+import { application } from 'mimar'
+import { type HttpRequest, json } from 'mimar/http'
+import { anyone, input, v } from 'mimar/validation'
+
+export const UpdateAvatar = input({
+    avatar: v.file().required().image().maxSize('2mb').dimensions({ maxWidth: 4000, maxHeight: 4000 }),
+}).authorize(anyone)
+
+export async function update(request: HttpRequest) {
+    const { avatar } = await request.validate(UpdateAvatar)
+    const folder = application().path('storage', 'app', 'avatars')
+    await mkdir(folder, { recursive: true })
+    // Name the file yourself: the extension comes from the detected type, never from the visitor's file name.
+    await copyFile(avatar.path, `${folder}/${crypto.randomUUID()}.${avatar.extension}`)
+    return json({ size: avatar.size, type: avatar.mimeType })
+}
+```
+
+The form needs `enctype="multipart/form-data"`. Storage disks arrive in a later release; until then, copy the file where it should live.
+
+## What a file tells you
+
+| Member | Is |
+| --- | --- |
+| `mimeType`, `extension` | The type detected from the file's first bytes, and its usual extension |
+| `name`, `clientMimeType` | What the browser claimed. Show the name to people if you like; never use either for a path or a decision. |
+| `size` | Bytes |
+| `path` | The temporary copy. It is removed after the response, whatever happened. |
+| `isImage()`, `dimensions()` | Whether it is an image, and its width and height |
+| `bytes()`, `stream()` | The contents |
+
+## Rules
+
+| Rule | Checks |
+| --- | --- |
+| `v.file()` | The field is a file |
+| `.maxSize('2mb')` | The largest file |
+| `.mimes('application/pdf', 'image/*')` | The detected type |
+| `.extensions('pdf', 'txt')` | The detected type's extension (not the file name's) |
+| `.image()` | JPEG, PNG, GIF, WebP, AVIF, HEIC, BMP or SVG |
+| `.dimensions({ minWidth, maxWidth, minHeight, maxHeight, width, height })` | An image's size |
+
+A file renamed to `photo.png` is still refused by `.image()`: the check reads the bytes.
+
+## Limits
+
+Files stream to disk as they arrive, so a large upload does not fill memory, and the request stops the moment it passes a limit. The defaults are 16 MB of files in total and 20 files per request; past either, the answer is 413. Change them for a route:
+
+<!-- snippet -->
+```ts
+route.post('/videos', videos.store).limits({ uploads: '2gb', files: 1 }).timeout('10 minutes')
+```
+
+## Testing
+
+<!-- snippet -->
+```ts
+import { fakeFile } from 'mimar/testing'
+
+await app.post('/avatar', { multipart: { avatar: fakeFile.image('me.png', 640, 480) } })
+await app.post('/avatar', { multipart: { avatar: fakeFile.text('notes.txt', 'hello') } })   // assertInvalid('avatar')
+```
+
+`fakeFile.create(name, size, claimedType?)` makes a file of any size.
+
+## Coming from Laravel
+
+The same rules (`image`, `mimes`, `extensions`, `max` as `maxSize`, `dimensions`), but types always come from the file's contents, as Laravel's `mimes` does, and there is no `$file->store()` until storage disks arrive.

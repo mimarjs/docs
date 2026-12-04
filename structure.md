@@ -9,14 +9,16 @@ A Mimar application keeps Laravel's layout. Each kind of file has one place, so 
 | `config/` | Settings the environment cannot express, one small file per concern |
 | `app/http/handlers/` | HTTP handlers, one file per resource |
 | `app/http/middleware/` | The application's middleware |
+| `app/http/inputs/` | [Validation](validation.md) inputs, one per form |
 | `app/providers/` | Service providers: container bindings and startup code |
 | `app/console/commands/` | Console commands, found automatically |
 | `app/models/`, `app/jobs/`, `app/events/`, `app/listeners/` | Arrive with the database, queue and event layers |
 | `routes/` | Route files: `web.ts`, `api.ts`, `channels.ts` |
 | `database/` | Migrations, factories, seeders |
-| `resources/` | Frontend code, views and styles |
+| `resources/` | Frontend code, styles, and [views](views.md) in `resources/views/` (error pages in `resources/views/errors/`) |
+| `lang/` | Translations, one `<locale>.json` per language |
 | `public/` | Files served as they are |
-| `storage/` | Logs, uploads, caches written by the application |
+| `storage/` | Logs, uploads, sessions (`storage/framework/sessions`), caches: what the application writes |
 | `tests/` | The test suite and its setup |
 
 ## Importing your own files

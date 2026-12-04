@@ -1,0 +1,92 @@
+# Views
+
+For the pages that do not need React (error pages, a guestbook, an admin screen, mail) a view is a function that returns HTML, built with the `html` tagged template. There is no template language and no file lookup: a layout is a function, a component is a function, and TypeScript checks them all.
+
+```ts
+import { type HttpRequest, view } from 'mimar/http'
+import { type Html, head, html } from 'mimar/view'
+
+function layout(body: Html): Html {
+    return html`<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        ${head()}
+    </head>
+    <body>${body}</body>
+</html>`
+}
+
+function postPage(post: { title: string; body: string; tags: string[] }): Html {
+    return layout(html`<article>
+        <h1>${post.title}</h1>
+        <p>${post.body}</p>
+        <ul>${post.tags.map((tag) => html`<li>${tag}</li>`)}</ul>
+    </article>`)
+}
+
+export function show(_request: HttpRequest<{ post: string }>) {
+    head.merge({ title: 'Hello <World>', description: 'The first post.' })
+    return view(postPage, { title: 'Hello <World>', body: 'Welcome.', tags: ['news'] })
+}
+```
+
+Keep views in `resources/views/` and import them as `app/resources/views/posts.ts`. `view(render, ...args)` calls the view and answers with its HTML.
+
+## Escaping
+
+Every value is escaped for the place it lands in, so text typed by a visitor cannot become markup:
+
+| Where | What happens |
+| --- | --- |
+| Element text | `<`, `>`, `&`, quotes are escaped |
+| A quoted attribute | Escaped; in `href`, `src`, `action` and the other URL attributes, a value that starts the URL must be `http`, `https`, `mailto`, `tel` or relative, or it becomes `about:invalid#unsafe` (no `javascript:` links) |
+| Inside a tag | An object of attributes: `<input ${{ name: 'email', required: true, disabled: false }}>` (`true` writes the bare name, `false` and `null` leave it out) |
+| Inside `<script>` | JSON that cannot end the script element |
+| `<title>`, `<textarea>` | Escaped as text |
+
+`null`, `undefined` and `false` render nothing; arrays are joined; an `Html` value (from `html`) is inserted as it is.
+
+Some places cannot be made safe by escaping, and a value there throws an error that says what to do instead: an event handler attribute (`onclick="…"`), an unquoted attribute, an attribute name, an HTML comment, `<style>`.
+
+`html.raw(text)` inserts text without escaping. It is the one thing to search for in a security review.
+
+## Forms
+
+<!-- snippet -->
+```ts
+html`<form method="post" action="${route(posts.update, { post: post.id })}">
+    ${csrfField()}
+    ${methodField('PUT')}
+    <input ${{ name: 'title', 'aria-invalid': errors.has('title') ? 'true' : false }} value="${old('title', post.title)}">
+    ${errors.has('title') ? html`<p class="error">${errors.first('title')}</p>` : null}
+</form>`
+```
+
+| Helper | Gives |
+| --- | --- |
+| `csrfField()` | The hidden `_token` field ([CSRF protection](csrf.md)) |
+| `methodField('PUT')` | The hidden `_method` field: browsers send only GET and POST, and the framework routes a POST with `_method` as PUT, PATCH or DELETE |
+| `old(name, fallback?)` | What was typed in the field before the form failed validation; dotted paths for nested fields |
+| `errors.first(name)`, `errors.get(name)`, `errors.has(name)`, `errors.any()`, `errors.all()` | The validation errors for the form; each takes an error bag name for pages with several forms |
+
+## Head tags
+
+Search engines and link previews read the first response, so the title, description, canonical URL and Open Graph tags are set on the server and written by `head()`. Three layers, each over the one before:
+
+<!-- snippet -->
+```ts
+app.head().defaults({ titleTemplate: '%s · Acme', og: { siteName: 'Acme' } })        // a service provider
+route.get('/posts/{post}', posts.show).head({ og: { type: 'article' } })              // a route
+head.merge({ title: post.title, description: post.excerpt, canonical: true })          // the handler
+```
+
+`canonical: true` is the page's URL without its query string.
+
+## Translations
+
+`t('Welcome, :name!', { name: user.name })` looks the text up in `lang/<locale>.json` for `APP_LOCALE` (`fr-CA` falls back to `fr`) and fills the placeholders; `:Name` and `:NAME` capitalize the value. Text without a translation is used as it is.
+
+## Coming from Laravel
+
+Blade's `{{ }}` is an interpolation, `@csrf` is `csrfField()`, `@method('PUT')` is `methodField('PUT')`, `@error('title')` is `errors.first('title')`, and `{!! !!}` is `html.raw()`. Components and layouts are functions. For full pages, Inertia with React is the default.

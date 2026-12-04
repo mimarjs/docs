@@ -1,0 +1,62 @@
+# Rate limiting
+
+`throttle()` limits how often a route is called; `rateLimit` limits anything else, such as sign-in attempts for one email address.
+
+```ts
+import { json, throttle } from 'mimar/http'
+import type { Router } from 'mimar/routing'
+
+export default (route: Router) => {
+    route.post('/login', () => json({})).middleware(throttle({ perMinute: 5, by: 'ip' }))
+    route.get('/search', () => json({})).middleware(throttle({ perMinute: 60 }))
+    route
+        .get('/export', () => json({}))
+        .middleware(throttle({ per: [100, '1 day'], by: (request) => request.header('x-api-key'), name: 'exports' }))
+}
+```
+
+Every response from a limited route carries `X-RateLimit-Limit` and `X-RateLimit-Remaining`. Past the limit the answer is 429, "Too Many Attempts.", with `Retry-After` in seconds.
+
+## Limits
+
+| Limit | Allows |
+| --- | --- |
+| `perMinute: n`, `perHour: n`, `perDay: n` | `n` requests in that time |
+| `per: [n, '15 minutes']` | `n` requests in any duration |
+
+A limit is a token bucket: it refills steadily, so `perMinute: 60` allows a burst of 60 and then one request a second, rather than 60 at the start of each minute. A limit that is not a whole number of at least one fails when the route file loads.
+
+## Whose limit
+
+| `by` | Counts per |
+| --- | --- |
+| omitted | signed-in user, else IP address |
+| `'ip'` | IP address (through trusted proxies) |
+| `'user'` | signed-in user, else IP address |
+| `(request) => key` | the key you return (IP address when it returns null) |
+
+Each route has its own counter; routes with the same `name` share one.
+
+## Limiting anything
+
+<!-- snippet -->
+```ts
+import { rateLimit } from 'mimar/http'
+
+await rateLimit.attempt(`login:${email}`, { perMinute: 5 })      // throws ThrottleError (429) when exhausted
+await rateLimit.hit(key, limit)                                   // { allowed, remaining, retryAfter }, never throws
+await rateLimit.remaining(key, limit)
+await rateLimit.clear(key)                                        // after a successful sign-in
+```
+
+## Storage
+
+Counters are kept in the application's memory in this release, so each process counts on its own. A shared store arrives with the cache. Under concurrent requests a counter never lets more through than its limit.
+
+## Testing
+
+`app.travel('1 minute')` refills buckets, and `app.withIp('10.0.0.2')` sends requests from another address. `assertTooManyRequests()` checks for a 429.
+
+## Coming from Laravel
+
+`throttle:60,1` is `throttle({ perMinute: 60 })`, and `RateLimiter::attempt` is `rateLimit.attempt`. There are no named limiters defined in a provider: a limit is written where it is used, and `name` shares it.
