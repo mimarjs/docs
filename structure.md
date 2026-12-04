@@ -1,0 +1,38 @@
+# Directory structure
+
+A Mimar application keeps Laravel's layout. Each kind of file has one place, so you, your colleagues and your coding agents always know where to look.
+
+| Path | What goes there |
+| --- | --- |
+| `main.ts` | The entry point: the server, the console and the tests all start here |
+| `bootstrap/app.ts` | The application's setup: routes, middleware, error handling, service providers |
+| `config/` | Settings the environment cannot express, one small file per concern |
+| `app/http/handlers/` | HTTP handlers, one file per resource |
+| `app/http/middleware/` | The application's middleware |
+| `app/providers/` | Service providers: container bindings and startup code |
+| `app/console/commands/` | Console commands, found automatically |
+| `app/models/`, `app/jobs/`, `app/events/`, `app/listeners/` | Arrive with the database, queue and event layers |
+| `routes/` | Route files: `web.ts`, `api.ts`, `channels.ts` |
+| `database/` | Migrations, factories, seeders |
+| `resources/` | Frontend code, views and styles |
+| `public/` | Files served as they are |
+| `storage/` | Logs, uploads, caches written by the application |
+| `tests/` | The test suite and its setup |
+
+## Importing your own files
+
+The framework is imported by subpath (`mimar/http`, `mimar/routing`). Your own files are imported the same way, from `app/`: the application's `package.json` is named `app` and maps its folders, so Node and TypeScript resolve `app/…` to the application itself.
+
+| You write | You get |
+| --- | --- |
+| `import { User } from 'app/models/user'` | `app/models/user.ts` |
+| `import * as posts from 'app/http/handlers/posts'` | `app/http/handlers/posts.ts` |
+| `import web from 'app/routes/web'` | `routes/web.ts` |
+| `import { services } from 'app/config/services'` | `config/services.ts` |
+| `import { app } from 'app/bootstrap/app'` | `bootstrap/app.ts` |
+
+Imports between files in the same folder may be relative; they then carry their `.ts` ending (`./user.ts`), because Node needs it.
+
+## Coming from Laravel
+
+`app/Http/Controllers` is `app/http/handlers`: a handler is a function, not a class method. There is no `config/app.php` and its nine siblings: the framework's settings come from `.env`, and `config/` holds only what needs code (see [Configuration](configuration.md)).

@@ -1,0 +1,73 @@
+# Configuration
+
+Every framework setting has a default and an environment variable, and the defaults run with no infrastructure at all. You set what differs in `.env`. Settings the environment cannot express, and your own settings, go in the `config/` folder.
+
+## The environment
+
+`.env` sits in the application root and is not committed; `.env.example` is. Variables set in the real process environment win over `.env`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `APP_NAME` | `Mimar` | Used in messages and page titles |
+| `APP_ENV` | `production` | `local`, `testing`, `staging`, `production`, or your own name |
+| `APP_KEY` | (required) | `base64:` plus 32 random bytes; `mimar key:generate` writes one |
+| `APP_PREVIOUS_KEYS` | empty | Old keys, still accepted for decrypting and verifying |
+| `APP_DEBUG` | `false` | Detailed error pages; refused in production unless `APP_DEBUG_FORCE=true` |
+| `APP_URL` | `http://localhost:8000` | The base for URLs made outside a request; in production, the only host served |
+| `APP_TIMEZONE` | `UTC` | The zone for `today()`; storage is always UTC |
+| `SERVER_HOST`, `SERVER_PORT` | `127.0.0.1`, `8000` | Where `serve` listens |
+| `SERVER_SHUTDOWN_TIMEOUT` | `20s` | How long requests in flight get to finish on SIGTERM |
+| `TRUSTED_PROXIES` | empty | Addresses or ranges whose `X-Forwarded-*` headers are believed; `*` trusts all |
+| `LOG_CHANNEL`, `LOG_LEVEL`, `LOG_FORMAT` | `stderr`, `info`, `json` | See [Logging](logging.md) |
+| `HASH_COST` | `standard` | Password hashing cost: `low` (tests only), `standard`, `high` |
+
+A value the framework cannot use (`SERVER_PORT=abc`) does not stop at the first read: it is recorded, and the application refuses to start with every such problem listed.
+
+## Your own settings
+
+A file in `config/` exports a section built from the environment:
+
+```ts
+import { defineConfig } from 'mimar'
+
+export const services = defineConfig((env) => ({
+    stripe: {
+        key: env.required('STRIPE_KEY'),
+        timeout: env.duration('STRIPE_TIMEOUT', '10s'),
+    },
+}))
+```
+
+Read it anywhere in the application by reference. The result is typed and frozen:
+
+<!-- snippet -->
+```ts
+import { config } from 'mimar'
+import { services } from 'app/config/services'
+
+const key = config(services).stripe.key
+```
+
+`env` reads typed values: `string`, `number`, `boolean`, `enum`, `duration`, `bytes`, `list`, `url`, `required`, `has`. An empty value counts as unset.
+
+## Changing a framework section
+
+A file named after a framework section changes it in code:
+
+```ts
+import { defineConfig } from 'mimar'
+
+export default defineConfig('server', (server, env) => {
+    server.trustedProxies = [...server.trustedProxies, ...env.list('LOAD_BALANCERS')]
+})
+```
+
+The section name is checked by the compiler. The framework's own settings are read with `config()`: `config().app.name`, `config().server.port`.
+
+## Precedence
+
+Lowest first: defaults from the environment → each service provider's `config` hook (package defaults) → your `config/` files. Then everything is checked and frozen. Application code never reads `process.env`.
+
+## Coming from Laravel
+
+There is one small `config/` folder instead of ten files that mostly read `env()`. `config('app.name')` with a string is `config().app.name`, checked by the compiler.

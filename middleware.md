@@ -1,0 +1,56 @@
+# Middleware
+
+Middleware runs around a handler: code before `await next(request)` runs before it, code after sees the finished response. A middleware is a function; one that takes options is made with `defineMiddleware`.
+
+```ts
+import { abort } from 'mimar'
+import { defineMiddleware } from 'mimar/http'
+
+export const requireApiKey = defineMiddleware(
+    (expected: string) => async (request, next) => {
+        if (request.header('x-api-key') !== expected) abort(401, 'A valid X-Api-Key header is required.')
+        const response = await next(request)
+        return response.header('x-checked', 'api-key')
+    },
+    'requireApiKey',
+)
+```
+
+Attach it to a route or a group:
+
+<!-- snippet -->
+```ts
+route.post('/greetings', greetings.store).middleware(requireApiKey('secret'))
+route.group({ middleware: [requireApiKey('secret')] }, (route) => { … })
+route.get('/open', open.show).without(requireApiKey)
+```
+
+## The stacks
+
+Every request passes the `global` stack, then its group's stack (`web` or `api`), then its route's middleware. Adjust the stacks in `bootstrap/app.ts`:
+
+<!-- snippet -->
+```ts
+.withMiddleware((middleware) => {
+    middleware.web.append(trackVisits)
+    middleware.global.replace(cors, cors({ origins: ['https://app.example.com'] }))
+    middleware.api.prepend(requireApiKey('secret'))
+})
+```
+
+Stacks offer `append`, `prepend`, `remove`, `replace`, `before(target, …)` and `after(target, …)`. A target is the factory itself (`cors`), whatever options it was made with.
+
+## Built-in middleware
+
+| Middleware | Where | Does |
+| --- | --- | --- |
+| `securityHeaders()` | global | `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`; HSTS on https |
+| `trustHosts(hosts)` | global, in production | Refuses requests for hosts other than `APP_URL`'s |
+| `cors(options)` | global | Cross-origin requests to `/api/*` from any origin, preflight included |
+| `validateSignature()` | route | 403 unless the URL was signed with `signedRoute` |
+
+Health checks (`routing.health('/up')`) are answered before any middleware.
+
+## Coming from Laravel
+
+There are no string aliases such as `'throttle:60,1'`: middleware is a function with typed options, and `.without(factory)` replaces `withoutMiddleware`.

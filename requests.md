@@ -1,0 +1,51 @@
+# Requests
+
+A handler receives an `HttpRequest`. Its type parameter is the route's parameters, so `request.param('post')` is checked against the path.
+
+```ts
+import { type HttpRequest, json } from 'mimar/http'
+
+export function show(request: HttpRequest<{ post: string }>) {
+    return json({
+        post: request.paramInt('post'),
+        path: request.path,
+        wantsJson: request.wantsJson(),
+        token: request.bearerToken() !== null,
+        ip: request.ip,
+        id: request.id,
+    })
+}
+```
+
+## What a request offers
+
+| Member | Gives |
+| --- | --- |
+| `method`, `url`, `path`, `headers` | The request as the client sent it; scheme and host come from trusted proxies when `TRUSTED_PROXIES` is set |
+| `params`, `param(name)`, `paramInt(name)` | Route parameters; `paramInt` answers 404 for a value that is not an integer |
+| `id` | A request id: `X-Request-Id` from a trusted proxy, or a new one |
+| `ip` | The client's address, through trusted proxies |
+| `signal` | Aborted when the client leaves, the route times out or the request ends |
+| `header(name)`, `cookie(name)`, `bearerToken()` | Single values |
+| `isJson()`, `wantsJson()`, `expectsJson()`, `accepts(...types)` | Content negotiation |
+| `isSecure()`, `hasValidSignature()` | Facts about the URL |
+| `routeIs(...handlers)` | Whether this request was routed to one of these handlers |
+| `onFinish(callback)` | Runs after the response is sent |
+
+## Reading the body
+
+Form and JSON input will be read through validation, which arrives in the next release. For webhooks and proxies there are raw accessors, each limited by the route's body size:
+
+<!-- snippet -->
+```ts
+const payload = await request.json<{ event: string }>()   // parsed, unvalidated; objects have no prototype
+const text = await request.text()
+const bytes = await request.bytes()
+const stream = request.stream()
+```
+
+A body that is too large, malformed JSON, or JSON that is nested too deeply is answered (413 or 400) before your handler runs.
+
+## Coming from Laravel
+
+There is no `$request->input()` or `$request->all()`: input reaches your code validated. `$request->user()` is `auth.user()`, with the auth layer.
