@@ -21,6 +21,15 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Views](views.md) | Server-rendered HTML with `html`, forms, head tags, translations |
 | [File uploads](uploads.md) | Validating and keeping uploaded files |
 | [Error handling](errors.md) | `abort`, how errors become responses, error pages, maintenance mode |
+| [Database](database.md) | Connections, raw SQL with `sql`, transactions, value conversion, watching queries |
+| [Query builder](queries.md) | `db.table()`: where clauses, joins, aggregates, writes, reading many rows |
+| [Migrations](migrations.md) | `defineMigration`, creating and changing tables, the `migrate` commands, schema dumps |
+| [Models](models.md) | Declaring columns, reading and writing rows, hooks, scopes, route binding |
+| [Relationships](relationships.md) | `belongsTo`, `hasMany`, `belongsToMany` and the others; loading them without N+1 queries |
+| [Pagination](pagination.md) | `paginate`, `simplePaginate`, `cursorPaginate` and their links |
+| [Factories](factories.md) | `defineFactory`, states, related rows, fake values |
+| [Seeding](seeding.md) | `defineSeeder`, `db:seed` |
 | [Console commands](console.md) | `defineCommand`, arguments and flags, the io object |
 | [Logging](logging.md) | Structured logs, channels, levels, redaction |
 | [Testing](testing.md) | One application per test, requests, assertions, time |
+| [Database testing](database-testing.md) | A test database per process, a transaction per test, database assertions, counting queries |

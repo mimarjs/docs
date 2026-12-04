@@ -89,6 +89,10 @@ result.assertSuccessful().assertOutputContains('Sent to ada@example.com')
 await app.command('setup', [], { answers: { 'Project name?': 'shop' } })
 ```
 
+## The database
+
+`refreshDatabase: true` in `defineTests()` runs each test in a transaction on a test database, rolled back when the test ends. The test application creates rows and checks them: `app.create(factory)`, `app.assertDatabaseHas(Post, { … })`, `app.expectQueryCount(n, work)`. See [Database testing](database-testing.md).
+
 ## Coming from Laravel
 
 The same shape as Laravel's feature tests, on Node's built-in `node:test`: no PHPUnit, no mocking library. A fake is a class with the same methods, swapped into the container for one test.

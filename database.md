@@ -1,0 +1,314 @@
+# Database
+
+Mimar talks to SQLite, PostgreSQL, MySQL and MariaDB. You can query in three ways: SQL you write with the `sql` tag, the [query builder](queries.md), and [models](models.md). All three share the connections, transactions and value conversions this guide describes.
+
+```ts
+import { abort } from 'mimar'
+import { db, sql } from 'mimar/db'
+import { type HttpRequest, json } from 'mimar/http'
+
+interface PostRow {
+    id: number
+    title: string
+}
+
+export async function show(request: HttpRequest<{ post: string }>) {
+    const id = request.paramInt('post')
+    const post = await db.selectOne<PostRow>(sql`select id, title from posts where id = ${id}`)
+    if (!post) abort(404)
+    return json(post)
+}
+```
+
+`${id}` is not pasted into the text: it is sent to the database as a bound value, so it cannot change the query.
+
+## Configuration
+
+A new application uses SQLite in `database/database.sqlite`. It needs no server and nothing to install. To use another database, set `DATABASE_URL` in `.env`:
+
+```ini
+DATABASE_URL=postgres://mimar:secret@127.0.0.1:5432/shop
+```
+
+The scheme picks the driver: `postgres://`, `postgresql://` or `pgsql://` for PostgreSQL, `mysql://`, `mariadb://`, and `sqlite:` followed by a path (`sqlite:database/database.sqlite`, `sqlite::memory:`). `?sslmode=require` sets TLS; other query parameters are passed to the driver as they are.
+
+Instead of a URL, you can set the parts. A URL wins over them.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `DB_CONNECTION` | `sqlite` | `sqlite`, `pgsql`, `mysql` or `mariadb` |
+| `DATABASE_URL` | none | The whole connection in one value |
+| `DB_HOST` | `127.0.0.1` | The server |
+| `DB_PORT` | `5432` for PostgreSQL, `3306` for MySQL and MariaDB | |
+| `DB_DATABASE` | `database/database.sqlite` for SQLite, `mimar` otherwise | For SQLite, a path from the application root, or `:memory:` |
+| `DB_USERNAME`, `DB_PASSWORD` | `postgres` or `root`, empty | |
+| `DB_POOL_MAX` | `10` | Connections per process |
+| `DB_POOL_TIMEOUT` | `10s` | How long a query waits for a free connection |
+| `DB_STATEMENT_TIMEOUT` | `30s` | How long one statement may run. PostgreSQL and MariaDB apply it to every statement, MySQL to `select` statements; SQLite has no limit. |
+| `DB_SSL` | `disable` for SQLite and this machine, `prefer` otherwise | `prefer`, `require`, `verify-full` or `disable` |
+
+A connection whose settings cannot work (an unknown scheme, a missing driver package) stops the application at startup, with every problem listed.
+
+### More connections
+
+The variables above build the connection named `default`. Add others in `config/database.ts`:
+
+```ts
+import { defineConfig } from 'mimar'
+
+export default defineConfig('database', (database, env) => {
+    database.connections.reporting = { url: env.required('REPORTING_DATABASE_URL') }
+})
+```
+
+A connection takes `driver`, `url`, `host`, `port`, `database`, `username`, `password`, `poolMax`, `poolTimeout`, `statementTimeout`, `ssl` and `options` (passed to the driver). Set `database.default` to use another connection when none is named.
+
+Queries run on the current connection, which is `default` unless you say otherwise. Switch it for a block of work, or pick a connection by name:
+
+```ts
+import { db, sql } from 'mimar/db'
+
+const totals = await db.usingConnection('reporting', () => db.select(sql`select region, sum(total) as total from orders group by region`))
+const orders = await db.connection('reporting').table('orders').where('status', 'paid').count()
+```
+
+`db.usingConnection()` applies to every query inside, at any depth, models included.
+
+## Drivers
+
+| Database | Driver | Package |
+| --- | --- | --- |
+| SQLite | `sqlite` | none: Node's built-in `node:sqlite` |
+| PostgreSQL | `pgsql` | `pg` |
+| MySQL, MariaDB | `mysql`, `mariadb` | `mysql2` |
+
+Install the package of the database you use:
+
+```bash
+npm install pg
+```
+
+Without it the application does not start, and says which command to run. Each connection opens its pool on its first query, so an application that never queries never connects.
+
+A SQLite file database runs in WAL mode with one connection that writes and a few read-only ones, foreign keys on, and a 5 second wait when the database is busy. `:memory:` is one connection.
+
+## Running SQL
+
+| Call | Returns |
+| --- | --- |
+| ``db.select<T>(sql`…`)`` | Every row, as `T[]` |
+| ``db.selectOne<T>(sql`…`)`` | The first row, or `null` |
+| ``db.execute(sql`…`)`` | The number of rows changed |
+| ``db.statement(sql`…`)`` | `{ rows, affected, insertId }` |
+| ``db.cursor<T>(sql`…`)`` | The rows one at a time, for `for await` |
+| `db.table<T>(name)` | A [query builder](queries.md) |
+
+They take only `sql` fragments. A plain string is refused, so a value can never be concatenated into a query by accident.
+
+The `sql` tag has helpers for the parts that cannot be bound values:
+
+```ts
+import { db, sql } from 'mimar/db'
+
+const ids = [3, 5, 8]
+const column = 'title'
+const rows = await db.select(sql`select ${sql.identifier(column)} from posts where id in ${sql.list(ids)} order by ${sql.raw('created_at desc')}`)
+
+const conditions = [sql`published = ${true}`, sql`votes > ${10}`]
+const popular = await db.select(sql`select id from posts where ${sql.join(conditions, sql` and `)}`)
+```
+
+| Helper | Gives |
+| --- | --- |
+| `sql.identifier(name)` | A table or column name, quoted for the database. `'posts.id'` is qualified. |
+| `sql.list(values)` | `(?, ?, ?)`, one bound value each. An empty array throws: SQL has no empty list. |
+| `sql.join(fragments, separator?)` | The fragments joined, with a comma when no separator fragment is given |
+| `sql.raw('text')` | Text inserted as it is. Only a string literal is accepted, not a variable. |
+| `sql.empty` | Nothing, for a part that is sometimes absent |
+
+## Values
+
+Values are converted the same way on every database, in both directions.
+
+```ts
+import { now } from 'mimar'
+import { db } from 'mimar/db'
+
+await db.table('events').insert({
+    name: 'Launch',
+    starts_at: now().add({ hours: 2 }),
+    is_public: true,
+    details: { seats: 40, tags: ['public'] },
+})
+```
+
+| You send | It is stored as |
+| --- | --- |
+| `Temporal.Instant` (or `ZonedDateTime`) | A UTC timestamp |
+| `Temporal.PlainDate`, `PlainTime`, `PlainDateTime` | Their text form |
+| `boolean`, `bigint` | What the database uses for them |
+| `Uint8Array` | Bytes |
+| A plain object or array | JSON text |
+| `null` | NULL |
+
+A `Date` is refused: Mimar uses Temporal for times, and `fromDate(date)` from `mimar/time` converts one. `undefined`, `NaN` and `Infinity` are refused too, with the position of the value in the message.
+
+When rows are read, each value is converted by its column's type: timestamps become `Temporal.Instant`, dates `Temporal.PlainDate`, times `Temporal.PlainTime`, booleans `boolean` (also on MySQL and SQLite, which store 0 and 1), JSON columns are parsed, and decimals stay strings, so no cent is lost. Integers are numbers, or `bigint` when they are too large for a number.
+
+## Transactions
+
+```ts
+import { db } from 'mimar/db'
+
+export async function transfer(from: number, to: number, amount: number) {
+    await db.transaction(
+        async () => {
+            await db.table('accounts').where('id', from).decrement('balance', amount)
+            await db.table('accounts').where('id', to).increment('balance', amount)
+            await db.afterCommit(() => console.info(`Moved ${amount} from ${from} to ${to}`))
+        },
+        { attempts: 3 },
+    )
+}
+```
+
+The transaction commits when the callback returns and rolls back when it throws; the error is then rethrown. Every query inside it, at any depth, runs in it: you pass nothing along. Await every query before the callback returns. A query that runs after the transaction ended throws `TransactionClosedError`.
+
+- **Nesting.** A `db.transaction()` inside another one is a savepoint: its own failure rolls back only its own work.
+- **Retries.** `{ attempts: 3 }` runs the callback again after a deadlock or a serialization failure, up to three times in all. Other errors are not retried.
+- **Isolation.** `{ isolation: 'serializable' }` takes `read uncommitted`, `read committed`, `repeatable read` or `serializable`. SQLite transactions are always serializable.
+- **Another connection.** `{ connection: 'reporting' }` opens the transaction there.
+- **After the commit.** `db.afterCommit(callback)` runs the callback once the outermost transaction commits, never after a rollback, and at once when no transaction is open. Its errors are reported, not thrown. Use it for work that must not happen if the data is rolled back: sending mail, calling another service.
+- **Outside the transaction.** `db.outsideTransaction(work)` runs `work` on a connection of its own, for a row that must survive a rollback (an audit entry). SQLite has one writer, which the open transaction holds, so there it throws; use `db.afterCommit()` instead.
+
+`db.inTransaction()` says whether a transaction is open. There is no manual begin or commit: the callback is the transaction. On SQLite a transaction takes the write lock when it starts, so two transactions never deadlock halfway through.
+
+## Locking rows
+
+Inside a transaction, `lockForUpdate()` keeps other transactions from changing the rows you read until yours ends:
+
+```ts
+import { db } from 'mimar/db'
+
+await db.transaction(async () => {
+    const seat = await db.table<{ id: number; taken: boolean }>('seats').where('id', 12).lockForUpdate().firstOrFail()
+    if (!seat.taken) await db.table('seats').where('id', seat.id).update({ taken: true })
+})
+```
+
+`sharedLock()` lets others read but not change the rows; `skipLocked()` skips rows another transaction holds (a queue of work); `noWait()` fails at once instead of waiting. SQLite has no row locks: its transactions lock the whole database, so these are ignored there.
+
+## Many rows
+
+`db.cursor()` reads rows one at a time instead of loading them all:
+
+```ts
+import { db, sql } from 'mimar/db'
+
+for await (const row of db.cursor<{ email: string }>(sql`select email from users`)) {
+    console.info(row.email)
+}
+```
+
+Inside a transaction the rows are read in one go, because the transaction's connection is shared. The query builder adds `chunkById()` and `lazyById()`, which page through a table by its primary key; see [Query builder](queries.md#many-rows).
+
+## Errors
+
+A failed statement throws `QueryError`. Its `kind` says what went wrong, the same on every database: `unique`, `foreignKey`, `notNull`, `check`, `deadlock`, `serialization`, `lockTimeout`, `connection`, `unknownTable`, `unknownColumn`, `syntax`, `canceled` or `other`. `databaseCode` is the database's own code and `sql` the statement. Bound values are never in the message, so a password does not end up in a log.
+
+```ts
+import { QueryError, UniqueConstraintError, db } from 'mimar/db'
+
+export async function subscribe(email: string) {
+    try {
+        await db.table('subscribers').insert({ email })
+        return 'subscribed'
+    } catch (error) {
+        if (error instanceof UniqueConstraintError) return 'already subscribed'
+        if (error instanceof QueryError && error.kind === 'foreignKey') return 'unknown list'
+        throw error
+    }
+}
+```
+
+| Error | When | Status |
+| --- | --- | --- |
+| `QueryError` | A statement failed | 500 |
+| `UniqueConstraintError` | A unique index refused a value (a `QueryError`) | 500 |
+| `UnknownColumnError` | A query named a column the table lacks; the message lists the columns it has | 500 |
+| `RecordNotFoundError` | `firstOrFail()` or `sole()` found no row | 404 |
+| `DatabaseUnavailableError` | The server could not be reached; the message says where it looked | 503 |
+| `PoolTimeoutError` | No connection became free in time | 503 |
+| `UnknownConnectionError` | A connection name that is not configured | 500 |
+
+## Watching queries
+
+Every statement is published on a Node diagnostics channel, `databaseQueryChannel`. Subscribe once per process, for example in `main.ts` before `app.run()`, to log slow queries or count them:
+
+```ts
+import { databaseQueryChannel } from 'mimar/db'
+import { log } from 'mimar/log'
+
+databaseQueryChannel.subscribe({
+    asyncEnd(event) {
+        if (event.durationMs > 500) log.warning('Slow query', { sql: event.sql, durationMs: event.durationMs, connection: event.connection })
+    },
+})
+```
+
+An event has `connection`, `operation` (`select`, `insert`, `begin`, …), `sql`, `bindings` (how many values were bound), `inTransaction`, and, once the statement ends, `rows` and `durationMs`. The values themselves are included, as `values`, only when `APP_DEBUG` is on. In tests, `app.queryLog()` reads the same events (see [Database testing](database-testing.md)).
+
+## Inspecting a connection
+
+```bash
+mimar db:show
+mimar db:show --connection=reporting --json
+```
+
+`db:show` prints the driver, where the connection points (never the password), the server's version and the pool's size.
+
+## Kysely
+
+For a report the query builder does not express well, `mimar/db/kysely` gives a [Kysely](https://kysely.dev) instance on the current connection. Install `kysely` first:
+
+```bash
+npm install kysely
+```
+
+```ts
+import { kysely } from 'mimar/db/kysely'
+
+interface Database {
+    orders: { id: number; customer_id: number; total: string; status: string }
+    customers: { id: number; name: string }
+}
+
+const rows = await kysely<Database>()
+    .selectFrom('orders')
+    .innerJoin('customers', 'customers.id', 'orders.customer_id')
+    .select(['customers.name', 'orders.total'])
+    .where('orders.status', '=', 'paid')
+    .execute()
+```
+
+Its queries run in the current transaction, appear on the query channel and convert values like every other query. Open transactions with `db.transaction()`, not Kysely's own `transaction()`, which throws. `kysely<Database>('reporting')` uses another connection.
+
+## Reference
+
+| Call | Does |
+| --- | --- |
+| `db.select`, `db.selectOne`, `db.execute`, `db.statement`, `db.cursor` | Run a `sql` fragment |
+| `db.table(name)` | A query builder on a table |
+| `db.transaction(work, { attempts, isolation, connection })` | Run `work` in a transaction |
+| `db.afterCommit(callback)` | Run once the transaction commits |
+| `db.outsideTransaction(work)` | Run outside the open transaction |
+| `db.inTransaction()` | Whether a transaction is open |
+| `db.usingConnection(name, work)` | Make `name` the current connection inside `work` |
+| `db.connection(name?)` | A connection: `table()`, `transaction()`, `afterCommit()`, `version()` |
+| `sql`, `sql.identifier`, `sql.list`, `sql.join`, `sql.raw`, `sql.empty` | Build SQL with bound values |
+| `databaseQueryChannel` | Every statement, as it runs |
+| `kysely<Database>(connection?)` | Kysely on a connection |
+
+## Coming from Laravel
+
+`DB::select('… where id = ?', [$id])` is ``db.select(sql`… where id = ${id}`)``: the values sit where they belong and are still bound. `DB::transaction()` is `db.transaction()`, with `attempts` instead of a number argument; there is no `DB::beginTransaction()`. `DB::listen()` is a subscription to `databaseQueryChannel`. Dates are `Temporal` values, not Carbon, and are stored in UTC.

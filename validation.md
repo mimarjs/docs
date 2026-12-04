@@ -63,6 +63,8 @@ Every field is optional unless it is `.required()`: blank or missing input becom
 
 On every rule: `required`, `sometimes`, `check(fn)` (return a message to fail; may be async), `message`, `label`, `requiredIf`, `requiredUnless`, `requiredWith`, `requiredWithout`, `prohibitedIf`, `excludeIf`.
 
+Two rules check the database through a [model](models.md#validation-rules): `unique(User, 'email')` on strings and numbers fails when a row already holds the value (`{ ignore: user }` when editing that row), and `exists(Team)` fails when no row does.
+
 Form and query input is text, so numbers, booleans and dates are read from text; JSON input is taken as it is.
 
 ## Messages

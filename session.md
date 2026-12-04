@@ -53,10 +53,38 @@ Validation uses the same mechanism: `.withErrors({...})` and `.withInput()` on a
 | `SESSION_DRIVER` | Keeps sessions |
 | --- | --- |
 | `cookie` (default) | In the cookie itself, encrypted. Needs no storage, so it suits several servers, but a cookie holds at most 4096 bytes: a larger session fails with a message saying so. |
+| `database` | In a database table, one row per session. Sessions survive a restart and are shared by every server that uses the database. |
 | `file` | In `storage/framework/sessions`, one file per session. Sessions survive a restart. |
 | `memory` | In the process, for tests. |
 
-The `file` driver merges each request's changes into what is stored, so two requests of one visitor that change different keys both keep their change. A package adds a driver with `app.session().extend('redis', (config) => store)` from its service provider, and can check it with `testSessionDriver` from `mimar/testing/conformance`.
+The `database` and `file` drivers merge each request's changes into what is stored, so two requests of one visitor that change different keys both keep their change. A package adds a driver with `app.session().extend('redis', (config) => store)` from its service provider, and can check it with `testSessionDriver` from `mimar/testing/conformance`.
+
+### The database driver
+
+Set `SESSION_DRIVER=database`, and make the table in a [migration](migrations.md):
+
+```ts
+import { defineMigration } from 'mimar/schema'
+import { session } from 'mimar/session'
+
+export default defineMigration(async () => {
+    await session.createTable()
+})
+```
+
+`session.createTable()` makes the table named by `SESSION_TABLE` (`sessions`) on `SESSION_CONNECTION`, or on the migration's connection when that is unset. Its columns:
+
+| Column | Holds |
+| --- | --- |
+| `id` | The session id, the primary key |
+| `user_id` | A nullable, indexed key of the signed-in user (not filled yet) |
+| `ip_address`, `user_agent` | The client's address and the first 1000 characters of its `User-Agent`, from the last request |
+| `payload` | The session's values, as JSON |
+| `last_activity` | When the session was last used, in Unix seconds; indexed |
+
+A session expires `SESSION_LIFETIME` after `last_activity`. The lifetime is applied when a session is read, not stored with it, so shortening `SESSION_LIFETIME` also shortens the sessions already in the table. Expired rows are deleted on about one request in fifty.
+
+Each save runs in a transaction that locks the session's row (on SQLite, the transaction's write lock), reads what is stored, and writes this request's changes on top. So two requests of one visitor served by different processes or servers wait for each other instead of overwriting each other's values.
 
 ## Settings
 
@@ -69,6 +97,8 @@ The `file` driver merges each request's changes into what is stored, so two requ
 | `SESSION_DOMAIN`, `SESSION_PATH` | none, `/` | The cookie's scope |
 | `SESSION_SECURE_COOKIE` | true when `APP_URL` is https | Send the cookie over https only |
 | `SESSION_SAME_SITE` | `lax` | `lax`, `strict` or `none` (which needs a secure cookie; the application refuses to start otherwise) |
+| `SESSION_CONNECTION` | the default connection | The `database` driver's connection |
+| `SESSION_TABLE` | `sessions` | The `database` driver's table |
 
 ## Cookies
 
@@ -96,4 +126,4 @@ response.assertJson({ visits: 3 }).assertSessionHas('visits', 3)
 
 ## Coming from Laravel
 
-The same drivers, variable names and methods (`put`, `pull`, `forget`, `flash`, `regenerate`, `invalidate`), through `session` and `flash` instead of `$request->session()`. The default driver is `cookie` rather than `database`, until the database arrives.
+The same drivers, variable names and methods (`put`, `pull`, `forget`, `flash`, `regenerate`, `invalidate`), through `session` and `flash` instead of `$request->session()`. The default driver is `cookie` rather than `database`, so a new application needs no table for its sessions. `session.createTable()` in a migration makes the table that Laravel's sessions migration makes.
