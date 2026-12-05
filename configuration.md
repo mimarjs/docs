@@ -28,6 +28,7 @@ Every framework setting has a default and an environment variable, and the defau
 | `LOG_CHANNEL`, `LOG_LEVEL`, `LOG_FORMAT` | `stderr`, `info`, `json` | See [Logging](logging.md) |
 | `HASH_COST` | `standard` | Password hashing cost: `low` (tests only), `standard`, `high` |
 | `CACHE_STORE`, `CACHE_PREFIX` | `memory`, `<app-name>-cache-` | See [Cache](cache.md) |
+| `QUEUE_CONNECTION`, `QUEUE_RETRY_AFTER` | `database` with a database, else `sync`; `90s` | See [Queues](queues.md) |
 | `REDIS_URL`, `REDIS_HOST`, `REDIS_PORT` | unset, `127.0.0.1`, `6379` | See [Redis](redis.md) |
 
 A value the framework cannot use (`SERVER_PORT=abc`) does not stop at the first read: it is recorded, and the application refuses to start with every such problem listed.
