@@ -65,31 +65,24 @@ After `npm run build`, they come from the build manifest:
 
 Stylesheets come first, an imported module's before its importer's, so the importer's rules win. Then a `modulepreload` link for each module the entries import, so the browser fetches them all at once instead of one level at a time. A module two entries share is listed once. A module loaded later with `import()` is not preloaded.
 
-The development server writes its URL to `public/hot` while it runs and deletes the file when it stops. While that file exists, `vite()` uses the server. If Vite is killed and leaves the file behind, delete it. In debug mode (`APP_DEBUG=true`) the hot file and the manifest are checked on every page, so starting Vite or building again takes effect at once. Otherwise each is read once.
+The development server writes its URL to `public/hot` while it runs and deletes the file when it stops. While that file exists, `vite()` uses the server. If Vite is killed and leaves the file behind, delete it (`mimar dev` does, when it is the one that ends Vite). In debug mode (`APP_DEBUG=true`) the hot file and the manifest are checked on every page, so starting Vite or building again takes effect at once. Otherwise each is read once.
 
 ## Running it in development
 
-Run the server and Vite side by side, in two terminals:
+`npm run dev` runs [`mimar dev`](installation.md#developing), which starts the server and Vite together. A change to browser code under `resources/js` or `resources/css` is Vite's: the page updates in place. A change to the server's own files (routes, handlers, views, config, `.env`) restarts the server, and the `mimar()` plugin reloads the page once the restarted server answers again.
 
-```sh
-node --watch main.ts
-npm run dev
-```
-
-A change to browser code under `resources/js` or `resources/css` is Vite's: the page updates in place. A change to the server's own files (routes, handlers, views, config, `.env`) makes `node --watch` restart the server, and the `mimar()` plugin reloads the page once the restarted server answers again.
-
-The plugin also keeps the browser's [typed links](inertia.md#links-in-the-browser) current. It runs `mimar types` (as `node main.ts types`) when Vite starts, and again when a handler, a route file or `bootstrap/` changes. The command rewrites `.mimar/routes.ts` only when the routes changed. If it fails, Vite shows a warning with the error, and the old file stays. Laravel's `refresh: true` option reloads at once, usually before the server is back, so leave it off.
+`mimar dev` also keeps the browser's [typed links](inertia.md#links-in-the-browser) current. When Vite runs on its own (`npx vite`), the plugin does that instead. It runs `mimar types` (as `node main.ts types`) when Vite starts, and again when a handler, a route file or `bootstrap/` changes. The command rewrites `.mimar/routes.ts` only when the routes changed. If it fails, Vite shows a warning with the error, and the old file stays. Laravel's `refresh: true` option reloads at once, usually before the server is back, so leave it off.
 
 `mimar()` waits on the health route, `/up` by default (`routing.health('/up')`). Any answer counts, a 404 included, so an application without a health route works too. Its options:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `watch` | `app/**`, `bootstrap/**`, `config/**`, `database/**`, `lang/**`, `routes/**`, `resources/views/**`, `main.ts`, `.env` | The server's files, as globs from the project root |
+| `watch` | `app/**`, `bootstrap/**`, `config/**`, `database/**`, `lang/**`, `routes/**`, `resources/views/**`, `main.ts`, `.env` | The server's files, as globs from the project root. Only code, JSON and `.env` files count |
 | `health` | `/up` | The path to poll |
 | `url` | `SERVER_HOST` and `SERVER_PORT`, as the server reads them | The server's address |
-| `stopWindow` | `1000` | Milliseconds to wait for the old server to stop. A change that restarts nothing (`.env` is not watched by `node --watch`) reloads after it |
+| `stopWindow` | `1000` | Milliseconds to wait for the old server to stop. A change that restarts nothing reloads after it |
 | `startTimeout` | `30000` | Milliseconds to wait for the new server before reloading anyway, with a warning |
-| `types` | `app/http/handlers/**`, `routes/**`, `bootstrap/**` | The files whose change runs `mimar types` again; `false` stops the plugin running it |
+| `types` | `app/http/handlers/**`, `routes/**`, `bootstrap/**` | The files whose change runs `mimar types` again; `false` stops the plugin running it. Under `mimar dev`, which runs it itself, the plugin does not |
 | `ssr` | `resources/js/ssr.tsx` (or `.ts`, `.jsx`, `.js`) | The entry the development server renders pages with, for [server-side rendering](inertia.md#server-side-rendering); `false` turns the endpoint off |
 
 ## Images and other files
@@ -183,7 +176,7 @@ An entry point missing from the manifest throws `ViteEntryNotFoundError`, which 
 
 ## What it does not do
 
-- **It does not start Vite.** Run `npm run dev` beside the server.
+- **The server does not start Vite.** `mimar dev` runs Vite beside it; `mimar serve` alone does not.
 - **No prefetching of dynamic imports**, and no hooks to add attributes to each tag.
 - **One build directory per application**, set by `VITE_BUILD_DIRECTORY`.
 - **It does not compute integrity hashes.** It uses the ones the manifest carries.
