@@ -31,5 +31,11 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Seeding](seeding.md) | `defineSeeder`, `db:seed` |
 | [Console commands](console.md) | `defineCommand`, arguments and flags, the io object |
 | [Logging](logging.md) | Structured logs, channels, levels, redaction |
+| [Authentication](authentication.md) | Signing in and out, protecting routes, "remember me", API tokens |
+| [Authorization](authorization.md) | Policies, `authorize` and `can`, 403 and 404, authorizing input |
+| [Resetting passwords](passwords.md) | Reset links by mail, without revealing who has an account |
+| [Email verification](verification.md) | Signed links, `verified()`, resending |
+| [Hashing](hashing.md) | `Password`, `hash`, password columns, the cost presets |
+| [Encryption](encryption.md) | `crypt`, encrypted columns, signing, `APP_KEY` and rotating it |
 | [Testing](testing.md) | One application per test, requests, assertions, time |
 | [Database testing](database-testing.md) | A test database per process, a transaction per test, database assertions, counting queries |

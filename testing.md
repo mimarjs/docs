@@ -60,6 +60,21 @@ Run the suite with `npm test`. Each test runs inside its application's scope, so
 
 Each client keeps its cookies between requests, as a browser does, so a session carries from one request to the next. `app.withSession({...})` starts with session values, `app.withCookie(name, value)` sends an encrypted cookie, `app.session()` reads the current session, and `app.withCsrf()` makes requests that must pass the [CSRF check](csrf.md#testing).
 
+## Signed-in users
+
+`app.actingAs(user)` gives a client whose every request is signed in as `user`, whatever its session holds. `app.asUser(user, work)` runs code as `user` outside a request, such as a policy check. `await app.assertAuthenticated(user?)` and `await app.assertGuest()` check who the client is signed in as. To test signing in itself, post the login form: the client keeps the session cookie. See [Authentication](authentication.md#testing).
+
+## What to test
+
+For every route that changes or shows data, test four cases:
+
+1. A guest is sent to sign in, or gets 401 as JSON.
+2. A signed-in user who may not gets 403, or 404 for another user's or another team's record.
+3. Invalid input is refused, for each rule that matters.
+4. The work is done: the status or redirect, the rows in the database, and the side effects, such as mail sent.
+
+Create the data with factories, and never write ids into a test.
+
 ## Assertions
 
 | Assertion | Checks |

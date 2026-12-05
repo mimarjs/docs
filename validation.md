@@ -40,10 +40,11 @@ An input cannot be validated until it says who may send it. That is the first th
 ```ts
 input({ ... }).authorize(anyone)               // a sign-up form, a contact form
 input({ ... }).authorize(authenticated)        // any signed-in user
+input({ ... }).authorize(() => can(PostPolicy.create))   // whoever the policy allows (Authorization)
 input({ ... }).authorize((request, values) => values.amount < 100 || { allowed: false, message: 'Ask an admin.' })
 ```
 
-A refusal answers 403 ("This action is unauthorized.", or your message); `{ allowed: false, status: 404 }` hides that the record exists.
+A refusal answers 403 ("This action is unauthorized.", or your message); `{ allowed: false, status: 404 }` hides that the record exists. [Authorization](authorization.md) covers policies.
 
 ## Rules
 
@@ -57,11 +58,11 @@ Every field is optional unless it is `.required()`: blank or missing input becom
 | `v.date()`, `v.instant()`, `v.time()` | `Temporal` values; `after`, `afterOrEqual`, `before`, `beforeOrEqual` (a value or another field), `past`, `future` |
 | `v.enum(['draft', 'published'])`, `v.literal('yes')` | One of the values, typed as their union |
 | `v.array(rule)`, `v.object(shape)`, `v.record(rule)` | Nested input; arrays take `min`, `max`, `length`, `distinct` |
-| `v.password()` | A `Password` value that cannot be logged or sent as JSON; `min`, `letters`, `mixedCase`, `numbers`, `symbols`, `confirmed` |
+| `v.password()` | A `Password` value, at least 8 characters, that cannot be logged or sent as JSON ([Hashing](hashing.md)); `min`, `letters`, `mixedCase`, `numbers`, `symbols`, `confirmed` |
 | `v.file()` | An upload: `maxSize`, `mimes`, `extensions`, `image`, `dimensions` ([File uploads](uploads.md)) |
 | `v.json()`, `v.any()` | Anything, unchecked |
 
-On every rule: `required`, `sometimes`, `check(fn)` (return a message to fail; may be async), `message`, `label`, `requiredIf`, `requiredUnless`, `requiredWith`, `requiredWithout`, `prohibitedIf`, `excludeIf`.
+On every rule: `required`, `sometimes`, `check(fn)` (return a message to fail; may be async), `message`, `label`, `requiredIf`, `requiredUnless`, `requiredWith`, `requiredWithout`, `prohibitedIf`, `excludeIf`. A second `min` or `max` replaces the first: `v.password().min(1)` takes a password of any length, for a sign-in form.
 
 Two rules check the database through a [model](models.md#validation-rules): `unique(User, 'email')` on strings and numbers fails when a row already holds the value (`{ ignore: user }` when editing that row), and `exists(Team)` fails when no row does.
 
