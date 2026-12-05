@@ -192,6 +192,11 @@ function Placed({ part }: { part: (typeof parts)[number] }) {
     )
 }
 
+// A pulse runs along every trace at the same speed, in pixels a second, so a short trace is crossed sooner; the pulses
+// start a little apart, so no two run side by side.
+const pulseSpeed = 220
+const pulseTime = (points: readonly Point[]) => round((length(points) + 28) / pulseSpeed)
+
 // Plain blocks at the back of the plan, for the parts of an application that are not drawn: the fade takes most of them.
 const background = [
     { at: ground(-170, -215), size: [4.2, 2.6, 0.45] },
@@ -452,7 +457,8 @@ export function SitePlan({ className = '' }: { className?: string }) {
                                 {
                                     stroke: color('accent'),
                                     '--trace': `${length(points) + 28}`,
-                                    animationDelay: `${-index * 0.85}s`,
+                                    animationDuration: `${pulseTime(points)}s`,
+                                    animationDelay: `${-pulseTime(points) * (index / parts.length)}s`,
                                 } as React.CSSProperties
                             }
                         />

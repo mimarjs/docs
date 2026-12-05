@@ -369,12 +369,12 @@ html {
 }
 
 /*
- * The welcome page's motion. A pulse runs along each lit trace of the drawing, and each line of a code card comes up as
- * it scrolls into view. Neither moves for a reader who asks for less motion.
+ * The welcome page's motion. A pulse runs along each trace of the drawing, timed by the drawing for the trace's length,
+ * and each line of a code card comes up as it scrolls into view. Neither moves for a reader who asks for less motion.
  */
 .site-plan-pulse {
     stroke-dashoffset: var(--trace);
-    animation: site-plan-pulse 5s linear infinite;
+    animation: site-plan-pulse 2s linear infinite;
 }
 
 @keyframes site-plan-pulse {
