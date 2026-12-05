@@ -1,5 +1,6 @@
 import { llms, loader } from 'fumadocs-core/source'
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema'
+import { applyMdxPreset } from 'fumadocs-mdx/config'
 import { defineDocs } from 'fumadocs-mdx/macro'
 import { basePath } from './shared'
 
@@ -8,6 +9,10 @@ const docs = defineDocs({
     dir: '.content',
     docs: {
         schema: pageSchema,
+        // Code in the colors of Laravel's documentation: min-light, and a Palenight theme in the dark.
+        mdxOptions: applyMdxPreset({
+            rehypeCodeOptions: { themes: { light: 'min-light', dark: 'material-theme-palenight' } },
+        }),
         postprocess: {
             includeProcessedMarkdown: true,
         },
@@ -18,12 +23,12 @@ const docs = defineDocs({
 })
 
 export const source = loader({
-    baseUrl: '/',
+    baseUrl: '/docs',
     source: docs.toFumadocsSource(),
     plugins: [],
 })
 
-/** Each guide as Markdown, and llms.txt, for agents and the "Copy as Markdown" button. */
+/** Each guide as Markdown, and llms.txt, for agents and the "Copy as markdown" button. */
 export const docsLlms = llms(source, {
     renderPage: async (page) => `# ${page.data.title}\n\n${await page.data.getText('processed')}`,
     renderUrl: (item) => `${basePath}${/^\/.*\.(md|txt)$/.test(item.url) ? `/llms.mdx${item.url}` : item.url}`,
@@ -31,5 +36,5 @@ export const docsLlms = llms(source, {
 
 /** Where a guide's Markdown is served. */
 export function markdownUrl(slugs: readonly string[]): string {
-    return `${basePath}/llms.mdx/${slugs.length === 0 ? 'index' : slugs.join('/')}.md`
+    return `${basePath}/llms.mdx/docs${slugs.map((slug) => `/${slug}`).join('')}.md`
 }

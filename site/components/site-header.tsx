@@ -1,0 +1,56 @@
+'use client'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { ChevronRightIcon, MimarMark } from '@/components/icons'
+import { SearchIconButton } from '@/components/search'
+import { ThemeToggle } from '@/components/theme-toggle'
+import { appName, changelog, framework, starter } from '@/lib/shared'
+
+const links = [
+    { title: 'Docs', href: '/docs' },
+    { title: 'Starter kit', href: starter },
+    { title: 'Changelog', href: changelog },
+    { title: 'GitHub', href: framework },
+]
+
+/** The bar along the top of every page: the name, the main links, the theme and the way in. */
+export function SiteHeader({ search = false }: { search?: boolean }) {
+    const pathname = usePathname()
+
+    return (
+        <header className="sticky top-0 z-50 h-12 border-rule border-b bg-surface font-sans md:h-16">
+            <nav className="flex h-full items-center px-4 md:px-6 lg:px-8">
+                <Link href="/" className="-ml-1 flex h-8 items-center gap-2 px-1 text-ink">
+                    <MimarMark className="size-6 shrink-0 text-accent max-md:size-5" />
+                    <span className="font-semibold text-[17px]/none tracking-[-0.03em]">{appName}</span>
+                </Link>
+                <div className="ml-5 flex items-center gap-2 max-md:hidden">
+                    {links.map((link) => {
+                        const active = link.href.startsWith('/') && (pathname === link.href || pathname.startsWith(`${link.href}/`))
+                        const className = `flex px-2 py-1.5 font-medium text-sm/5 tracking-[-0.025em] hover:text-ink ${active ? 'text-ink' : 'text-body'}`
+                        return link.href.startsWith('/') ? (
+                            <Link key={link.title} href={link.href} className={className}>
+                                {link.title}
+                            </Link>
+                        ) : (
+                            <a key={link.title} href={link.href} className={className}>
+                                {link.title}
+                            </a>
+                        )
+                    })}
+                </div>
+                <div className="ml-auto flex items-center gap-2">
+                    {search && <SearchIconButton className="lg:hidden" />}
+                    <ThemeToggle />
+                    <Link
+                        href="/docs/installation"
+                        className="group inline-flex h-8 shrink-0 items-center justify-center gap-2 whitespace-nowrap bg-ink px-3 font-medium text-sm/none text-surface tracking-[-0.025em] hover:bg-ink/85 max-sm:hidden"
+                    >
+                        Get started
+                        <ChevronRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </Link>
+                </div>
+            </nav>
+        </header>
+    )
+}

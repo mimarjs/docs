@@ -1,3 +1,7 @@
 # pnpm settings only. esbuild (used by fumadocs-mdx) finds its binary through its platform package without its install script.
 allowBuilds:
     esbuild: false
+minimumReleaseAgeExclude:
+    - "@fumari/oxc-wasm@0.1.0"
+    - fumadocs-core@16.19.11
+    - fumadocs-mdx@15.6.6

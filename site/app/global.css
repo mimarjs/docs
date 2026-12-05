@@ -1,11 +1,12 @@
 @import "tailwindcss";
-@import "fumadocs-ui/css/neutral.css";
-@import "fumadocs-ui/css/preset.css";
 
 /*
- * The look of Laravel's documentation: a warm off-white page, warm grays, thin borders, small uppercase labels in a
- * monospaced face, square code. Mimar's own accent (brick) replaces Laravel's red; change it in one place below.
+ * The look of Laravel's documentation, measured from laravel.com/docs: the Radix "sand" grays, a white code block in a
+ * thin border, square corners everywhere, small uppercase labels in IBM Plex Mono. Mimar's own accent (brick) stands where
+ * Laravel has its red; change it in the two places marked "accent".
  */
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
     --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
@@ -13,206 +14,275 @@
 }
 
 @theme {
-    --color-fd-background: #fdfdfc;
-    --color-fd-foreground: #21201c;
-    --color-fd-muted: #f5f5f3;
-    --color-fd-muted-foreground: #706f6a;
-    --color-fd-popover: #fdfdfc;
-    --color-fd-popover-foreground: #21201c;
-    --color-fd-card: #f8f8f7;
-    --color-fd-card-foreground: #21201c;
-    --color-fd-border: #e3e3e0;
-    --color-fd-primary: #c8401b;
-    --color-fd-primary-foreground: #fdfdfc;
-    --color-fd-secondary: #f1f0ef;
-    --color-fd-secondary-foreground: #21201c;
-    --color-fd-accent: #f1f0ef;
-    --color-fd-accent-foreground: #21201c;
-    --color-fd-ring: #c8401b;
-}
+    --color-sand-12: #21201c;
 
-.dark,
-.dark #nd-sidebar {
-    --color-fd-background: #0f0f0e;
-    --color-fd-foreground: #ededec;
-    --color-fd-muted: #1a1a18;
-    --color-fd-muted-foreground: #a1a09a;
-    --color-fd-popover: #161615;
-    --color-fd-popover-foreground: #ededec;
-    --color-fd-card: #161615;
-    --color-fd-card-foreground: #ededec;
-    --color-fd-border: #2a2a27;
-    --color-fd-primary: #ff6b42;
-    --color-fd-primary-foreground: #0f0f0e;
-    --color-fd-secondary: #1f1f1d;
-    --color-fd-secondary-foreground: #ededec;
-    --color-fd-accent: #1f1f1d;
-    --color-fd-accent-foreground: #ededec;
-    --color-fd-ring: #ff6b42;
-}
-
-:root {
-    --mimar-label: #8d8d86;
-    --mimar-body: #63635e;
-    --mimar-code: #f1f0ef;
+    /* The page, and the bars, dialogs and code that sit on it. */
+    --color-surface: #fdfdfc;
+    --color-raised: #ffffff;
+    --color-code: #ffffff;
+    /* Hover fills, inline code. */
+    --color-hover: #f9f9f8;
+    --color-soft: #f1f0ef;
+    /* The rules between regions, and the lines inside them. */
+    --color-rule: #e9e8e6;
+    --color-line: #dad9d6;
+    /* Text: labels, quiet text, body, headings. */
+    --color-faint: #8d8d86;
+    --color-muted: #82827c;
+    --color-body: #63635e;
+    --color-ink: #21201c;
+    /* accent */
+    --color-accent: #c8401b;
 }
 
 .dark {
-    --mimar-label: #8d8d86;
-    --mimar-body: #b5b4ae;
-    --mimar-code: #1f1f1d;
+    --color-surface: #0a0a09;
+    --color-raised: #111110;
+    --color-code: #191918;
+    --color-hover: #222221;
+    --color-soft: #222221;
+    --color-rule: #222221;
+    --color-line: #3b3a37;
+    --color-faint: #6f6d66;
+    --color-muted: #7c7b74;
+    --color-body: #b5b3ad;
+    --color-ink: #eeeeec;
+    /* accent */
+    --color-accent: #ff6b42;
+    color-scheme: dark;
+}
+
+:root {
+    --docs-header: 92px;
+    letter-spacing: -0.025em;
+}
+
+@media (min-width: 48rem) {
+    :root {
+        --docs-header: 108px;
+    }
 }
 
 html {
     scrollbar-gutter: stable;
 }
 
-/* While a dialog is open the scroll lock pads the page by the scroll bar's width; the gutter above already keeps that space. */
-html > body[data-scroll-locked] {
-    /* biome-ignore lint/complexity/noImportantStyles: overrides the inline style the scroll lock sets */
-    margin-right: 0px !important;
-    /* biome-ignore lint/complexity/noImportantStyles: overrides the inline style the scroll lock sets */
-    --removed-body-scroll-bar-size: 0px !important;
+::selection {
+    background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
-body {
-    letter-spacing: -0.01em;
+.clean-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
 }
 
-/* The name in the top left, and the version beside it. */
-.mimar-wordmark {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    font-size: 1.05rem;
+/* Matches of a search, highlighted with the CSS Custom Highlight API. */
+::highlight(fd-search) {
+    color: var(--color-ink);
+    background: var(--color-soft);
 }
 
-.mimar-version,
-.mimar-section {
+/* Inline code outside the guides: the welcome page. */
+.inline-code {
     font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 400;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--mimar-label);
-}
-
-/* The section above a guide's title, as Laravel prints "The Basics" above "Routing". */
-.mimar-section {
-    margin-bottom: -0.25rem;
-}
-
-article h1 {
-    font-size: 2.5rem;
-    line-height: 1.1;
-    font-weight: 500;
-    letter-spacing: -0.03em;
-}
-
-.prose {
-    --tw-prose-body: var(--mimar-body);
-    font-size: 1rem;
-    line-height: 1.75;
-}
-
-.prose :where(p, li) {
-    color: var(--mimar-body);
-}
-
-.prose :where(h2) {
-    font-size: 1.375rem;
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    margin-top: 2.5em;
-}
-
-.prose :where(h3) {
-    font-size: 1.125rem;
-    font-weight: 500;
-    letter-spacing: -0.015em;
-}
-
-.prose :where(a:not([data-card])) {
-    color: var(--color-fd-foreground);
-    text-decoration-color: var(--color-fd-primary);
-    text-underline-offset: 3px;
-}
-
-/* Inline code: square, on a warm gray. */
-.prose :where(:not(pre) > code) {
     font-size: 0.875em;
-    background: var(--mimar-code);
-    border: 0;
-    border-radius: 0;
+    letter-spacing: normal;
+    color: var(--color-ink);
+    background: var(--color-soft);
     padding: 1px 4px;
 }
 
-/* Code blocks: a thin border, no rounding, the page's own background. */
-.prose figure.shiki,
-.prose figure.shiki > div {
-    border-radius: 0;
+/* A guide's body: 16px on 28px in the body gray, headings in ink. */
+.guide {
+    font-size: 16px;
+    line-height: 28px;
+    color: var(--color-body);
 }
 
-.prose figure.shiki {
-    background: var(--color-fd-background);
-    box-shadow: none;
+.guide > :first-child {
+    margin-top: 0;
 }
 
-.prose pre {
-    font-size: 13px;
+.guide :where(h2, h3, h4) {
+    color: var(--color-ink);
+    font-weight: 500;
+    scroll-margin-top: calc(var(--docs-header) + 1.5rem);
 }
 
-/* Tables: rules between rows only. */
-.prose table {
-    border-radius: 0;
+.guide :where(h2) {
+    margin: 3.5rem 0 1.25rem;
+    font-size: 24px;
+    line-height: 32px;
+    letter-spacing: -0.02em;
 }
 
-/* The sidebar: section names dark and medium weight, the current guide in the accent with a rule on its left. */
-#nd-sidebar button[aria-expanded] {
-    color: var(--color-fd-foreground);
+.guide :where(h3) {
+    margin: 2.5rem 0 0.75rem;
+    font-size: 18px;
+    line-height: 28px;
+    letter-spacing: -0.015em;
+}
+
+.guide :where(h4) {
+    margin: 2rem 0 0.5rem;
+    font-size: 16px;
+    line-height: 28px;
+    letter-spacing: -0.01em;
+}
+
+.guide :where(h2, h3, h4) > a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.guide :where(p) {
+    margin: 1.25rem 0;
+}
+
+.guide :where(strong) {
+    color: var(--color-ink);
     font-weight: 500;
 }
 
-#nd-sidebar a[data-active="true"] {
-    color: var(--color-fd-primary);
-    background: transparent;
-    font-weight: 500;
+.guide :where(a:not(h2 > a, h3 > a, h4 > a)) {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-underline-offset: 0.2em;
 }
 
-/* "Copy as Markdown" as a quiet link above the table of contents, as Laravel has it. */
-.mimar-copy button {
-    background: transparent;
-    border: 0;
-    padding-inline: 0;
-    margin-bottom: 0.75rem;
-    color: var(--color-fd-muted-foreground);
-    font-weight: 400;
+.guide :where(a:not(h2 > a, h3 > a, h4 > a)):hover {
+    color: var(--color-ink);
+    text-decoration-color: currentColor;
 }
 
-.mimar-copy button:hover {
-    background: transparent;
-    color: var(--color-fd-foreground);
+.guide :where(ul, ol) {
+    margin: 1.25rem 0;
+    padding-left: 1.25rem;
 }
 
-/* "On this page" and the links under the table of contents. */
-#nd-toc h3,
-#nd-toc > p:first-child {
+.guide :where(ul) {
+    list-style: disc;
+}
+
+.guide :where(ol) {
+    list-style: decimal;
+}
+
+.guide :where(li) {
+    margin: 0.375rem 0;
+    padding-left: 0.25rem;
+}
+
+.guide :where(li)::marker {
+    color: var(--color-faint);
+}
+
+.guide :where(li > :is(ul, ol)) {
+    margin: 0.375rem 0;
+}
+
+/* Inline code: square, on a warm gray, 14px. */
+.guide :where(:not(pre) > code) {
     font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--mimar-label);
+    font-size: 14px;
+    letter-spacing: normal;
+    color: var(--color-ink);
+    background: var(--color-soft);
+    padding: 1px 4px;
 }
 
-.mimar-edit {
+.guide :where(a code) {
+    color: inherit;
+}
+
+/* A note, as Laravel draws one: a quiet box with a thin border. */
+.guide :where(blockquote) {
+    margin: 1.75rem 0;
+    padding: 1.25rem 1.5rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-hover);
+}
+
+.guide :where(blockquote > :first-child) {
+    margin-top: 0;
+}
+
+.guide :where(blockquote > :last-child) {
+    margin-bottom: 0;
+}
+
+/* Tables: rules between the rows, the header in ink. */
+.guide .table-wrap {
+    margin: 1.75rem 0;
+    overflow-x: auto;
+}
+
+.guide :where(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 24px;
+}
+
+.guide :where(th) {
+    padding: 0 1rem 0.5rem 0;
+    text-align: left;
+    font-weight: 500;
+    color: var(--color-ink);
+    border-bottom: 1px solid var(--color-line);
+}
+
+.guide :where(td) {
+    padding: 0.625rem 1rem 0.625rem 0;
+    vertical-align: top;
+    border-bottom: 1px solid var(--color-rule);
+}
+
+.guide :where(hr) {
+    margin: 3rem 0;
+    border-color: var(--color-rule);
+}
+
+/* Code blocks: 13px IBM Plex Mono on line-height 2, numbered lines, the theme's colors on a white (or near black) card. */
+.code-block {
+    letter-spacing: normal;
+}
+
+.code-block pre {
+    margin: 0;
+    padding: 0;
+    /* biome-ignore lint/complexity/noImportantStyles: the highlighter sets the theme's background on the element itself */
+    background: transparent !important;
+    font-size: 13px;
+    line-height: 2;
+    letter-spacing: normal;
+}
+
+.code-block code {
     display: block;
-    margin-top: 1.5rem;
-    font-size: 0.8125rem;
-    color: var(--color-fd-muted-foreground);
+    width: max-content;
+    min-width: 100%;
+    counter-reset: line;
 }
 
-.mimar-edit:hover {
-    color: var(--color-fd-foreground);
+.code-block .line::before {
+    counter-increment: line;
+    content: counter(line);
+    display: inline-block;
+    width: 1.25rem;
+    margin-right: 1rem;
+    text-align: right;
+    color: rgb(107 114 128 / 0.5);
+}
+
+.shiki,
+.shiki span {
+    color: var(--shiki-light);
+}
+
+.dark .shiki,
+.dark .shiki span {
+    color: var(--shiki-dark);
 }

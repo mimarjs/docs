@@ -43,7 +43,7 @@ function convert(guide: string): string {
                 problems.push(`${guide}.md links to ${target}.md, which does not exist`)
                 return link
             }
-            return `](/${target === index ? '' : target}${anchor})`
+            return `](/docs${target === index ? '' : `/${target}`}${anchor})`
         })
     return `---\ntitle: ${JSON.stringify(title)}\n---\n${body.replace(/^\n+/, '\n')}`
 }
