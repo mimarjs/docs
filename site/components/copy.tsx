@@ -86,9 +86,9 @@ export function CodeBlock({ children }: { children: ReactNode }) {
 export function CopyCommand({ command }: { command: string }) {
     const [copied, markCopied] = useCopied()
     return (
-        <div className="flex h-10 items-center gap-3 border border-line bg-raised pr-1 pl-4 font-mono text-[13px] text-ink">
-            <span className="select-all whitespace-nowrap">
-                <span className="text-faint">$ </span>
+        <div className="flex h-10 w-fit max-w-full items-center gap-3 border border-line bg-raised pr-1 pl-4 font-mono text-ink text-sm tracking-normal">
+            <span className="hide-scrollbar min-w-0 select-all overflow-x-auto whitespace-nowrap">
+                <span className="text-accent">$ </span>
                 {command}
             </span>
             <button

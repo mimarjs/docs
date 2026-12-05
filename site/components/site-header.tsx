@@ -13,13 +13,18 @@ const links = [
     { title: 'GitHub', href: framework },
 ]
 
-/** The bar along the top of every page: the name, the main links, the theme and the way in. */
-export function SiteHeader({ search = false }: { search?: boolean }) {
+/**
+ * The bar along the top of every page: the name, the main links, the theme and the way in. `framed` keeps it inside
+ * the welcome page's frame, as laravel.com's framework pages do.
+ */
+export function SiteHeader({ search = false, framed = false }: { search?: boolean; framed?: boolean }) {
     const pathname = usePathname()
 
     return (
-        <header className="sticky top-0 z-50 h-12 border-rule border-b bg-surface font-sans md:h-16">
-            <nav className="flex h-full items-center px-4 md:px-6 lg:px-8">
+        <header className={`sticky top-0 z-50 h-12 bg-surface font-sans md:h-16 ${framed ? '' : 'border-rule border-b'}`}>
+            <nav
+                className={`flex h-full items-center px-4 md:px-6 lg:px-8 ${framed ? 'mx-auto max-w-screen-xl border-rule border-b lg:border-x' : ''}`}
+            >
                 <Link href="/" className="-ml-1 flex h-8 items-center gap-2 px-1 text-ink">
                     <MimarMark className="size-5 shrink-0 text-accent" />
                     <span className="font-semibold text-[17px]/none tracking-[-0.03em]">{appName}</span>

@@ -290,3 +290,119 @@ html {
 .dark .shiki span {
     color: var(--shiki-dark);
 }
+
+/*
+ * The welcome page's code cards and drawing, in both themes. Dark is laravel.com's framework pages measured; light is
+ * the same drawing on paper: white tops, sand sides, the mark in the light theme's brick.
+ */
+:root {
+    --card-frame: #f1f0ef;
+    --card-panel: #ffffff;
+    --card-gutter: #f9f9f8;
+    --card-edge: #e2e1de;
+    --card-panel-edge: #dad9d6;
+    --card-inset: rgb(255 255 255 / 0.7);
+    --card-shadow: rgb(33 32 28 / 0.06);
+    --code-fg: #21201c;
+    --code-keyword: #8d8d86;
+    --code-punctuation: #63635e;
+    --code-string: #b5391a;
+    --code-comment: #a3a29c;
+    --code-number: #b4b3ad;
+
+    --plan-top: #ffffff;
+    --plan-left: #f3f2f0;
+    --plan-right: #e8e7e4;
+    --plan-edge: #cfcdc8;
+    --plan-grid: #f1f0ee;
+    --plan-grid-major: #e6e5e2;
+    --plan-trace: #cdcbc6;
+    --plan-label: #8d8d86;
+    --plan-detail: #e4e3e0;
+    --plan-detail-soft: #eeedeb;
+    --plan-cylinder-from: #f6f5f3;
+    --plan-cylinder-to: #e2e1de;
+    --plan-glow: 0.12;
+    --plan-mark: #c8401b;
+    --plan-mark-top: #ea7550;
+    --plan-mark-shade: #a5340f;
+    --plan-accent: #d4512a;
+}
+
+.dark {
+    --card-frame: #191918;
+    --card-panel: #111110;
+    --card-gutter: #191918;
+    --card-edge: #31312e;
+    --card-panel-edge: #3b3a37;
+    --card-inset: rgb(255 255 255 / 0.04);
+    --card-shadow: rgb(0 0 0 / 0.3);
+    --code-fg: #eeeeec;
+    --code-keyword: #7c7b74;
+    --code-punctuation: #b5b3ad;
+    --code-string: #f2a488;
+    --code-comment: #62605b;
+    --code-number: #62605b;
+
+    --plan-top: #1c1c1b;
+    --plan-left: #141413;
+    --plan-right: #0e0e0d;
+    --plan-edge: #2e2d2b;
+    --plan-grid: #161615;
+    --plan-grid-major: #1f1f1e;
+    --plan-trace: #3b3a37;
+    --plan-label: #6f6d66;
+    --plan-detail: #2a2a28;
+    --plan-detail-soft: #232322;
+    --plan-cylinder-from: #181817;
+    --plan-cylinder-to: #0d0d0c;
+    --plan-glow: 0.28;
+    --plan-mark: #ff6b42;
+    --plan-mark-top: #ffa587;
+    --plan-mark-shade: #c8401b;
+    --plan-accent: #ff6b42;
+}
+
+/* Scrolling without a scroll bar: the welcome page's code cards and command. */
+.hide-scrollbar {
+    scrollbar-width: none;
+}
+
+/*
+ * The welcome page's motion. A pulse runs along each lit trace of the drawing, and each line of a code card comes up as
+ * it scrolls into view. Neither moves for a reader who asks for less motion.
+ */
+.site-plan-pulse {
+    stroke-dashoffset: var(--trace);
+    animation: site-plan-pulse 5s linear infinite;
+}
+
+@keyframes site-plan-pulse {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@supports (animation-timeline: view()) {
+    .home-code-line {
+        animation: home-code-line linear both;
+        animation-timeline: view();
+        animation-range: entry 10% entry 90%;
+    }
+}
+
+@keyframes home-code-line {
+    from {
+        opacity: 0.2;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-plan-pulse {
+        display: none;
+    }
+
+    .home-code-line {
+        animation: none;
+    }
+}
