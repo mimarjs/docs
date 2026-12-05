@@ -58,6 +58,8 @@ Run the suite with `npm test`. Each test runs inside its application's scope, so
 
 `app.get`, `post`, `put`, `patch`, `delete`, `head` and `options` take a path and options: `{ json }`, `{ form }`, `{ multipart }` (with `fakeFile`, see [File uploads](uploads.md#testing)), `{ body }`, `{ headers }`, `{ query }`. Clients with defaults: `app.withHeaders({...})`, `app.withToken(token)`, `app.from(url)`, `app.followingRedirects()`, `app.withIp(address)`.
 
+A page that loads assets with `vite()` renders without a build after `app.withoutVite()` ([Asset bundling](vite.md#in-tests)).
+
 Each client keeps its cookies between requests, as a browser does, so a session carries from one request to the next. `app.withSession({...})` starts with session values, `app.withCookie(name, value)` sends an encrypted cookie, `app.session()` reads the current session, and `app.withCsrf()` makes requests that must pass the [CSRF check](csrf.md#testing).
 
 ## Signed-in users

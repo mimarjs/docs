@@ -14,6 +14,8 @@ Every framework setting has a default and an environment variable, and the defau
 | `APP_PREVIOUS_KEYS` | empty | Old keys, still accepted for decrypting and verifying |
 | `APP_DEBUG` | `false` | Detailed error pages; refused in production unless `APP_DEBUG_FORCE=true` |
 | `APP_URL` | `http://localhost:8000` | The base for URLs made outside a request; in production, the only host served |
+| `ASSET_URL` | unset | A prefix for built assets' URLs, such as a CDN; see [Asset bundling](vite.md) |
+| `VITE_HOT_FILE`, `VITE_BUILD_DIRECTORY` | `public/hot`, `build` | Where Vite's development server writes its URL, and the build's folder in `public/` |
 | `APP_TIMEZONE` | `UTC` | The zone for `today()`; storage is always UTC |
 | `SERVER_HOST`, `SERVER_PORT` | `127.0.0.1`, `8000` | Where `serve` listens |
 | `SERVER_SHUTDOWN_TIMEOUT` | `20s` | How long requests in flight get to finish on SIGTERM |
