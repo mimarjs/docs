@@ -29,3 +29,16 @@ Laravel sets its text in Timeless Sans, a commercial face. The site uses Instrum
 | `components/theme-toggle.tsx` | The theme button                                                                 |
 | `components/toc.tsx`          | "On this page"                                                                   |
 | `components/mdx.tsx`          | How the guides' Markdown is drawn: headings, links, code blocks, tables          |
+
+## The mark
+
+Mimar's mark is a square cut into an M: a V from its top corners at 45 degrees, and a slit down the middle. It is drawn on a 24-unit grid, the square 20 units wide and the slit 3, in the brick accent (`#c8401b`, and `#ff6b42` on dark backgrounds). `MimarMark` in [`components/icons.tsx`](components/icons.tsx) draws it in the header and the footer.
+
+| File                               | What                                                                                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/icon.svg`                     | The favicon: the mark on a 16-unit grid, so every edge falls on a whole pixel at 16 and 32 pixels; the lighter brick when the system is dark |
+| `app/apple-icon.png`               | The mark, white on a brick square, at 180px, for home screens                                                                                |
+| `public/brand/mimar-mark.svg`      | The mark in brick, for light backgrounds                                                                                                     |
+| `public/brand/mimar-mark-dark.svg` | The mark in the lighter brick, for dark backgrounds                                                                                          |
+| `public/brand/mimar-icon.svg`      | The mark, white on a brick square, for avatars and app icons                                                                                 |
+| `public/brand/mimar-icon-512.png`  | The square at 512px, for the GitHub organization and the npm packages                                                                        |

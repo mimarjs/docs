@@ -114,22 +114,14 @@ export function GitHubIcon(props: IconProps) {
     )
 }
 
-/** Mimar's mark: an arch on two piers, for "architect". */
+/**
+ * Mimar's mark: a square cut into an M, by a V from its top corners at 45 degrees and a slit down the middle. Drawn on
+ * a 24-unit grid, the square 20 units wide.
+ */
 export function MimarMark(props: IconProps) {
     return (
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
-            <path d="M3 21.25H21" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
-            <path
-                d="M4.75 21.25V10.5C4.75 6.49594 7.99594 3.25 12 3.25C16.0041 3.25 19.25 6.49594 19.25 10.5V21.25"
-                stroke="currentColor"
-                strokeWidth="1.5"
-            />
-            <path
-                d="M8.75 21.25V11.5C8.75 9.70507 10.2051 8.25 12 8.25C13.7949 8.25 15.25 9.70507 15.25 11.5V21.25"
-                stroke="currentColor"
-                strokeWidth="1.5"
-            />
-            <path d="M12 3.25V8.25" stroke="currentColor" strokeWidth="1.5" />
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
+            <path d="M2 2L10.5 10.5V22H2ZM22 2L13.5 10.5V22H22Z" />
         </svg>
     )
 }

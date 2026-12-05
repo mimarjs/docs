@@ -21,7 +21,7 @@ export function SiteHeader({ search = false }: { search?: boolean }) {
         <header className="sticky top-0 z-50 h-12 border-rule border-b bg-surface font-sans md:h-16">
             <nav className="flex h-full items-center px-4 md:px-6 lg:px-8">
                 <Link href="/" className="-ml-1 flex h-8 items-center gap-2 px-1 text-ink">
-                    <MimarMark className="size-6 shrink-0 text-accent max-md:size-5" />
+                    <MimarMark className="size-5 shrink-0 text-accent" />
                     <span className="font-semibold text-[17px]/none tracking-[-0.03em]">{appName}</span>
                 </Link>
                 <div className="ml-5 flex items-center gap-2 max-md:hidden">
