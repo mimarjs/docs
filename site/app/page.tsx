@@ -58,7 +58,7 @@ function Hero() {
                 </p>
                 <div className="mt-10 flex flex-col gap-8 lg:mt-15 lg:flex-row lg:items-end lg:justify-between">
                     <Button href="/installation">Get started</Button>
-                    <CopyCommand command="npm create mimar@latest my-app" />
+                    <CopyCommand command="npx create-mimar@latest my-app" />
                 </div>
             </div>
             <SitePlan className="mt-12 block h-[300px] w-full sm:h-auto lg:mt-20" />

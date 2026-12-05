@@ -235,7 +235,7 @@ test('a verified user writes a post', async (app) => {
 
 /** What a Laravel developer types, and what they type in Mimar: each pair from a guide's "Coming from Laravel" section. */
 export const fromLaravel = [
-    { laravel: 'laravel new my-app', mimar: 'npm create mimar@latest my-app' },
+    { laravel: 'laravel new my-app', mimar: 'npx create-mimar@latest my-app' },
     { laravel: 'composer run dev', mimar: 'npm run dev' },
     { laravel: 'php artisan migrate', mimar: 'mimar migrate' },
     { laravel: 'routes/web.php', mimar: 'routes/web.ts' },
