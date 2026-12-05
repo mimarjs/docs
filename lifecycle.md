@@ -69,7 +69,7 @@ A failed check stops the application before it serves a request:
 // Mimar could not start. 2 problems were found:
 //
 //   1. SERVER_PORT is "eighty", which is not a number.
-//   2. APP_KEY is missing. Generate one with: mimar key:generate
+//   2. APP_KEY is missing. Generate one with: npx mimar key:generate
 ```
 
 ## One program, several roles

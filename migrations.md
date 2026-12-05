@@ -143,7 +143,7 @@ What a failed migration leaves behind depends on the database:
 - **SQLite** runs the whole batch in one transaction, each migration in a savepoint. A failed one is rolled back; the ones before it are kept. Foreign keys are off during the run and checked after each migration.
 - **MySQL and MariaDB** apply each schema change as it runs and cannot roll it back. When a migration fails, the error lists the statements that stay applied, so you can undo them or make the migration skip them.
 
-The error names the migration, says what was rolled back and what was not, and ends with what to do: `Fix <the file>, then run: mimar migrate`.
+The error names the migration, says what was rolled back and what was not, and ends with what to do: `Fix <the file>, then run: npx mimar migrate`.
 
 Each run holds a lock (an advisory lock on PostgreSQL, `get_lock` on MySQL, the transaction itself on SQLite), so two deploys started together never run a migration twice: the second waits and says so.
 

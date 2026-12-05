@@ -86,7 +86,7 @@ export default defineSeeder('database', async () => {
 `db:seed` takes `--connection=<name>` to seed another connection, and asks for confirmation in production unless given `--force`. A name with no seeder lists the seeders there are:
 
 ```text
-No seeder is named "demo". The seeders are: database, demo-content. Make one: mimar make:seeder demo
+No seeder is named "demo". The seeders are: database, demo-content. Make one: npx mimar make:seeder demo
 ```
 
 From code, `runSeeder(seeder)` runs a seeder as `db:seed` does, in one transaction; `seed(seeder)` outside a run runs it without one. In a test, `app.seed(seeder)` does the same as `db:seed` ([Database testing](database-testing.md)).
