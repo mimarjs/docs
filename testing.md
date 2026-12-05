@@ -102,7 +102,7 @@ Create the data with factories, and never write ids into a test.
 | `assertJson(subset)`, `assertExactJson(value)`, `assertJsonPath('data.0.title', value)` | the JSON body |
 | `assertSee(text)`, `assertDontSee(text)` | the body text |
 | `assertTooManyRequests()` | a 429 |
-| `assertInvalid(['title'])`, `assertInvalid({ title: 'required' })`, `assertValid(fields?)` | validation errors, as JSON or flashed to the session |
+| `assertInvalid(['title'])`, `assertInvalid({ title: 'required' })`, `assertValid(fields?)` | validation errors, as JSON or flashed to the session; with an object, the field's message contains the text |
 | `assertSessionHas(key, value?)`, `assertSessionMissing(key)`, `assertFlash(key, value?)` | the session after the request |
 | `assertCookie(name, value?)`, `assertCookieMissing(name)`, `assertCookieExpired(name)` | cookies the response set (decrypted) |
 

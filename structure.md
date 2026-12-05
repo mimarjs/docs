@@ -9,7 +9,7 @@ A Mimar application keeps Laravel's layout. Each kind of file has one place, so 
 | `config/` | Settings the environment cannot express, one small file per concern |
 | `app/http/handlers/` | HTTP handlers, one file per resource |
 | `app/http/middleware/` | The application's middleware |
-| `app/http/inputs/` | [Validation](validation.md) inputs, one per form |
+| `app/http/inputs/` | [Validation](validation.md) inputs shared by several handlers; an input used by one stays in its handler file |
 | `app/providers/` | Service providers: container bindings and startup code |
 | `app/console/commands/` | Console commands, found automatically |
 | `app/models/` | [Models](models.md), one per file, found automatically |

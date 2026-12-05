@@ -282,10 +282,10 @@ const form = useForm({ title: '' })
 // form.post('/posts') … form.errors.title
 ```
 
-`InputOf<typeof input>` types a form from its [validation input](validation.md): the fields the server accepts, as the browser sends them. Dates are strings, uploads are `File`s and a password is a string:
+`InputOf<typeof input>` types a form from its [validation input](validation.md): the fields the server accepts, as the browser sends them. Dates are strings, uploads are `File`s and a password is a string. Export the input from its handler file:
 
 ```tsx
-import type { StorePost } from 'app/http/inputs/store-post'
+import type { StorePost } from 'app/http/handlers/posts'
 import { routes } from 'app/generated/routes'
 import type { InputOf } from 'mimar/client'
 

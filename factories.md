@@ -117,6 +117,7 @@ The definition receives `fake`, the generator:
 | `number(min, max)`, `decimal(min, max, places)` | An integer; a decimal as a string, as decimal columns hold it |
 | `boolean(chance?)`, `pick(items)` | True `chance` percent of the time; one of the items |
 | `now()`, `past(within?)`, `future(within?)`, `between(from, to)` | A `Temporal.Instant`. `within` is a duration or years: `'30 days'`, `'1 year'`. `now()` follows the application's clock. |
+| `pastDate(within?)`, `futureDate(within?)` | A `Temporal.PlainDate` in the application's time zone, for a `column.date()`: `dueOn: fake.futureDate('30 days')` |
 | `uuid()`, `ulid()` | Keys |
 | `password()` | The hash of the text `password`, made once: sign in as any fake user with `password` |
 | `phone()`, `company()`, `address()` | Fictional values |

@@ -20,7 +20,7 @@ export async function store(request: HttpRequest) {
 }
 ```
 
-Keep inputs in `app/http/inputs/`, one file per form, and name them after what they do: `StorePost`, `UpdateProfile`, `SignGuestbook`.
+Keep an input in the handler file that uses it, and name it after what it does: `StorePost`, `UpdateProfile`, `SignGuestbook`. When several handlers share one, move it to `app/http/inputs/`, one file per input. Export an input when a page needs its type ([typed forms](inertia.md#forms)).
 
 ## What a failure does
 
@@ -55,7 +55,7 @@ Every field is optional unless it is `.required()`: blank or missing input becom
 | `v.string()` | `min`, `max`, `length`, `email`, `url`, `uuid`, `ulid`, `ip`, `alpha`, `alphaNum`, `alphaDash`, `regex`, `startsWith`, `endsWith`, `in`, `notIn`, `lowercase`, `uppercase`, `trim(false)`, `confirmed`, `same`, `different`, `timezone`, `hexColor`, `json` |
 | `v.number()` | `min`, `max`, `between`, `integer`, `positive`, `multipleOf`, `gt`, `gte`, `lt`, `lte` (another field), `digits`, `in` |
 | `v.boolean()` | `accepted`, `declined` |
-| `v.date()`, `v.instant()`, `v.time()` | `Temporal` values; `after`, `afterOrEqual`, `before`, `beforeOrEqual` (a value or another field), `past`, `future` |
+| `v.date()`, `v.instant()`, `v.time()` | A `Temporal.PlainDate` from `2026-06-01`, a `Temporal.Instant` from an ISO 8601 time with its offset (`2026-06-01T09:30:00Z`), a `Temporal.PlainTime` from `09:30` or `09:30:15`. Other text, and dates that do not exist (`2026-02-30`), fail. `after`, `afterOrEqual`, `before`, `beforeOrEqual` (a value or another field), `past`, `future` |
 | `v.enum(['draft', 'published'])`, `v.literal('yes')` | One of the values, typed as their union |
 | `v.array(rule)`, `v.object(shape)`, `v.record(rule)` | Nested input; arrays take `min`, `max`, `length`, `distinct` |
 | `v.password()` | A `Password` value, at least 8 characters, that cannot be logged or sent as JSON ([Hashing](hashing.md)); `min`, `letters`, `mixedCase`, `numbers`, `symbols`, `confirmed` |
