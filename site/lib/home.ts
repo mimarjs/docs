@@ -3,6 +3,7 @@
 
 export const sections = [
     { id: 'framework', title: 'The framework' },
+    { id: 'laravel', title: 'Inspired by Laravel' },
     { id: 'familiar', title: 'Routing and models' },
     { id: 'inertia', title: 'Inertia' },
     { id: 'database', title: 'Database' },
@@ -231,6 +232,20 @@ test('a verified user writes a post', async (app) => {
     await app.assertDatabaseHas(Post, { title: 'Hi' })
 })`,
 } as const
+
+/** What a Laravel developer types, and what they type in Mimar: each pair from a guide's "Coming from Laravel" section. */
+export const fromLaravel = [
+    { laravel: 'laravel new my-app', mimar: 'npm create mimar@latest my-app' },
+    { laravel: 'composer run dev', mimar: 'npm run dev' },
+    { laravel: 'php artisan migrate', mimar: 'mimar migrate' },
+    { laravel: 'routes/web.php', mimar: 'routes/web.ts' },
+    { laravel: "route('posts.show', $post)", mimar: 'route(posts.show, { post })' },
+    { laravel: "'required|max:255'", mimar: 'v.string().required().max(255)' },
+    { laravel: "Schema::create('posts', …)", mimar: "schema.create('posts', …)" },
+    { laravel: "Gate::authorize('update', $post)", mimar: 'authorize(PostPolicy.update, post)' },
+    { laravel: "middleware('auth')", mimar: 'authenticate()' },
+    { laravel: 'php artisan test', mimar: 'mimar test' },
+] as const
 
 /** The starter's agent files, as a tree: a name, how deep it sits, and a note to its right. */
 export const agentFiles = [

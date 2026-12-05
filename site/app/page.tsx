@@ -7,7 +7,7 @@ import { SectionNav } from '@/components/home/section-nav'
 import { SitePlan } from '@/components/home/site-plan'
 import { ChevronDownIcon, ChevronRightIcon, GitHubIcon, MimarMark } from '@/components/icons'
 import { SiteHeader } from '@/components/site-header'
-import { agentFiles, code, faq, featureGroups, sections } from '@/lib/home'
+import { agentFiles, code, faq, featureGroups, fromLaravel, sections } from '@/lib/home'
 import { appName, changelog, framework, installer, repository, starter } from '@/lib/shared'
 import { source } from '@/lib/source'
 
@@ -26,6 +26,7 @@ export default function Home() {
                     </div>
                     <main className="min-w-0">
                         <Features />
+                        <InspiredByLaravel />
                         <Familiar />
                         <Inertia />
                         <Database />
@@ -51,7 +52,7 @@ function Hero() {
                     A full-stack framework for TypeScript.
                 </h1>
                 <p className="mt-6 max-w-[37.25rem] text-pretty font-medium text-[17px]/[1.5] text-body tracking-[-0.01em] md:max-w-none lg:max-w-[calc(100%*10/12)] xl:max-w-[calc(100%*8/12)] max-md:[&_br]:hidden">
-                    <span className="text-ink">A batteries-included web framework for Node.js, in the spirit of Laravel.</span>
+                    <span className="text-ink">A batteries-included web framework for Node.js, inspired by Laravel.</span>
                     <br /> Routing, validation, models, authentication and React pages through Inertia, typed from the database to the page.
                     Node runs your TypeScript as it is, so the server has no build step.
                 </p>
@@ -173,12 +174,56 @@ function Features() {
     )
 }
 
+function InspiredByLaravel() {
+    return (
+        <Section id="laravel" flush>
+            <div className="flex max-w-[48rem] flex-col gap-6">
+                <Heading more="Its structure, its names and its way of working, carried over to TypeScript and Node.js.">
+                    Inspired by Laravel.
+                </Heading>
+                <p className="max-w-[37.25rem] text-pretty font-medium text-base/[1.5] text-body tracking-[-0.01em]">
+                    Laravel showed what a web framework can be: one toolkit that fits together, conventions instead of setup, and code that
+                    reads well. Mimar starts from there. If you have written a Laravel application, you will find the same folders, the same
+                    commands and the same ideas, and every guide ends with a section on coming from Laravel: what is the same, and what
+                    differs.
+                </p>
+                <p className="max-w-[37.25rem] text-pretty text-muted text-sm/5 tracking-[-0.01em]">
+                    Laravel is the work of Taylor Otwell and its community, at{' '}
+                    <a href="https://laravel.com" className="text-body underline decoration-line underline-offset-4 hover:text-ink">
+                        laravel.com
+                    </a>
+                    . Mimar is an independent project: it is not made, endorsed or supported by Laravel.
+                </p>
+            </div>
+            <div className="-mx-4 sm:-mx-6 lg:-mx-10 border-rule border-t">
+                <div className="grid grid-cols-2 border-rule border-b font-medium text-muted text-sm/5 tracking-[-0.01em] max-sm:hidden">
+                    <p className="border-rule border-r px-6 py-3 lg:px-10">In Laravel</p>
+                    <p className="px-6 py-3 lg:px-10">In Mimar</p>
+                </div>
+                <ul className="font-mono text-[13px]/5 tracking-normal [&>li+li]:border-t">
+                    {fromLaravel.map((pair) => (
+                        <li key={pair.mimar} className="grid border-rule sm:grid-cols-2">
+                            <p className="px-4 pt-3 text-body sm:border-rule sm:border-r sm:px-6 sm:py-3 lg:px-10">{pair.laravel}</p>
+                            <p className="px-4 pt-1 pb-3 text-ink sm:px-6 sm:py-3 lg:px-10">
+                                <span aria-hidden="true" className="text-faint sm:hidden">
+                                    →{' '}
+                                </span>
+                                {pair.mimar}
+                            </p>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        </Section>
+    )
+}
+
 function Familiar() {
     return (
         <Section id="familiar">
             <Intro title="Familiar from the first file.">
                 Routes point at handlers, handlers load models and validate their input, and the types follow the data from the database to
-                the page. If you know Laravel, you already know your way around.
+                the page.
             </Intro>
             <Rule />
             <Rows>
