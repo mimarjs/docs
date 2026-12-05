@@ -123,4 +123,3 @@ There is no `MustVerifyEmail` interface: the `emailVerifiedAt` column is what ma
 ## What it does not do
 
 - **No queue yet.** The mail is sent during the request.
-- **The one-a-minute limit is counted in memory**, like the other rate limits, until the cache arrives.

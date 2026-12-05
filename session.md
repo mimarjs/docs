@@ -56,8 +56,9 @@ Validation uses the same mechanism: `.withErrors({...})` and `.withInput()` on a
 | `database` | In a database table, one row per session. Sessions survive a restart and are shared by every server that uses the database. |
 | `file` | In `storage/framework/sessions`, one file per session. Sessions survive a restart. |
 | `memory` | In the process, for tests. |
+| `redis` | In [Redis](redis.md), one entry per session, which Redis removes when it expires. Shared by every server that uses that Redis. |
 
-The `database` and `file` drivers merge each request's changes into what is stored, so two requests of one visitor that change different keys both keep their change. A package adds a driver with `app.session().extend('redis', (config) => store)` from its service provider, and can check it with `testSessionDriver` from `mimar/testing/conformance`.
+The `database`, `file` and `redis` drivers merge each request's changes into what is stored, so two requests of one visitor that change different keys both keep their change. A package adds a driver with `app.session().extend('dynamo', (config) => store)` from its service provider, and can check it with `testSessionDriver` from `mimar/testing/conformance`.
 
 ### The database driver
 
@@ -86,6 +87,14 @@ A session expires `SESSION_LIFETIME` after `last_activity`. The lifetime is appl
 
 Each save runs in a transaction that locks the session's row (on SQLite, the transaction's write lock), reads what is stored, and writes this request's changes on top. So two requests of one visitor served by different processes or servers wait for each other instead of overwriting each other's values.
 
+### The redis driver
+
+Install the client with `npm install redis` and set `SESSION_DRIVER=redis`. Sessions go on the `default` [Redis connection](redis.md#connections), or on the one `SESSION_CONNECTION` names, under keys made of the cookie's name and the session id: `my-shop-session:<id>`. Each entry holds the session's values as JSON and expires `SESSION_LIFETIME` after the last request, so Redis removes idle sessions itself.
+
+A save takes a lock on the session in Redis, reads what is stored, and writes this request's changes on top, so requests of one visitor on different servers wait for each other. A save that waits more than 10 seconds for the lock fails.
+
+An unknown `SESSION_CONNECTION`, or the driver without the `redis` package, stops the application at startup.
+
 ## Settings
 
 | Variable | Default | Meaning |
@@ -97,7 +106,7 @@ Each save runs in a transaction that locks the session's row (on SQLite, the tra
 | `SESSION_DOMAIN`, `SESSION_PATH` | none, `/` | The cookie's scope |
 | `SESSION_SECURE_COOKIE` | true when `APP_URL` is https | Send the cookie over https only |
 | `SESSION_SAME_SITE` | `lax` | `lax`, `strict` or `none` (which needs a secure cookie; the application refuses to start otherwise) |
-| `SESSION_CONNECTION` | the default connection | The `database` driver's connection |
+| `SESSION_CONNECTION` | the default connection | The `database` driver's database connection, or the `redis` driver's Redis connection |
 | `SESSION_TABLE` | `sessions` | The `database` driver's table |
 
 ## Cookies
