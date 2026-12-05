@@ -89,6 +89,8 @@ Add this to routes/web.ts:
 
 Names can be typed in any case: `make:handler BlogPosts` writes `blog-posts.ts`, exported as `blogPosts`, with the parameter `{blog_post}`. The generated files pass `tsc` and `biome check` as they are.
 
+`install:api` adds bearer tokens for the users. It writes the `ApiToken` model and its migration, the middleware, `routes/api.ts` with the routes that issue, use and revoke a token, and their tests. Unlike a generator, it also mounts `routes/api.ts` in `bootstrap/app.ts`. See [API tokens](authentication.md#api-tokens).
+
 ## Coming from Laravel
 
 `php artisan` is `mimar`, and a command is a value instead of a class with a `$signature` string: the arguments are typed from their definitions.

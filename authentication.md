@@ -207,7 +207,121 @@ The session keeps a short digest of the password hash. When the password changes
 
 ## API tokens
 
-`authVia(resolve)` signs in whoever a request's token names, for that one request. You give it a function that finds the user, or returns `null`. Put it in front of `authenticate()`:
+`mimar install:api` gives the users bearer tokens, as `php artisan install:api` adds Sanctum. Mimar has no token package. The command writes the code into the application, where you can read and change it:
+
+```
+$ mimar install:api
+Created app/models/api-token.ts
+Created database/migrations/2026_12_05_120000_create_api_tokens_table.ts
+Created app/http/middleware/api-token.ts
+Created app/http/handlers/api/tokens.ts
+Created app/http/handlers/api/user.ts
+Created routes/api.ts
+Created tests/feature/api/tokens.test.ts
+Created tests/feature/api/user.test.ts
+Mounted routes/api.ts under /api in bootstrap/app.ts
+$ mimar migrate
+```
+
+| File | What it holds |
+| --- | --- |
+| `app/models/api-token.ts` | `ApiToken`. `issue(user, name)` makes a token; `findByPlainToken(token)` finds a genuine one, with its user |
+| `app/http/middleware/api-token.ts` | `apiToken`, which signs in the user whose token the request carries |
+| `app/http/handlers/api/tokens.ts` | `store` takes an email, a password and a device name and answers with a new token. `destroy` revokes the token in use |
+| `app/http/handlers/api/user.ts` | `show`: the token's user |
+| `routes/api.ts` | `POST /api/tokens`; then, behind `apiToken` and `authenticate()`, `GET /api/user` and `DELETE /api/tokens/current` |
+| `tests/feature/api/` | The tests of those routes. They are written when the application has `tests/setup.ts` and a `users` factory |
+
+It needs `app/models/user.ts`. If `bootstrap/app.ts` no longer reads as the starter wrote it, the command does not edit it. It prints the two lines to add instead: the import and `routing.web(web).api(api)`. Run a second time, it refuses. `--force` replaces the files and keeps the migration.
+
+<!-- snippet -->
+```ts
+export default (route: Router) => {
+    route.post('/tokens', tokens.store)
+
+    route.group({ middleware: [apiToken, authenticate()] }, (route) => {
+        route.get('/user', user.show)
+        route.delete('/tokens/current', tokens.destroy)
+    })
+}
+```
+
+A client posts `{ "email", "password", "deviceName" }` to `/api/tokens`. It gets back `201 { "data": { "token": "…" } }` and sends that token with each request as `Authorization: Bearer …`. A token is `prefix.secret`, and the server never stores it. The `api_tokens` table keeps the prefix, which finds the row, and the SHA-256 of the whole token, which checks it.
+
+The handler allows five wrong passwords a minute for one address from one IP. An unknown address takes as long as a wrong password and gets the same answer. A missing, wrong or revoked token is a 401, the same as no token. Routes under `/api` answer JSON.
+
+`authVia(resolve)` is what `apiToken` is made of. It signs in whoever a request's token names, for that one request. You give it a function that finds the user, or returns `null`, and put it in front of `authenticate()`.
+
+### Limiting what a token may do
+
+To give a token abilities, add `table.json('abilities')` to the table in a new migration. Then give the model the column, an `abilities` argument for `issue()` and a `can()` method:
+
+```ts
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { belongsTo, column, Model } from 'mimar/model'
+import { User } from 'app/models/user'
+
+function digest(text: string): string {
+    return createHash('sha256').update(text).digest('hex')
+}
+
+export class ApiToken extends Model('api_tokens', {
+    id: column.id(),
+    userId: column.foreignId(),
+    name: column.string(),
+    prefix: column.string(),
+    hash: column.string().hidden(),
+    abilities: column.json<string[]>(),
+    lastUsedAt: column.timestamp().nullable(),
+    ...column.timestamps(),
+}) {
+    override relations() {
+        return { user: belongsTo(() => User, { foreignKey: 'userId' }) }
+    }
+
+    /** A new token for `user`, which may do `abilities` (`*`: anything): the row, and the token itself, shown once. */
+    static async issue(user: User, name: string, abilities: string[] = ['*']): Promise<{ token: ApiToken; plain: string }> {
+        const prefix = randomBytes(6).toString('hex')
+        const plain = `${prefix}.${randomBytes(32).toString('base64url')}`
+        const token = await ApiToken.create({ userId: user.id, name, prefix, hash: digest(plain), abilities })
+        return { token, plain }
+    }
+
+    /** The token, with its user, or null for an unknown or altered one. */
+    static async findByPlainToken(plain: string) {
+        const prefix = plain.split('.')[0] ?? ''
+        if (!/^[0-9a-f]{12}$/.test(prefix)) return null
+        const token = await ApiToken.query().with('user').where('prefix', prefix).first()
+        if (token === null) return null
+        return timingSafeEqual(Buffer.from(token.hash), Buffer.from(digest(plain))) ? token : null
+    }
+
+    can(ability: string): boolean {
+        return this.abilities.includes('*') || this.abilities.includes(ability)
+    }
+}
+```
+
+The middleware becomes a function of the ability a route needs:
+
+```ts
+import { now } from 'mimar'
+import { authVia } from 'mimar/auth'
+import { ApiToken } from 'app/models/api-token'
+
+/** Signs in the token's user, for this request alone; with an ability, only when the token may do it. */
+export function apiToken(ability?: string) {
+    return authVia(async function apiToken(request) {
+        const plain = request.bearerToken()
+        const token = plain === null ? null : await ApiToken.findByPlainToken(plain)
+        if (token === null || (ability !== undefined && !token.can(ability))) return null
+        await token.update({ lastUsedAt: now() })
+        return token.user
+    })
+}
+```
+
+In `routes/api.ts`, `apiToken` becomes `apiToken()`, or `apiToken('posts:write')` on the routes that need an ability:
 
 ```ts
 import { authenticate } from 'mimar/auth'
@@ -225,89 +339,11 @@ export default (route: Router) => {
 }
 ```
 
-Mimar has no token product. A personal access token takes a table, a model and a middleware, written as application code you can read and change. Here is a complete version.
+A token without the route's ability is a 401, because it signs no one in there.
 
-The table keeps a short prefix, which finds the row, and the SHA-256 of the whole token, which checks it. The token itself is never stored:
+### Tokens made in the browser
 
-<!-- snippet -->
-```ts
-await schema.create('api_tokens', (table) => {
-    table.id()
-    table.foreignId('user_id').constrained().cascadeOnDelete()
-    table.string('name', 80)
-    table.string('prefix', 12).unique()
-    table.string('hash', 64)
-    table.json('abilities')
-    table.timestamp('last_used_at').nullable()
-    table.timestamps()
-})
-```
-
-The model makes tokens and finds the user one belongs to:
-
-```ts
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { now } from 'mimar'
-import { belongsTo, column, Model } from 'mimar/model'
-import { User } from 'app/models/user'
-
-const digest = (text: string) => createHash('sha256').update(text).digest('hex')
-
-export class ApiToken extends Model('api_tokens', {
-    id: column.id(),
-    userId: column.foreignId(),
-    name: column.string(),
-    prefix: column.string(),
-    hash: column.string().hidden(),
-    abilities: column.json<string[]>(),
-    lastUsedAt: column.timestamp().nullable(),
-    ...column.timestamps(),
-}) {
-    override relations() {
-        return { user: belongsTo(() => User, { foreignKey: 'userId' }) }
-    }
-
-    /** A new token: the row, and the token itself, which is shown to the user once. */
-    static async issue(user: User, name: string, abilities: string[] = ['*']): Promise<{ token: ApiToken; plain: string }> {
-        const prefix = randomBytes(6).toString('hex')
-        const plain = `${prefix}.${randomBytes(32).toString('base64url')}`
-        const token = await ApiToken.create({ userId: user.id, name, prefix, hash: digest(plain), abilities })
-        return { token, plain }
-    }
-
-    /** The user a token belongs to, when it is genuine and may do `ability`. Records when it was used. */
-    static async findUser(plain: string, ability?: string): Promise<User | null> {
-        const prefix = plain.split('.')[0] ?? ''
-        if (!/^[0-9a-f]{12}$/.test(prefix)) return null
-        const token = await ApiToken.query().with('user').where('prefix', prefix).first()
-        if (token === null || !timingSafeEqual(Buffer.from(token.hash), Buffer.from(digest(plain)))) return null
-        if (ability !== undefined && !token.can(ability)) return null
-        await token.update({ lastUsedAt: now() })
-        return token.user
-    }
-
-    can(ability: string): boolean {
-        return this.abilities.includes('*') || this.abilities.includes(ability)
-    }
-}
-```
-
-The middleware reads `Authorization: Bearer …`:
-
-```ts
-import { authVia } from 'mimar/auth'
-import { ApiToken } from 'app/models/api-token'
-
-/** Signs in the token's user, for this request alone; with an ability, only a token that may do it. */
-export function apiToken(ability?: string) {
-    return authVia(async function apiToken(request) {
-        const token = request.bearerToken()
-        return token === null ? null : ApiToken.findUser(token, ability)
-    })
-}
-```
-
-A settings page makes tokens with `ApiToken.issue(auth.userOrFail(), form.name)`. It shows `plain` once, flashed for the next page, and lists the user's tokens by name, prefix and last use. To revoke a token, delete its row. Look it up through the user's own tokens, so that another user's token is a 404:
+Users of the web application can make tokens in a settings page too. The page calls `ApiToken.issue(auth.userOrFail(), form.name)` and flashes `plain` to the next page, which shows it once. The page lists the user's tokens by name, prefix and last use. To revoke a token, delete its row. Look it up through the user's own tokens, so that another user's token is a 404:
 
 <!-- snippet -->
 ```ts
@@ -315,7 +351,7 @@ const token = await ApiToken.query().where('userId', auth.userOrFail().id).fromR
 await token.delete()
 ```
 
-A missing, wrong or revoked token is a 401, the same as no token. A token without the route's ability is a 401 as well, because it does not sign anyone in there. The [blog example](https://github.com/mimarjs/examples/tree/main/blog) has the whole flow, with its tests.
+The [blog example](https://github.com/mimarjs/examples/tree/main/blog) has the whole flow, with its tests.
 
 ## Testing
 
@@ -379,14 +415,14 @@ test('signing in', async (app) => {
 | `redirect()->intended(route('dashboard'))` | `auth.redirectIntended(dashboard.show)` |
 | `Auth::logoutOtherDevices($password)` | `auth.logoutOtherDevices(password)` |
 | `middleware('auth')`, `guest`, `verified` | `authenticate()`, `guest()`, `verified()` |
-| Sanctum personal access tokens | The recipe above, with `authVia()` |
+| `php artisan install:api`, Sanctum personal access tokens | `mimar install:api`, which writes the token code into the application |
 | Breeze's controllers | Your handlers, as in the [blog example](https://github.com/mimarjs/examples/tree/main/blog) |
 
 The `password()` column replaces the `hashed` cast. `v.password()` replaces the `Password` rule and the `password` field, and it hands your handler a value that cannot be logged.
 
 ## What it does not do
 
-- **No pages or routes are generated.** You write them, as above. The blog example has the whole set to copy.
+- **No sign-in pages are generated.** The starter application has them; otherwise you write them, as above. `install:api` writes the API's routes.
 - **There is one session guard.** Named guards and several user tables are not supported. An API authenticates through `authVia()`, alongside the session.
-- **No token product.** API tokens are the recipe above.
+- **No token package.** `install:api` writes the token code into your application, and you maintain it from there.
 - **Not yet available:** auth events, password confirmation, two-factor authentication, and sign-in with GitHub or Google.
