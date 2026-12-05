@@ -56,6 +56,8 @@ On routes with a session (`routes/web.ts`): `.cookie(name, value, options?)` and
 | `Temporal.Instant` | ISO 8601: `"2026-12-04T10:15:30Z"` |
 | `Temporal.PlainDate` | `"2026-12-04"` |
 | `bigint` | a string |
+| `Uint8Array` | a base64 string |
+| `Float32Array`, as a vector column holds | an array of numbers |
 | `undefined` properties, functions | left out |
 | objects with `toJSON()` | what `toJSON()` returns |
 | a `Password` | refused: the request fails and the error names where the password was |

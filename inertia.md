@@ -54,9 +54,15 @@ export const HandleInertiaRequests = inertia.middleware({
         auth: { user: auth.user() },
     }),
 })
+
+declare module 'mimar' {
+    interface Register {
+        inertia: typeof HandleInertiaRequests
+    }
+}
 ```
 
-Then append it to the `web` stack in `bootstrap/app.ts`:
+The `Register` entry gives every page the type of the shared props (see [Typed pages](#typed-pages)). Then append it to the `web` stack in `bootstrap/app.ts`:
 
 <!-- snippet -->
 ```ts
@@ -84,18 +90,21 @@ export async function show(request: HttpRequest<{ post: string }>) {
 }
 ```
 
-The component is `resources/js/pages/Posts/Show.tsx`. It receives the props as they go over the wire: models as their columns, instants as ISO strings.
+The component is `resources/js/pages/Posts/Show.tsx`. It receives the props as they go over the wire: models as their columns, instants as ISO strings. Their type comes from the handler (see [Typed pages](#typed-pages)), and links come from the generated routes (see [Links in the browser](#links-in-the-browser)):
 
 ```tsx
 import { Head, Link } from '@inertiajs/react'
+import { routes } from 'app/generated/routes'
+import type { show } from 'app/http/handlers/posts'
+import type { PageProps } from 'mimar/client'
 
-export default function Show({ post }: { post: { title: string; body: string } }) {
+export default function Show({ post }: PageProps<typeof show>) {
     return (
         <article>
             <Head title={post.title} />
             <h1>{post.title}</h1>
             <p>{post.body}</p>
-            <Link href="/posts">All posts</Link>
+            <Link href={routes.posts.index()}>All posts</Link>
         </article>
     )
 }
@@ -196,6 +205,74 @@ For a value that is not a paginator, give the page numbers yourself: `{ metadata
 
 A once prop is sent the first time and remembered by the client, which tells the server what it has. Shared data that rarely changes, such as a list of plans, then costs one query per visit instead of one per page. `ttl` lets the client forget it: `inertia.once(loadPlans, { ttl: '1 day' })`. `fresh: true` sends it anyway.
 
+## Typed pages
+
+`PageProps<typeof handler>` is the type of the props a page receives from that handler. The page imports the handler with `import type`, which leaves no server code in the bundle:
+
+```tsx
+import type { show } from 'app/http/handlers/posts'
+import type { PageProps } from 'mimar/client'
+
+export default function Show({ post, comments, auth }: PageProps<typeof show>) {
+    // post.publishedAt: string | null   (a Temporal.Instant on the server)
+    // post.user.password                (a type error: the column is hidden)
+    // comments?: …                      (deferred: missing until it arrives)
+    // auth.user                         (shared by the middleware)
+}
+```
+
+Change a prop in the handler, and every page that reads it fails to type-check. The props are typed as the page receives them, after the [wire rules](responses.md#what-json-sends) have been through them:
+
+| On the server | In the page |
+| --- | --- |
+| A Temporal value, a `bigint` | `string` |
+| A `Uint8Array` | A base64 `string` |
+| A vector column | `number[]` |
+| A model row | Its columns and loaded relationships, without hidden columns and methods |
+| A paginator | `data`, `currentPage`, `perPage`, `total`, `links` and the rest of its JSON |
+| A `Map`, a `Set` | An object, an array |
+| An object with `toJSON()` | What `toJSON()` returns |
+| A function, `undefined` | Left out; a key that may be `undefined` is optional |
+| A `Password` | `never`: it is refused on the wire |
+
+A prop that is a function has the type of its result. `inertia.defer()` and `inertia.optional()` props are optional keys, since the first response does not have them; the other kinds have their value's type. A handler that also redirects is fine: only what it renders counts. A page that two handlers render takes the union, `PageProps<typeof create | typeof edit>`.
+
+The shared props come from the middleware's `share`, once `Register` names the middleware (see [Setting up](#setting-up)). A page's own prop of the same name wins, and `errors` is always there. `SharedProps` alone types a layout that reads them with `usePage<SharedProps>()`. A dotted prop name (`'auth.user.can'`) reaches the page, but the type does not show it.
+
+## Links in the browser
+
+Server code links by handler: `route(posts.show, { post })`. Browser code cannot import handlers, so `mimar types` writes the links into `.mimar/routes.ts`, and the page imports them from `app/generated/routes`:
+
+```tsx
+import { Form, Link } from '@inertiajs/react'
+import { routes } from 'app/generated/routes'
+
+<Link href={routes.posts.show({ post: post.id })}>{post.title}</Link>
+<Form action={routes.posts.store()}>…</Form>
+```
+
+A route called with its parameters gives `{ url, method }`, the pair `<Link>`, `<Form>` and `router.visit()` accept. It also has:
+
+| | Is |
+| --- | --- |
+| `routes.posts.show.url({ post: 42 }, { tab: 'comments' })` | `'/posts/42?tab=comments'` |
+| `routes.posts.show.method` | `'get'` |
+| `routes.posts.show.path` | `'/posts/{post}'` |
+
+The parameters are typed from the handler's request, as for `route()` on the server: a missing or misspelled one is a type error, and a model or an object with an `id` gives its id. Query values go in the second argument. The URL is built the same way as on the server.
+
+A route's key is its handler's file in `app/http/handlers`, camelCased, then the export's name: `auth/register.ts` gives `routes.auth.register.store`, `password-reset.ts` gives `routes.passwordReset.create`. Only named exports of those files have links. `mimar types --verbose` lists the routes left out, such as an inline function. A handler on several routes links to the first.
+
+The file is generated, so keep `.mimar/` out of git. The `mimar()` Vite plugin writes it when the development server starts, and again when a handler, a route file or `bootstrap/` changes (see [Asset bundling](vite.md#running-it-in-development)). Run `mimar types` before `tsc` elsewhere, as in CI:
+
+```sh
+mimar types && tsc --noEmit
+```
+
+`mimar types --check` writes nothing, and exits with 1 when the file is missing or out of date. Use it in CI if you commit the file.
+
+`app/generated/routes` resolves through the application's `package.json`, which maps `./generated/*` to `./.mimar/*.ts` (see [Directory structure](structure.md#importing-your-own-files)).
+
 ## Forms
 
 A form posts with `useForm` or `<Form>`. When validation fails, the request redirects back, even though the client made it with `fetch`: Inertia requests never get a 422. The page then has the errors, the first message of each field:
@@ -203,6 +280,17 @@ A form posts with `useForm` or `<Form>`. When validation fails, the request redi
 ```tsx
 const form = useForm({ title: '' })
 // form.post('/posts') … form.errors.title
+```
+
+`InputOf<typeof input>` types a form from its [validation input](validation.md): the fields the server accepts, as the browser sends them. Dates are strings, uploads are `File`s and a password is a string:
+
+```tsx
+import type { StorePost } from 'app/http/inputs/store-post'
+import { routes } from 'app/generated/routes'
+import type { InputOf } from 'mimar/client'
+
+const form = useForm<InputOf<typeof StorePost>>({ title: '', publishOn: '' })
+form.submit(routes.posts.store())
 ```
 
 `withAllErrors: true` in the middleware's options sends every message. A form with `errorBag: 'createPost'` gets its errors under that name. Errors flashed to a named bag arrive by bag.
@@ -299,6 +387,14 @@ test('a post shows with its comments deferred', async (app) => {
 | `inertia.encryptHistory(encrypt?)`, `inertia.clearHistory()`, `inertia.preserveFragment()` | History flags |
 | `inertia.share(fn)` | Props on every page, for a package |
 
+| From `mimar/client` | Is |
+| --- | --- |
+| `PageProps<typeof handler>` | The props a page gets from the handler, shared props included |
+| `SharedProps` | The shared props |
+| `InputOf<typeof input>` | The fields a form sends for a validation input |
+| `Wire<T>` | The type of a server value once it reaches the browser |
+| `ClientRoute`, `clientRoute(method, path)` | A link in `app/generated/routes` |
+
 | Middleware option | Default | Is |
 | --- | --- | --- |
 | `share(request)` | none | Props every page gets |
@@ -319,3 +415,4 @@ Some things differ:
 - Visits are not stored as the previous URL; `back()` follows the `Referer` header.
 - An expired page (419) goes back with a flash message by default, and `errorPage` replaces `handleExceptionsUsing()`.
 - Server-side rendering is not in this version.
+- Page props are typed from the handler, so there is no hand-written props type to keep in step. The generated `routes` play the part of Wayfinder's functions. They are generated from the running application's routes instead of from the source.

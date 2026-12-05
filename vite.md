@@ -76,7 +76,9 @@ node --watch main.ts
 npm run dev
 ```
 
-A change to browser code under `resources/js` or `resources/css` is Vite's: the page updates in place. A change to the server's own files (routes, handlers, views, config, `.env`) makes `node --watch` restart the server, and the `mimar()` plugin reloads the page once the restarted server answers again. Laravel's `refresh: true` option reloads at once, usually before the server is back, so leave it off.
+A change to browser code under `resources/js` or `resources/css` is Vite's: the page updates in place. A change to the server's own files (routes, handlers, views, config, `.env`) makes `node --watch` restart the server, and the `mimar()` plugin reloads the page once the restarted server answers again.
+
+The plugin also keeps the browser's [typed links](inertia.md#links-in-the-browser) current. It runs `mimar types` (as `node main.ts types`) when Vite starts, and again when a handler, a route file or `bootstrap/` changes. The command rewrites `.mimar/routes.ts` only when the routes changed. If it fails, Vite shows a warning with the error, and the old file stays. Laravel's `refresh: true` option reloads at once, usually before the server is back, so leave it off.
 
 `mimar()` waits on the health route, `/up` by default (`routing.health('/up')`). Any answer counts, a 404 included, so an application without a health route works too. Its options:
 
@@ -87,6 +89,7 @@ A change to browser code under `resources/js` or `resources/css` is Vite's: the 
 | `url` | `SERVER_HOST` and `SERVER_PORT`, as the server reads them | The server's address |
 | `stopWindow` | `1000` | Milliseconds to wait for the old server to stop. A change that restarts nothing (`.env` is not watched by `node --watch`) reloads after it |
 | `startTimeout` | `30000` | Milliseconds to wait for the new server before reloading anyway, with a warning |
+| `types` | `app/http/handlers/**`, `routes/**`, `bootstrap/**` | The files whose change runs `mimar types` again; `false` stops the plugin running it |
 
 ## Images and other files
 

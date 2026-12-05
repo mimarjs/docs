@@ -27,6 +27,7 @@ The installer copies the application skeleton, writes `.env` with a fresh `APP_K
 | `node main.ts` | Serves the application over HTTP (the same as `mimar serve`) |
 | `mimar list` | Lists every command |
 | `mimar route:list` | Lists the routes |
+| `mimar types` | Writes the typed links browser code imports (see [Inertia](inertia.md#links-in-the-browser)) |
 | `mimar about` | Describes the application: versions, environment, services, routes |
 | `npm test` | Runs the tests |
 

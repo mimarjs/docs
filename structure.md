@@ -18,6 +18,7 @@ A Mimar application keeps Laravel's layout. Each kind of file has one place, so 
 | `database/` | [Migrations](migrations.md) in `database/migrations/`, [factories](factories.md) in `database/factories/`, [seeders](seeding.md) in `database/seeders/` |
 | `resources/` | Frontend code, styles, and [views](views.md) in `resources/views/` (error pages in `resources/views/errors/`) |
 | `lang/` | Translations, one `<locale>.json` per language |
+| `.mimar/` | Generated files, kept out of git: `routes.ts`, the browser's [typed links](inertia.md#links-in-the-browser) |
 | `public/` | Files served as they are |
 | `storage/` | Logs, uploads, sessions (`storage/framework/sessions`), caches: what the application writes |
 | `tests/` | The test suite and its setup |
@@ -33,6 +34,7 @@ The framework is imported by subpath (`mimar/http`, `mimar/routing`). Your own f
 | `import web from 'app/routes/web'` | `routes/web.ts` |
 | `import { services } from 'app/config/services'` | `config/services.ts` |
 | `import { app } from 'app/bootstrap/app'` | `bootstrap/app.ts` |
+| `import { routes } from 'app/generated/routes'` | `.mimar/routes.ts`, written by `mimar types` |
 
 Imports between files in the same folder may be relative; they then carry their `.ts` ending (`./user.ts`), because Node needs it.
 
