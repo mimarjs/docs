@@ -2,7 +2,7 @@
 
 Mimar is a web framework for Node.js, written in TypeScript. It gives you one way to build a complete application: routes, configuration, services, console commands and tests, with more (validation, a database layer, queues, mail) arriving release by release.
 
-> Mimar is pre-alpha. Nothing is published to npm yet, and every API may change.
+> Mimar is in alpha: every release is 0.0.x, and any release may change an API. The [upgrade guide](upgrade.md) says what changed in each.
 
 ## Requirements
 
@@ -11,7 +11,7 @@ Mimar is a web framework for Node.js, written in TypeScript. It gives you one wa
 
 ## Creating an application
 
-Once the first alpha is published, a new application is one command:
+A new application is one command:
 
 ```bash
 npm create mimar@latest my-app
