@@ -73,6 +73,8 @@ The token is 32 random bytes. Only its SHA-256 is kept, and the token stops work
 
 An address gets at most one link a minute. A request within that minute gets the same answer and sends nothing.
 
+The token's hash is kept in the default [cache](cache.md) store, so with `CACHE_STORE` set to `file`, `database` or `redis` a link works on every process that shares it, and after a restart. With `memory`, the default, or `null`, a restart forgets every link, and with several processes a link works only in the process that made it. When two requests use one token at the same moment, one resets the password and the other gets the validation error.
+
 ## Resetting
 
 `passwords.reset({ email, token, password })` checks the token, then saves the password and returns the user. The `password()` column hashes it. Saving it ends every other session and "remember me" cookie of the account, as [changing a password](authentication.md#changing-a-password) does.
@@ -146,5 +148,4 @@ test('the reset link sets a new password', async (app) => {
 
 ## What it does not do
 
-- **Tokens are kept in the application's memory in this release**, as rate-limit counters are. A restart forgets them, and with several processes a link works only in the process that made it. A shared store arrives with the cache.
 - **No queue yet.** The mail goes out after the response, from the same process.

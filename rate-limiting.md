@@ -51,11 +51,13 @@ await rateLimit.clear(key)                                        // after a suc
 
 ## Storage
 
-Counters are kept in the application's memory in this release, so each process counts on its own. A shared store arrives with the cache. Under concurrent requests a counter never lets more through than its limit.
+Limits are kept in the default [cache](cache.md) store, so they need no Redis. With `CACHE_STORE` set to `file`, `database` or `redis`, every process that shares the store shares the limits: five sign-in attempts a minute are five in all, not five per process. With `memory`, the default, each process counts on its own, and a restart starts the counts again. `null` turns caching off but not limits: they are then kept in memory, as with `memory`.
+
+Under concurrent requests a limit never lets more through: each attempt holds the bucket's [cache lock](cache.md#locks) while it counts, so attempts from several processes are counted one after the other.
 
 ## Testing
 
-`app.travel('1 minute')` refills buckets, and `app.withIp('10.0.0.2')` sends requests from another address. `assertTooManyRequests()` checks for a 429.
+`app.travel('1 minute')` refills buckets on any store, and `app.withIp('10.0.0.2')` sends requests from another address. `assertTooManyRequests()` checks for a 429.
 
 ## Coming from Laravel
 

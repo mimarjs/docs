@@ -1,6 +1,6 @@
 # Redis
 
-Redis is an in-memory store that every process of an application can share. The `redis` [cache](cache.md) store keeps its entries there, and `redis.connection()` gives you the client itself for anything else: counters, sets, sorted sets, streams.
+Redis is an in-memory store that every process of an application can share. The `redis` [cache](cache.md) store and the `redis` [session](session.md#the-redis-driver) driver keep their entries there, and `redis.connection()` gives you the client itself for anything else: counters, sets, sorted sets, streams.
 
 Install the client first. It is an optional peer of Mimar, so applications that do not use Redis do not download it:
 
@@ -24,7 +24,7 @@ export async function visit(_request: HttpRequest) {
 
 | Name | Database | Used by |
 | --- | --- | --- |
-| `default` | `REDIS_DB` (0) | `redis.connection()` |
+| `default` | `REDIS_DB` (0) | `redis.connection()` and the `redis` session driver |
 | `cache` | `REDIS_CACHE_DB` (1) | `redis.connection('cache')` and the `redis` cache store |
 
 Both connect to the same server. The cache has a database of its own, so emptying one never empties the other.
@@ -69,7 +69,7 @@ Tests that need Redis use a real server, such as one in Docker. Point them at it
 - No cluster or Sentinel connections yet.
 - No key prefix of its own.
 - No publish and subscribe helpers; use a second client from node-redis's `duplicate()` for subscriptions.
-- The `redis` session driver, Redis queues and Redis rate limiting are not here yet.
+- No Redis queues yet.
 
 ## Coming from Laravel
 

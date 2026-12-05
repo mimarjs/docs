@@ -141,6 +141,10 @@ export default defineMigration(async () => {
 
 Redis removes expired entries itself. The `memory`, `file` and `database` stores skip them when reading and keep them until they are written over or pruned: run `npx mimar cache:prune` from time to time, such as daily.
 
+## What else uses the cache
+
+[Rate limits](rate-limiting.md), including the one-a-minute limit on verification mails, and [password reset](passwords.md) tokens are kept in the default store. With a store that processes share (`file`, `database`, `redis`), they hold across every process of the application; with `memory` each process keeps its own. With `null` they are kept in memory too, so turning the cache off does not turn them off.
+
 ## Commands
 
 | Command | Does |
