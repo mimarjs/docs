@@ -20,6 +20,7 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Rate limiting](rate-limiting.md) | `throttle()` on routes, `rateLimit` for anything else |
 | [Views](views.md) | Server-rendered HTML with `html`, forms, head tags, translations |
 | [Asset bundling](vite.md) | Vite: the tags `vite()` writes, the development server, CSP nonces |
+| [Inertia](inertia.md) | Pages as React components: rendering, shared props, partial reloads, deferred and merged props, testing |
 | [File uploads](uploads.md) | Validating and keeping uploaded files |
 | [Error handling](errors.md) | `abort`, how errors become responses, error pages, maintenance mode |
 | [Database](database.md) | Connections, raw SQL with `sql`, transactions, value conversion, watching queries |
