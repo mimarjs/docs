@@ -329,7 +329,7 @@ An expired page (419) on an Inertia visit goes back with `page.flash.message` se
 
 ## The root view
 
-The default root view holds the head tags from [`head()`](views.md), React's refresh preamble, `vite('resources/js/app.tsx')` and the page. `rootView` replaces it, for another entry point (Vue's `resources/js/app.ts`) or a layout of your own:
+The default root view holds the head tags, React's refresh preamble, `vite('resources/js/app.tsx')` and the page. `rootView` replaces it, for another entry point (Vue's `resources/js/app.ts`) or a layout of your own. `head` is the tags from [`head()`](views.md#head-tags), with a server-rendered page's own in place of the same ones, and `body` is the page:
 
 ```ts
 import { inertia } from 'mimar/inertia'
@@ -337,16 +337,66 @@ import { html } from 'mimar/view'
 import { vite } from 'mimar/vite'
 
 export const HandleInertiaRequests = inertia.middleware({
-    rootView: ({ body }) => html`<!doctype html>
+    rootView: ({ head, body }) => html`<!doctype html>
 <html lang="en">
     <head>
         <meta charset="utf-8">
+        ${head}
         ${vite('resources/js/app.tsx')}
     </head>
     <body>${body}</body>
 </html>`,
 })
 ```
+
+## Server-side rendering
+
+With `INERTIA_SSR=true`, a first visit's page is rendered on the server. The HTML arrives with the page's markup, for search engines and link previews, and the page shows before its scripts load. React then hydrates that markup instead of rendering it again. The visits after it are unchanged.
+
+The server entry, `resources/js/ssr.tsx`, is Inertia's `createServer()` around the page renderer:
+
+```tsx
+import { createInertiaApp } from '@inertiajs/react'
+import createServer from '@inertiajs/react/server'
+import type { ComponentType } from 'react'
+import { renderToString } from 'react-dom/server'
+
+const pages = import.meta.glob<{ default: ComponentType }>('./pages/**/*.tsx', { eager: true })
+
+export default createServer((page) =>
+    createInertiaApp({
+        page,
+        render: renderToString,
+        resolve: (name) => pages[`./pages/${name}.tsx`]!,
+        setup: ({ App, props }) => <App {...props} />,
+    }),
+)
+```
+
+`createServer()` would start a separate render server. The `mimar()` Vite plugin makes it return the render function instead, because Mimar renders in its own process, and the default export is what the application calls. In `resources/js/app.tsx`, hydrate a page that arrived rendered:
+
+```tsx
+setup({ el, App, props }) {
+    if (el.hasAttribute('data-server-rendered')) hydrateRoot(el, <App {...props} />)
+    else createRoot(el).render(<App {...props} />)
+},
+```
+
+Build the server bundle beside the browser's. Add `ssr: 'resources/js/ssr.tsx'` to `laravel()` in `vite.config.ts`, and build both:
+
+```sh
+vite build && vite build --ssr
+```
+
+The bundle is `bootstrap/ssr/ssr.js`. In production it runs in a few worker threads of the application (`INERTIA_SSR_WORKERS`), so a render never holds up other requests, and there is nothing else to deploy or start. A worker starts when a page first needs one and loads the bundle once, so restart the application after building again. While Vite's development server runs, it renders the pages instead, through the `/__inertia_ssr` endpoint the `mimar()` plugin serves from `resources/js/ssr.tsx`. The pages are then the components you are editing.
+
+Server-side rendering never fails a request. When a render throws, takes longer than `INERTIA_SSR_TIMEOUT`, or loses its worker, the error is reported and the page goes out for the browser to render, as it would without SSR. A render that runs too long has its worker stopped, and a worker that stops is replaced. A missing or broken bundle is reported once, and the browser renders every page until it is fixed.
+
+The tags `<Head>` renders go into `<head>`. Its title, a meta tag of the same name or property, or a canonical link takes the place of the one `head()` would write. The middleware's `ssr` option leaves pages to the browser: `false`, or a function of the request such as `(request) => !request.url.pathname.startsWith('/admin')`.
+
+Each render is traced on the `mimar:view.render` channel with `{ name, renderer: 'inertia', via }`, where `via` is `'worker'` or `'vite'`.
+
+With Inertia's own Vite plugin (`@inertiajs/vite`) in the config, it serves the development endpoint, and the `mimar()` plugin leaves it alone. The production `createServer()` call it writes starts nothing either.
 
 ## Testing
 
@@ -403,6 +453,7 @@ test('a post shows with its comments deferred', async (app) => {
 | `rootView(root)` | the root view above | The HTML of a first visit |
 | `withAllErrors` | `false` | Every validation message of a field, not the first |
 | `pages` | `resources/js/pages` | Where `render()` looks for components; `false` turns the check off |
+| `ssr` | `true` | Whether a first visit is rendered on the server when `INERTIA_SSR` is on; a function decides per request |
 
 ## Coming from Laravel
 
@@ -414,5 +465,5 @@ Some things differ:
 - Big integers go over the wire as strings, as everywhere in Mimar, so there is no `preserveBigIntegers`.
 - Visits are not stored as the previous URL; `back()` follows the `Referer` header.
 - An expired page (419) goes back with a flash message by default, and `errorPage` replaces `handleExceptionsUsing()`.
-- Server-side rendering is not in this version.
+- Server-side rendering runs inside the application, on worker threads, so there is no `inertia:start-ssr` server to run and keep alive. `INERTIA_SSR=true` turns it on. `Inertia::withoutSsr()` and `disableSsr()` are the middleware's `ssr` option.
 - Page props are typed from the handler, so there is no hand-written props type to keep in step. The generated `routes` play the part of Wayfinder's functions. They are generated from the running application's routes instead of from the source.

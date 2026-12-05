@@ -90,6 +90,7 @@ The plugin also keeps the browser's [typed links](inertia.md#links-in-the-browse
 | `stopWindow` | `1000` | Milliseconds to wait for the old server to stop. A change that restarts nothing (`.env` is not watched by `node --watch`) reloads after it |
 | `startTimeout` | `30000` | Milliseconds to wait for the new server before reloading anyway, with a warning |
 | `types` | `app/http/handlers/**`, `routes/**`, `bootstrap/**` | The files whose change runs `mimar types` again; `false` stops the plugin running it |
+| `ssr` | `resources/js/ssr.tsx` (or `.ts`, `.jsx`, `.js`) | The entry the development server renders pages with, for [server-side rendering](inertia.md#server-side-rendering); `false` turns the endpoint off |
 
 ## Images and other files
 

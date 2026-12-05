@@ -83,6 +83,8 @@ head.merge({ title: post.title, description: post.excerpt, canonical: true })   
 
 `canonical: true` is the page's URL without its query string.
 
+`head.with(markup)` writes the head tags followed by `markup`, such as the tags of a page rendered on the server. A title, a meta tag of the same name or property, or a canonical link in `markup` takes the place of the one `head()` would write.
+
 ## Translations
 
 `t('Welcome, :name!', { name: user.name })` looks the text up in `lang/<locale>.json` for `APP_LOCALE` (`fr-CA` falls back to `fr`) and fills the placeholders; `:Name` and `:NAME` capitalize the value. Text without a translation is used as it is.

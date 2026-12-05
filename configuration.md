@@ -17,6 +17,10 @@ Every framework setting has a default and an environment variable, and the defau
 | `ASSET_URL` | unset | A prefix for built assets' URLs, such as a CDN; see [Asset bundling](vite.md) |
 | `VITE_HOT_FILE`, `VITE_BUILD_DIRECTORY` | `public/hot`, `build` | Where Vite's development server writes its URL, and the build's folder in `public/` |
 | `INERTIA_ENCRYPT_HISTORY` | `false` | Encrypt every Inertia page's history entry; see [Inertia](inertia.md#history) |
+| `INERTIA_SSR` | `false` | Render first visits on the server; see [Inertia](inertia.md#server-side-rendering) |
+| `INERTIA_SSR_WORKERS` | one less than the cores, from 1 to 4 | Worker threads that render pages |
+| `INERTIA_SSR_TIMEOUT` | `2s` | How long a render may take before the browser renders the page instead |
+| `INERTIA_SSR_BUNDLE` | `bootstrap/ssr/ssr.js` | The server bundle; by default the first of `ssr.js`, `ssr.mjs`, `app.js` and `app.mjs` in `bootstrap/ssr/` |
 | `APP_TIMEZONE` | `UTC` | The zone for `today()`; storage is always UTC |
 | `SERVER_HOST`, `SERVER_PORT` | `127.0.0.1`, `8000` | Where `serve` listens |
 | `SERVER_SHUTDOWN_TIMEOUT` | `20s` | How long requests in flight get to finish on SIGTERM |
