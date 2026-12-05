@@ -33,7 +33,7 @@ export const sections: readonly Section[] = [
     { title: 'Testing', guides: ['testing', 'database-testing'] },
 ]
 
-/** The guide that is the site's front page. */
+/** The guide that lists the others: the Guides tab, at /documentation. */
 export const index = 'documentation'
 
 /** The section a guide is in, for the label above its title. */

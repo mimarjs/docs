@@ -23,7 +23,7 @@ const docs = defineDocs({
 })
 
 export const source = loader({
-    baseUrl: '/docs',
+    baseUrl: '/',
     source: docs.toFumadocsSource(),
     plugins: [],
 })
@@ -36,5 +36,5 @@ export const docsLlms = llms(source, {
 
 /** Where a guide's Markdown is served. */
 export function markdownUrl(slugs: readonly string[]): string {
-    return `${basePath}/llms.mdx/docs${slugs.map((slug) => `/${slug}`).join('')}.md`
+    return `${basePath}/llms.mdx${slugs.map((slug) => `/${slug}`).join('')}.md`
 }

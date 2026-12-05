@@ -56,7 +56,7 @@ function Hero() {
                     Node runs your TypeScript as it is, so the server has no build step.
                 </p>
                 <div className="mt-10 flex flex-col gap-8 lg:mt-15 lg:flex-row lg:items-end lg:justify-between">
-                    <Button href="/docs/installation">Get started</Button>
+                    <Button href="/installation">Get started</Button>
                     <CopyCommand command="npm create mimar@latest my-app" />
                 </div>
             </div>
@@ -157,7 +157,7 @@ function Features() {
                             {group.features.map((feature) => (
                                 <li key={feature.title} className="flex flex-col gap-1">
                                     <Link
-                                        href={`/docs/${feature.guide}`}
+                                        href={`/${feature.guide}`}
                                         className="w-fit font-medium text-[15px]/6 text-ink tracking-[-0.025em] decoration-line underline-offset-4 hover:underline"
                                     >
                                         {feature.title}
@@ -184,7 +184,7 @@ function Familiar() {
             <Rows>
                 <Row
                     title="Expressive routing."
-                    link={['Routing docs', '/docs/routing']}
+                    link={['Routing docs', '/routing']}
                     card={<CodeCard file="routes/web.ts" lang="ts" code={code.routes} />}
                 >
                     <p>
@@ -194,7 +194,7 @@ function Familiar() {
                 </Row>
                 <Row
                     title="Models with typed columns."
-                    link={['Models docs', '/docs/models']}
+                    link={['Models docs', '/models']}
                     card={<CodeCard file="app/models/post.ts" lang="ts" code={code.model} />}
                 >
                     <p>
@@ -218,7 +218,7 @@ function Inertia() {
             <Rows>
                 <Row
                     title="One application, no API layer."
-                    link={['Inertia docs', '/docs/inertia']}
+                    link={['Inertia docs', '/inertia']}
                     card={<CodeCard file="app/http/handlers/posts.ts" lang="ts" code={code.render} />}
                 >
                     <p>
@@ -228,7 +228,7 @@ function Inertia() {
                 </Row>
                 <Row
                     title="Props arrive typed in React."
-                    link={['Pages and props', '/docs/inertia']}
+                    link={['Pages and props', '/inertia']}
                     card={<CodeCard file="resources/js/pages/Posts/Show.tsx" lang="tsx" code={code.page} />}
                 >
                     <p>
@@ -238,7 +238,7 @@ function Inertia() {
                 </Row>
                 <Row
                     title="Deferred props out of the box."
-                    link={['Deferred props', '/docs/inertia#deferred-props']}
+                    link={['Deferred props', '/inertia#deferred-props']}
                     card={<CodeCard file="app/http/handlers/dashboard.ts" lang="ts" code={code.deferred} />}
                 >
                     <p>
@@ -262,7 +262,7 @@ function Database() {
             <Rows>
                 <Row
                     title="Migrations in code."
-                    link={['Migrations docs', '/docs/migrations']}
+                    link={['Migrations docs', '/migrations']}
                     card={<CodeCard file="database/migrations/2026_12_05_093000_create_posts_table.ts" lang="ts" code={code.migration} />}
                 >
                     <p>
@@ -272,7 +272,7 @@ function Database() {
                 </Row>
                 <Row
                     title="A query builder for the rest."
-                    link={['Query builder docs', '/docs/queries']}
+                    link={['Query builder docs', '/queries']}
                     card={<CodeCard file="app/actions/posts.ts" lang="ts" code={code.query} />}
                 >
                     <p>Joins, subqueries and aggregates, with rows typed by the interface you give the table.</p>
@@ -293,7 +293,7 @@ function Security() {
             <Rows>
                 <Row
                     title="Policies as functions."
-                    link={['Authorization docs', '/docs/authorization']}
+                    link={['Authorization docs', '/authorization']}
                     card={<CodeCard file="app/policies/post-policy.ts" lang="ts" code={code.policy} />}
                 >
                     <p>
@@ -303,7 +303,7 @@ function Security() {
                 </Row>
                 <Row
                     title="Checked where the work is done."
-                    link={['Authorizing actions', '/docs/authorization']}
+                    link={['Authorizing actions', '/authorization']}
                     card={<CodeCard file="app/http/handlers/posts.ts" lang="ts" code={code.authorize} />}
                 >
                     <p>
@@ -327,7 +327,7 @@ function Validation() {
             <Rows>
                 <Row
                     title="Typed input validation."
-                    link={['Validation docs', '/docs/validation']}
+                    link={['Validation docs', '/validation']}
                     card={<CodeCard file="app/http/handlers/posts.ts" lang="ts" code={code.validation} />}
                 >
                     <p>
@@ -337,7 +337,7 @@ function Validation() {
                 </Row>
                 <Row
                     title="Parallel full-stack testing."
-                    link={['Testing docs', '/docs/testing']}
+                    link={['Testing docs', '/testing']}
                     card={<CodeCard file="tests/feature/posts.test.ts" lang="ts" code={code.test} />}
                 >
                     <p>
@@ -360,7 +360,7 @@ function Agents() {
             </Intro>
             <Rule />
             <Rows>
-                <Row title="Instructions, skills and bundled docs." link={['Directory structure', '/docs/structure']} card={<FileTree />}>
+                <Row title="Instructions, skills and bundled docs." link={['Directory structure', '/structure']} card={<FileTree />}>
                     <p>
                         A new application has AGENTS.md, CLAUDE.md and skills under .agents/skills/ for models, authorization, validation,
                         Inertia and testing.
@@ -461,7 +461,7 @@ function CallToAction() {
         <Section id="start" last>
             <HatchedMark className="-z-10 absolute top-1/2 right-0 -translate-y-1/2 max-lg:hidden" />
             <Heading>Draw up your next application.</Heading>
-            <Button href="/docs/installation">Get started</Button>
+            <Button href="/installation">Get started</Button>
         </Section>
     )
 }
@@ -471,9 +471,9 @@ function Footer() {
         {
             title: 'Docs',
             links: [
-                ['Installation', '/docs/installation'],
-                ['Routing', '/docs/routing'],
-                ['Upgrade guide', '/docs/upgrade'],
+                ['Installation', '/installation'],
+                ['Routing', '/routing'],
+                ['Upgrade guide', '/upgrade'],
             ],
         },
         {

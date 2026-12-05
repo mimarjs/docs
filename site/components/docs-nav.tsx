@@ -12,8 +12,8 @@ export interface NavSection {
 }
 
 const tabs = [
-    { title: 'Guides', href: '/docs' },
-    { title: 'Upgrade', href: '/docs/upgrade' },
+    { title: 'Guides', href: '/documentation' },
+    { title: 'Upgrade', href: '/upgrade' },
 ]
 
 /** The bar under the header: the menu on small screens, the tabs, the version. */
@@ -31,7 +31,7 @@ export function DocsBar({ sections }: { sections: NavSection[] }) {
         return () => window.removeEventListener('keydown', onKey)
     }, [menu])
 
-    const activeTab = pathname === '/docs/upgrade' ? '/docs/upgrade' : '/docs'
+    const activeTab = pathname === '/upgrade' ? '/upgrade' : '/documentation'
 
     return (
         <>

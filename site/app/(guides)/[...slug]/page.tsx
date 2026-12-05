@@ -5,15 +5,15 @@ import { getMDXComponents } from '@/components/mdx'
 import { Toc } from '@/components/toc'
 import { repository } from '@/lib/shared'
 import { markdownUrl, source } from '@/lib/source'
-import { index, sectionOf } from '@/sections'
+import { sectionOf } from '@/sections'
 
-export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
+export default async function Page(props: PageProps<'/[...slug]'>) {
     const params = await props.params
     const page = source.getPage(params.slug)
     if (!page) notFound()
 
     const MDX = page.data.body
-    const guide = page.slugs[0] ?? index
+    const guide = page.slugs.join('/')
     const section = sectionOf(guide)
 
     return (
@@ -50,9 +50,9 @@ export async function generateStaticParams() {
     return source.generateParams()
 }
 
-export async function generateMetadata(props: PageProps<'/docs/[[...slug]]'>): Promise<Metadata> {
+export async function generateMetadata(props: PageProps<'/[...slug]'>): Promise<Metadata> {
     const params = await props.params
     const page = source.getPage(params.slug)
     if (!page) notFound()
-    return { title: page.slugs.length === 0 ? 'Documentation' : page.data.title }
+    return { title: page.data.title }
 }

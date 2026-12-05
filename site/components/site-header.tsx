@@ -7,7 +7,7 @@ import { ThemeToggle } from '@/components/theme-toggle'
 import { appName, changelog, framework, starter } from '@/lib/shared'
 
 const links = [
-    { title: 'Docs', href: '/docs' },
+    { title: 'Docs', href: '/documentation' },
     { title: 'Starter kit', href: starter },
     { title: 'Changelog', href: changelog },
     { title: 'GitHub', href: framework },
@@ -31,7 +31,8 @@ export function SiteHeader({ search = false, framed = false }: { search?: boolea
                 </Link>
                 <div className="ml-5 flex items-center gap-2 max-md:hidden">
                     {links.map((link) => {
-                        const active = link.href.startsWith('/') && (pathname === link.href || pathname.startsWith(`${link.href}/`))
+                        // Every page but the welcome page is a guide.
+                        const active = link.href.startsWith('/') && pathname !== '/'
                         const className = `flex px-2 py-1.5 font-medium text-sm/5 tracking-[-0.025em] hover:text-ink ${active ? 'text-ink' : 'text-body'}`
                         return link.href.startsWith('/') ? (
                             <Link key={link.title} href={link.href} className={className}>
@@ -48,7 +49,7 @@ export function SiteHeader({ search = false, framed = false }: { search?: boolea
                     {search && <SearchIconButton className="lg:hidden" />}
                     <ThemeToggle />
                     <Link
-                        href="/docs/installation"
+                        href="/installation"
                         className="group inline-flex h-8 shrink-0 items-center justify-center gap-2 whitespace-nowrap bg-ink px-3 font-medium text-sm/none text-surface tracking-[-0.025em] hover:bg-ink/85 max-sm:hidden"
                     >
                         Get started

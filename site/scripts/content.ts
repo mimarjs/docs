@@ -43,13 +43,13 @@ function convert(guide: string): string {
                 problems.push(`${guide}.md links to ${target}.md, which does not exist`)
                 return link
             }
-            return `](/docs${target === index ? '' : `/${target}`}${anchor})`
+            return `](/${target}${anchor})`
         })
     return `---\ntitle: ${JSON.stringify(title)}\n---\n${body.replace(/^\n+/, '\n')}`
 }
 
 const folder = (title: string) => `(${title.toLowerCase().replaceAll(' ', '-')})`
-const output = new Map<string, string>([['index.md', convert(index)]])
+const output = new Map<string, string>([[`${index}.md`, convert(index)]])
 const rootPages: string[] = []
 for (const section of sections) {
     rootPages.push(folder(section.title))

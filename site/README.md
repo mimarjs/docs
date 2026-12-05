@@ -1,8 +1,8 @@
 # The documentation site
 
-The website for the guides in this repository: a welcome page at `/` and the guides under `/docs`. It is a static Next.js site, published to GitHub Pages by `.github/workflows/site.yml` on every push to `main`. [Fumadocs](https://fumadocs.dev) turns the Markdown into pages and builds the search index and the tables of contents; the layout is the site's own.
+The website for the guides in this repository: a welcome page at `/` and each guide beside it, at `/routing`, `/installation` and so on, with the list of guides at `/documentation`. It is a static Next.js site, published to GitHub Pages by `.github/workflows/site.yml` on every push to `main`. Pages serves it below the repository's name, so on https://mimarjs.github.io/docs/ the guides are at `/docs/routing`. [Fumadocs](https://fumadocs.dev) turns the Markdown into pages and builds the search index and the tables of contents; the layout is the site's own.
 
-The guides stay plain Markdown at the repository's root, because the same files are copied into the `mimar` package. Before each build, `scripts/content.ts` writes the site's copy into `.content/`: the title as front matter, links between guides as `/docs/…` paths, and a folder per sidebar section. The sections and their order are in [`sections.ts`](sections.ts); a guide that is in no section stops the build.
+The guides stay plain Markdown at the repository's root, because the same files are copied into the `mimar` package. Before each build, `scripts/content.ts` writes the site's copy into `.content/`: the title as front matter, links between guides as site paths (`/routing`), and a folder per sidebar section. The sections and their order are in [`sections.ts`](sections.ts); a guide that is in no section stops the build.
 
 ## Working on it
 
@@ -22,7 +22,7 @@ Laravel sets its text in Timeless Sans, a commercial face. The site uses Instrum
 | Where                         | What                                                                             |
 | ----------------------------- | -------------------------------------------------------------------------------- |
 | `app/page.tsx`                | The welcome page                                                                 |
-| `app/docs/`                   | The guides: the layout with the sidebar, and the page with the table of contents |
+| `app/(guides)/`               | The guides: the layout with the sidebar, and the page with the table of contents |
 | `components/site-header.tsx`  | The header of every page                                                         |
 | `components/docs-nav.tsx`     | The bar under the header, the sidebar and the menu on small screens              |
 | `components/search.tsx`       | The search box, the dialog and ⌘K                                                |
