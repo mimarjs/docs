@@ -19,13 +19,13 @@ The layout follows Laravel's documentation, measured from laravel.com/docs: the 
 
 Laravel sets its text in Timeless Sans, a commercial face. The site uses Instrument Sans, the open face nearest to it, and IBM Plex Mono for code and labels, as Laravel does. Code is highlighted with the `min-light` and `material-theme-palenight` themes, the colors of Laravel's code blocks.
 
-| Where | What |
-| --- | --- |
-| `app/page.tsx` | The welcome page |
-| `app/docs/` | The guides: the layout with the sidebar, and the page with the table of contents |
-| `components/site-header.tsx` | The header of every page |
-| `components/docs-nav.tsx` | The bar under the header, the sidebar and the menu on small screens |
-| `components/search.tsx` | The search box, the dialog and ⌘K |
-| `components/theme-toggle.tsx` | The theme button |
-| `components/toc.tsx` | "On this page" |
-| `components/mdx.tsx` | How the guides' Markdown is drawn: headings, links, code blocks, tables |
+| Where                         | What                                                                             |
+| ----------------------------- | -------------------------------------------------------------------------------- |
+| `app/page.tsx`                | The welcome page                                                                 |
+| `app/docs/`                   | The guides: the layout with the sidebar, and the page with the table of contents |
+| `components/site-header.tsx`  | The header of every page                                                         |
+| `components/docs-nav.tsx`     | The bar under the header, the sidebar and the menu on small screens              |
+| `components/search.tsx`       | The search box, the dialog and ⌘K                                                |
+| `components/theme-toggle.tsx` | The theme button                                                                 |
+| `components/toc.tsx`          | "On this page"                                                                   |
+| `components/mdx.tsx`          | How the guides' Markdown is drawn: headings, links, code blocks, tables          |

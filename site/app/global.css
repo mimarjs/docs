@@ -20,6 +20,8 @@
     --color-surface: #fdfdfc;
     --color-raised: #ffffff;
     --color-code: #ffffff;
+    --color-code-button: #ffffff;
+    --color-code-button-hover: #f1f0ef;
     /* Hover fills, inline code. */
     --color-hover: #f9f9f8;
     --color-soft: #f1f0ef;
@@ -39,6 +41,8 @@
     --color-surface: #0a0a09;
     --color-raised: #111110;
     --color-code: #191918;
+    --color-code-button: #222221;
+    --color-code-button-hover: #31312e;
     --color-hover: #222221;
     --color-soft: #222221;
     --color-rule: #222221;

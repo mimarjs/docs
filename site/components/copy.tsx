@@ -1,8 +1,8 @@
 'use client'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { CheckIcon, CopyIcon, GitHubIcon } from '@/components/icons'
+import { CheckIcon, CodeCopiedIcon, CodeCopyIcon, CopyIcon, GitHubIcon } from '@/components/icons'
 
-/** Says "Copied" for a moment after a copy. */
+/** Says "Copied" for a moment after a copy: two seconds, as Laravel's documentation does. */
 function useCopied(): [boolean, () => void] {
     const [copied, setCopied] = useState(false)
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -12,7 +12,7 @@ function useCopied(): [boolean, () => void] {
         () => {
             setCopied(true)
             clearTimeout(timer.current)
-            timer.current = setTimeout(() => setCopied(false), 1500)
+            timer.current = setTimeout(() => setCopied(false), 2000)
         },
     ]
 }
@@ -30,7 +30,11 @@ export function CopyMarkdown({ url }: { url: string }) {
             }}
             className="group inline-flex items-center gap-2 font-medium text-body text-xs tracking-normal hover:text-ink"
         >
-            {copied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+            {copied ? (
+                <CheckIcon className="size-4 text-faint group-hover:text-ink dark:text-body" />
+            ) : (
+                <CopyIcon className="size-4 text-faint group-hover:text-ink dark:text-body" />
+            )}
             {copied ? 'Copied' : 'Copy as markdown'}
         </button>
     )
@@ -45,28 +49,35 @@ export function EditOnGitHub({ href }: { href: string }) {
     )
 }
 
-/** A code block with its copy button, which shows when the pointer is over the block. */
+/**
+ * A code block and its copy button, drawn as Laravel's documentation draws them: a 24px square 10px in from the corner,
+ * no border, hidden until the pointer is over the block (always shown on touch screens), a green check for two seconds
+ * after a copy.
+ */
 export function CodeBlock({ children }: { children: ReactNode }) {
     const ref = useRef<HTMLDivElement>(null)
     const [copied, markCopied] = useCopied()
 
     return (
-        <div className="code-block group relative my-6 w-full max-w-full border border-line bg-code font-mono text-[13px] text-ink">
-            <div ref={ref} className="overflow-x-auto py-4 pr-4 pl-4 xl:pr-16">
-                {children}
-            </div>
+        <div className="code-block group relative mt-4 mb-6 w-full max-w-full border border-line bg-code font-mono text-[13px] text-ink">
             <button
                 type="button"
-                title="Copy to clipboard"
+                title="Copy code"
+                aria-label={copied ? 'Copied code' : 'Copy code'}
                 onClick={async () => {
                     await navigator.clipboard.writeText(ref.current?.querySelector('pre')?.textContent ?? '')
                     markCopied()
                 }}
-                className="absolute top-2 right-2 flex size-8 items-center justify-center border border-line bg-code text-body opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover:opacity-100"
+                className={`absolute top-2.5 right-2.5 z-10 size-6 bg-code-button p-[5px] text-body transition-opacity duration-150 hover:bg-code-button-hover hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${copied ? 'opacity-100' : 'opacity-0'}`}
             >
-                {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
-                <span className="sr-only">{copied ? 'Copied' : 'Copy to clipboard'}</span>
+                {copied ? <CodeCopiedIcon className="size-full text-green-600" /> : <CodeCopyIcon className="size-full" />}
             </button>
+            <span role="status" className="sr-only">
+                {copied ? 'Copied to clipboard' : ''}
+            </span>
+            <div ref={ref} className="overflow-x-auto py-4 pr-4 pl-4 xl:pr-16">
+                {children}
+            </div>
         </div>
     )
 }
