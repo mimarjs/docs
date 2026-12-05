@@ -86,6 +86,9 @@ Add this to routes/web.ts:
 | `make:command send-emails` | `app/console/commands/send-emails.ts`, run as `npx mimar app:send-emails` (`--command=emails:send` names it) |
 | `make:provider billing` | `app/providers/billing-service-provider.ts`, and the line for `.withProviders([...])` |
 | `make:test posts` | `tests/feature/posts.test.ts`; with `--unit`, `tests/unit/posts.test.ts` |
+| `make:job publish-post` | `app/jobs/publish-post.ts`, the job named `publish-post` (`--name=posts.publish` names it) |
+| `make:event order-placed` | `app/events/order-placed.ts`, the event named `order-placed` (`--name=orders.placed` names it) |
+| `make:listener send-receipt --event=order-placed` | `app/listeners/send-receipt.ts`, listening to the event in `app/events/order-placed.ts`; `--queued` runs it on a worker |
 
 Names can be typed in any case: `make:handler BlogPosts` writes `blog-posts.ts`, exported as `blogPosts`, with the parameter `{blog_post}`. The generated files pass `tsc` and `biome check` as they are.
 
