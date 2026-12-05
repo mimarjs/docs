@@ -15,7 +15,7 @@ npm run check
 npm test
 ```
 
-`mimar types` rewrites the route types for the browser code (`app/generated/routes`), which can change when routing does. `npm run check` type-checks the whole application, so a changed API shows up as a type error where you use it.
+`npx mimar types` rewrites the route types for the browser code (`app/generated/routes`), which can change when routing does. `npm run check` type-checks the whole application, so a changed API shows up as a type error where you use it.
 
 The installed version brings its own guides: `npx mimar docs upgrade` prints this guide as it was for that version, and `node_modules/mimar/docs` holds them all.
 

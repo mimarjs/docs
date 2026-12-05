@@ -43,7 +43,7 @@ export const posts = defineFactory(Post, (fake) => ({
 The definition must return every column `create()` requires, except the foreign keys of `belongsTo` relationships; a missing or unknown column is a compile error. Exporting the factory from a file in `database/factories/` registers it for its model. A model has one factory; a second one for the same model stops the application at startup. `make:factory` writes one, with a fake value guessed for each column:
 
 ```bash
-mimar make:factory Post
+npx mimar make:factory Post
 ```
 
 That writes `database/factories/post.ts`, exporting `posts`.

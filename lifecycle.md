@@ -76,8 +76,8 @@ A failed check stops the application before it serves a request:
 
 | You run | The application |
 | --- | --- |
-| `node main.ts` or `mimar serve` | Serves HTTP until it gets SIGTERM or Ctrl+C, then stops gracefully: no new connections, requests in flight finish (up to `SERVER_SHUTDOWN_TIMEOUT`), services close |
-| `mimar <command>` | Runs one console command and exits with its code |
+| `node main.ts` or `npx mimar serve` | Serves HTTP until it gets SIGTERM or Ctrl+C, then stops gracefully: no new connections, requests in flight finish (up to `SERVER_SHUTDOWN_TIMEOUT`), services close |
+| `npx mimar <command>` | Runs one console command and exits with its code |
 
 ## Coming from Laravel
 

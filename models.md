@@ -27,7 +27,7 @@ export async function show(request: HttpRequest<{ post: string }>) {
 Keep models in `app/models/`, one per file; they are found there when the application starts. `make:model` writes one:
 
 ```bash
-mimar make:model Post --migration
+npx mimar make:model Post --migration
 ```
 
 The table is the class name in snake case plus `s` (`BlogPost` → `blog_posts`) unless `--table=` names it; `--migration` also writes the [migration](migrations.md) that creates it.
@@ -262,8 +262,8 @@ When the application starts, each model is checked: its relationships find their
 The columns are compared with the tables on demand:
 
 ```bash
-mimar model:check
-mimar model:show Post
+npx mimar model:check
+npx mimar model:show Post
 ```
 
 `model:check` lists each difference between the models and their tables, such as `Post.title: the table "posts" has no column "title".`, and exits with 1 when there is one. `migrate` prints the same warnings in `local` and `testing`. `model:show Post` prints the model's table, columns, relationships and hooks. Both take `--json`.

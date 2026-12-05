@@ -261,15 +261,15 @@ A route called with its parameters gives `{ url, method }`, the pair `<Link>`, `
 
 The parameters are typed from the handler's request, as for `route()` on the server: a missing or misspelled one is a type error, and a model or an object with an `id` gives its id. Query values go in the second argument. The URL is built the same way as on the server.
 
-A route's key is its handler's file in `app/http/handlers`, camelCased, then the export's name: `auth/register.ts` gives `routes.auth.register.store`, `password-reset.ts` gives `routes.passwordReset.create`. Only named exports of those files have links. `mimar types --verbose` lists the routes left out, such as an inline function. A handler on several routes links to the first.
+A route's key is its handler's file in `app/http/handlers`, camelCased, then the export's name: `auth/register.ts` gives `routes.auth.register.store`, `password-reset.ts` gives `routes.passwordReset.create`. Only named exports of those files have links. `npx mimar types --verbose` lists the routes left out, such as an inline function. A handler on several routes links to the first.
 
-The file is generated, so keep `.mimar/` out of git. The `mimar()` Vite plugin writes it when the development server starts, again when a handler, a route file or `bootstrap/` changes, and before every `vite build` (see [Asset bundling](vite.md#running-it-in-development)). Run `mimar types` before `tsc` elsewhere, as in CI:
+The file is generated, so keep `.mimar/` out of git. The `mimar()` Vite plugin writes it when the development server starts, again when a handler, a route file or `bootstrap/` changes, and before every `vite build` (see [Asset bundling](vite.md#running-it-in-development)). Run `npx mimar types` before `tsc` elsewhere, as in CI:
 
 ```sh
-mimar types && tsc --noEmit
+npx mimar types && npx tsc --noEmit
 ```
 
-`mimar types --check` writes nothing, and exits with 1 when the file is missing or out of date. Use it in CI if you commit the file.
+`npx mimar types --check` writes nothing, and exits with 1 when the file is missing or out of date. Use it in CI if you commit the file.
 
 `app/generated/routes` resolves through the application's `package.json`, which maps `./generated/*` to `./.mimar/*.ts` (see [Directory structure](structure.md#importing-your-own-files)).
 

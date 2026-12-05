@@ -14,13 +14,13 @@ export default defineSeeder('database', async () => {
 ```
 
 ```bash
-mimar db:seed
+npx mimar db:seed
 ```
 
 `db:seed` runs the seeder named `database`, inside one transaction: if anything fails, nothing is written. Name another seeder to run it instead:
 
 ```bash
-mimar db:seed demo-content
+npx mimar db:seed demo-content
 ```
 
 ## Writing seeders
@@ -28,7 +28,7 @@ mimar db:seed demo-content
 `defineSeeder(name, run)` takes a name of letters, digits, `.`, `:`, `-` and `_`, and the function that seeds. Export it from a file in `database/seeders/` so that `db:seed` finds it; two seeders with the same name stop the application at startup. `make:seeder` writes one (`make:seeder DemoContent` gives the same name):
 
 ```bash
-mimar make:seeder demo-content
+npx mimar make:seeder demo-content
 ```
 
 That writes `database/seeders/demo-content.ts`:
@@ -79,9 +79,9 @@ export default defineSeeder('database', async () => {
 
 | Command | Does |
 | --- | --- |
-| `mimar db:seed [name]` | Runs the seeder (default `database`) in one transaction |
-| `mimar migrate:fresh --seed` | Rebuilds the database, then runs the `database` seeder |
-| `mimar make:seeder <name>` | Writes a new seeder |
+| `npx mimar db:seed [name]` | Runs the seeder (default `database`) in one transaction |
+| `npx mimar migrate:fresh --seed` | Rebuilds the database, then runs the `database` seeder |
+| `npx mimar make:seeder <name>` | Writes a new seeder |
 
 `db:seed` takes `--connection=<name>` to seed another connection, and asks for confirmation in production unless given `--force`. A name with no seeder lists the seeders there are:
 
@@ -93,4 +93,4 @@ From code, `runSeeder(seeder)` runs a seeder as `db:seed` does, in one transacti
 
 ## Coming from Laravel
 
-`DatabaseSeeder` is the seeder named `database`, and `$this->call(OtherSeeder::class)` is `await seed(other)`. A seeder is a value made by `defineSeeder()`, not a class, and is found by its name: `mimar db:seed demo-content` instead of `--class=DemoContentSeeder`. The whole run is one transaction.
+`DatabaseSeeder` is the seeder named `database`, and `$this->call(OtherSeeder::class)` is `await seed(other)`. A seeder is a value made by `defineSeeder()`, not a class, and is found by its name: `npx mimar db:seed demo-content` instead of `--class=DemoContentSeeder`. The whole run is one transaction.

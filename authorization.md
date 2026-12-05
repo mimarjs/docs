@@ -53,7 +53,7 @@ export async function destroy(request: HttpRequest<{ post: string }>) {
 
 ## Writing a policy
 
-A policy lives in `app/policies/`, one for each model: `app/policies/post-policy.ts` exports `PostPolicy`. `mimar make:policy Post` writes one with the usual abilities: `viewAny`, `view`, `create`, `update` and `delete`. `make:model Post --policy` writes the model and its policy together.
+A policy lives in `app/policies/`, one for each model: `app/policies/post-policy.ts` exports `PostPolicy`. `npx mimar make:policy Post` writes one with the usual abilities: `viewAny`, `view`, `create`, `update` and `delete`. `make:model Post --policy` writes the model and its policy together.
 
 An ability takes the user first, then the records it is about, and returns a boolean or a decision, or a promise of either. Name abilities as you like. Laravel's names are the convention, and other names (`publish`, `archive`) are fine.
 

@@ -261,8 +261,8 @@ An event has `connection`, `operation` (`select`, `insert`, `begin`, …), `sql`
 ## Inspecting a connection
 
 ```bash
-mimar db:show
-mimar db:show --connection=reporting --json
+npx mimar db:show
+npx mimar db:show --connection=reporting --json
 ```
 
 `db:show` prints the driver, where the connection points (never the password), the server's version and the pool's size.

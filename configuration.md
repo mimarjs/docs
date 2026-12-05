@@ -10,7 +10,7 @@ Every framework setting has a default and an environment variable, and the defau
 | --- | --- | --- |
 | `APP_NAME` | `Mimar` | Used in messages and page titles |
 | `APP_ENV` | `production` | `local`, `testing`, `staging`, `production`, or your own name |
-| `APP_KEY` | (required) | `base64:` plus 32 random bytes; `mimar key:generate` writes one |
+| `APP_KEY` | (required) | `base64:` plus 32 random bytes; `npx mimar key:generate` writes one |
 | `APP_PREVIOUS_KEYS` | empty | Old keys, still accepted for decrypting and verifying |
 | `APP_DEBUG` | `false` | Detailed error pages; refused in production unless `APP_DEBUG_FORCE=true` |
 | `APP_URL` | `http://localhost:8000` | The base for URLs made outside a request; in production, the only host served |

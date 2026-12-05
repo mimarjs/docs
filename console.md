@@ -1,6 +1,6 @@
 # Console commands
 
-`mimar <command>` runs a command inside your application, with its configuration and services. Commands in `app/console/commands/` are found automatically.
+`npx mimar <command>` runs a command inside your application, with its configuration and services. Commands in `app/console/commands/` are found automatically.
 
 ```ts
 import { resolve } from 'mimar'
@@ -34,7 +34,7 @@ export const sendWelcome = defineCommand({
 })
 ```
 
-`args.email` is a `string` and `flags.copies` a `number`, inferred from the definitions. `mimar users:welcome --help` prints help generated from the descriptions.
+`args.email` is a `string` and `flags.copies` a `number`, inferred from the definitions. `npx mimar users:welcome --help` prints help generated from the descriptions.
 
 ## Arguments and flags
 
@@ -64,14 +64,14 @@ Without a terminal, or with `--no-interaction`, a question takes its default or 
 
 ## Built-in commands
 
-`list`, `help`, `serve`, `dev [--port=…] [--host=…] [--no-vite]` ([developing](installation.md#developing)), `about [--json]`, `route:list [--json] [--middleware]`, `types [--check] [--verbose]` ([typed links](inertia.md#links-in-the-browser)), `test [files…] [--filter=…] [--watch] [--coverage]` ([testing](testing.md#running-the-tests)), `env`, `key:generate`, `eval "<expression>"` (it may `await`, and import the application's files: `mimar eval "(await import('app/models/user')).User.query().count()"`), `docs [topic]`, `down [--secret=…] [--retry=…]` and `up` ([maintenance mode](errors.md#maintenance-mode)), and the generators below.
+`list`, `help`, `serve`, `dev [--port=…] [--host=…] [--no-vite]` ([developing](installation.md#developing)), `about [--json]`, `route:list [--json] [--middleware]`, `types [--check] [--verbose]` ([typed links](inertia.md#links-in-the-browser)), `test [files…] [--filter=…] [--watch] [--coverage]` ([testing](testing.md#running-the-tests)), `env`, `key:generate`, `eval "<expression>"` (it may `await`, and import the application's files: `npx mimar eval "(await import('app/models/user')).User.query().count()"`), `docs [topic]`, `down [--secret=…] [--retry=…]` and `up` ([maintenance mode](errors.md#maintenance-mode)), and the generators below.
 
 ## Generators
 
 A generator writes one file where it belongs and tells you what to add elsewhere. It never replaces a file (unless you pass `--force`) and never edits one:
 
 ```
-$ mimar make:handler photos --resource
+$ npx mimar make:handler photos --resource
 Created app/http/handlers/photos.ts
 Add this to routes/web.ts:
 
@@ -83,7 +83,7 @@ Add this to routes/web.ts:
 | --- | --- |
 | `make:handler photos` | `app/http/handlers/photos.ts` with an `index` page. `--resource` writes the seven resource actions; `--api` answers JSON (with `--resource`, the five without forms) and goes in `routes/api.ts`. `posts.comments` makes a nested resource, `/posts/{post}/comments`; `admin/users` a sub-folder. |
 | `make:middleware ensure-team-member` | `app/http/middleware/ensure-team-member.ts` |
-| `make:command send-emails` | `app/console/commands/send-emails.ts`, run as `mimar app:send-emails` (`--command=emails:send` names it) |
+| `make:command send-emails` | `app/console/commands/send-emails.ts`, run as `npx mimar app:send-emails` (`--command=emails:send` names it) |
 | `make:provider billing` | `app/providers/billing-service-provider.ts`, and the line for `.withProviders([...])` |
 | `make:test posts` | `tests/feature/posts.test.ts`; with `--unit`, `tests/unit/posts.test.ts` |
 
@@ -93,4 +93,4 @@ Names can be typed in any case: `make:handler BlogPosts` writes `blog-posts.ts`,
 
 ## Coming from Laravel
 
-`php artisan` is `mimar`, and a command is a value instead of a class with a `$signature` string: the arguments are typed from their definitions.
+`php artisan` is `npx mimar`, and a command is a value instead of a class with a `$signature` string: the arguments are typed from their definitions.

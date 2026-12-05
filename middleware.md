@@ -47,7 +47,7 @@ Stacks offer `append`, `prepend`, `remove`, `replace`, `before(target, …)` and
 | `securityHeaders()` | global | `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`; HSTS on https |
 | `trustHosts(hosts)` | global, in production | Refuses requests for hosts other than `APP_URL`'s |
 | `cors(options)` | global | Cross-origin requests to `/api/*` from any origin, preflight included |
-| `maintenance()` | global | 503 while `mimar down` is in effect ([Error handling](errors.md#maintenance-mode)) |
+| `maintenance()` | global | 503 while `npx mimar down` is in effect ([Error handling](errors.md#maintenance-mode)) |
 | `spoofMethod()` | global | Routes a form POST with `_method` as PUT, PATCH or DELETE |
 | `encryptCookies()` | web | Decrypts incoming cookies and encrypts outgoing ones |
 | `startSession()` | web | Loads the session and saves it after the response ([Session](session.md)) |

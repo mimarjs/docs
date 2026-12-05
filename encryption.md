@@ -20,7 +20,7 @@ crypt.verify('invoice:42', signature) // true
 
 ## The key
 
-`mimar key:generate` writes a new key into `.env`: `APP_KEY=base64:` followed by 32 random bytes. `--show` prints a key instead of writing it, and `--force` replaces an existing one. Keep the key secret, keep it the same across every server of one application, and never commit it. An application without a valid key does not start: the startup check names the command to run.
+`npx mimar key:generate` writes a new key into `.env`: `APP_KEY=base64:` followed by 32 random bytes. `--show` prints a key instead of writing it, and `--force` replaces an existing one. Keep the key secret, keep it the same across every server of one application, and never commit it. An application without a valid key does not start: the startup check names the command to run.
 
 ## Encrypting
 

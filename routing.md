@@ -51,7 +51,7 @@ route.fallback(notFound)
 
 Each registration returns the route for per-route settings: `.middleware(…)`, `.without(factory)`, `.where(…)`, `.limits({ body: '10mb' })`, `.timeout('5 minutes' | false)`.
 
-`resource` registers whichever of the seven actions the object exports. The parameter is the last segment without its trailing `s`, in snake case (`photos` → `{photo}`, `blog-posts` → `{blog_post}`), or `{ parameter: 'name' }`. `mimar make:handler photos --resource` writes the seven handlers and prints the line to add ([Console commands](console.md#generators)).
+`resource` registers whichever of the seven actions the object exports. The parameter is the last segment without its trailing `s`, in snake case (`photos` → `{photo}`, `blog-posts` → `{blog_post}`), or `{ parameter: 'name' }`. `npx mimar make:handler photos --resource` writes the seven handlers and prints the line to add ([Console commands](console.md#generators)).
 
 ## Links come from handlers, not names
 
@@ -69,7 +69,7 @@ signedRoute(unsubscribe.show, { user: 7 })       // checked with validateSignatu
 temporarySignedRoute(downloads.show, '30 minutes', { file: 'report.pdf' })
 ```
 
-A model passed as a parameter gives its `id`. `mimar route:list` shows every route.
+A model passed as a parameter gives its `id`. `npx mimar route:list` shows every route.
 
 ## Safety limits
 

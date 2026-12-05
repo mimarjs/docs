@@ -3,7 +3,7 @@
 Migrations are the history of your database schema, kept in code. Each one is a file in `database/migrations/` that changes the schema a little: creates a table, adds a column. Every copy of the application, from your laptop to production, runs the same files in the same order.
 
 ```bash
-mimar make:migration create_posts_table
+npx mimar make:migration create_posts_table
 ```
 
 That writes `database/migrations/2026_12_05_093000_create_posts_table.ts`. Fill in the columns:
@@ -27,10 +27,10 @@ export default defineMigration(async () => {
 Then run it:
 
 ```bash
-mimar migrate
+npx mimar migrate
 ```
 
-Migrations run in the order of their file names, once each, and only forward: there is no `down` and no rollback. To undo a change, write a new migration that reverses it. In development, `mimar migrate:fresh` rebuilds the database from scratch.
+Migrations run in the order of their file names, once each, and only forward: there is no `down` and no rollback. To undo a change, write a new migration that reverses it. In development, `npx mimar migrate:fresh` rebuilds the database from scratch.
 
 ## Creating tables
 
@@ -151,12 +151,12 @@ Each run holds a lock (an advisory lock on PostgreSQL, `get_lock` on MySQL, the 
 
 | Command | Does |
 | --- | --- |
-| `mimar migrate` | Runs the migrations that have not run, as one batch |
-| `mimar migrate:fresh` | Drops every table and view, then runs every migration. `--seed` then runs the [database seeder](seeding.md). |
-| `mimar migrate:status` | Lists each migration as `Ran`, `Pending`, `Pending, out of order` or `Ran, file missing`. `--pending` lists only those that have not run, and exits with 1 when there are any. |
-| `mimar db:wipe` | Drops every table and view |
-| `mimar schema:dump` | Writes the schema to `database/schema/<connection>-schema.sql` |
-| `mimar make:migration <name>` | Writes a new migration |
+| `npx mimar migrate` | Runs the migrations that have not run, as one batch |
+| `npx mimar migrate:fresh` | Drops every table and view, then runs every migration. `--seed` then runs the [database seeder](seeding.md). |
+| `npx mimar migrate:status` | Lists each migration as `Ran`, `Pending`, `Pending, out of order` or `Ran, file missing`. `--pending` lists only those that have not run, and exits with 1 when there are any. |
+| `npx mimar db:wipe` | Drops every table and view |
+| `npx mimar schema:dump` | Writes the schema to `database/schema/<connection>-schema.sql` |
+| `npx mimar make:migration <name>` | Writes a new migration |
 
 Each takes `--connection=<name>`; `--json` on `migrate:status` writes JSON. `migrate`, `migrate:fresh` and `db:wipe` ask for confirmation in production, unless given `--force`.
 
@@ -170,7 +170,7 @@ A migration whose name sorts before one that already ran still runs, and `migrat
 
 ## Schema dumps
 
-After many migrations, `mimar schema:dump` writes the current schema, and the list of migrations that made it, to one SQL file. `migrate` and `migrate:fresh` on an empty database load that file first, then run only the migrations it does not cover. The test database is built the same way, so a long history stays fast to load. `--prune` deletes the migration files the dump covers.
+After many migrations, `npx mimar schema:dump` writes the current schema, and the list of migrations that made it, to one SQL file. `migrate` and `migrate:fresh` on an empty database load that file first, then run only the migrations it does not cover. The test database is built the same way, so a long history stays fast to load. `--prune` deletes the migration files the dump covers.
 
 PostgreSQL dumps need `pg_dump` and `psql` on your `PATH`, MySQL and MariaDB dumps `mysqldump` and `mysql` (or the `mariadb-` tools). SQLite needs no tool.
 

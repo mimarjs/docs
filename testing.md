@@ -127,4 +127,4 @@ await app.command('setup', [], { answers: { 'Project name?': 'shop' } })
 
 ## Coming from Laravel
 
-The same shape as Laravel's feature tests, on Node's built-in `node:test`: no PHPUnit, no mocking library. `mimar test` is `php artisan test`; Node's runner has no `--stop-on-failure`. A fake is a class with the same methods, swapped into the container for one test.
+The same shape as Laravel's feature tests, on Node's built-in `node:test`: no PHPUnit, no mocking library. `npx mimar test` is `php artisan test`; Node's runner has no `--stop-on-failure`. A fake is a class with the same methods, swapped into the container for one test.

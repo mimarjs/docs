@@ -207,10 +207,10 @@ The session keeps a short digest of the password hash. When the password changes
 
 ## API tokens
 
-`mimar install:api` gives the users bearer tokens, as `php artisan install:api` adds Sanctum. Mimar has no token package. The command writes the code into the application, where you can read and change it:
+`npx mimar install:api` gives the users bearer tokens, as `php artisan install:api` adds Sanctum. Mimar has no token package. The command writes the code into the application, where you can read and change it:
 
 ```
-$ mimar install:api
+$ npx mimar install:api
 Created app/models/api-token.ts
 Created database/migrations/2026_12_05_120000_create_api_tokens_table.ts
 Created app/http/middleware/api-token.ts
@@ -220,7 +220,7 @@ Created routes/api.ts
 Created tests/feature/api/tokens.test.ts
 Created tests/feature/api/user.test.ts
 Mounted routes/api.ts under /api in bootstrap/app.ts
-$ mimar migrate
+$ npx mimar migrate
 ```
 
 | File | What it holds |
@@ -415,7 +415,7 @@ test('signing in', async (app) => {
 | `redirect()->intended(route('dashboard'))` | `auth.redirectIntended(dashboard.show)` |
 | `Auth::logoutOtherDevices($password)` | `auth.logoutOtherDevices(password)` |
 | `middleware('auth')`, `guest`, `verified` | `authenticate()`, `guest()`, `verified()` |
-| `php artisan install:api`, Sanctum personal access tokens | `mimar install:api`, which writes the token code into the application |
+| `php artisan install:api`, Sanctum personal access tokens | `npx mimar install:api`, which writes the token code into the application |
 | Breeze's controllers | Your handlers, as in the [blog example](https://github.com/mimarjs/examples/tree/main/blog) |
 
 The `password()` column replaces the `hashed` cast. `v.password()` replaces the `Password` rule and the `password` field, and it hands your handler a value that cannot be logged.

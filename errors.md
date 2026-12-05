@@ -54,7 +54,7 @@ With `APP_DEBUG=true` (local development only), a server error in a browser show
 
 ## Maintenance mode
 
-`mimar down` answers every request with 503 and your `503.ts` page until `mimar up`. The health route keeps answering, so a load balancer keeps the instance.
+`npx mimar down` answers every request with 503 and your `503.ts` page until `npx mimar up`. The health route keeps answering, so a load balancer keeps the instance.
 
 | Option | Does |
 | --- | --- |

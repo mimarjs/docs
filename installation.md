@@ -38,14 +38,14 @@ For scripts and CI, flags answer the questions: `--db pgsql`, `--pm pnpm`, `--no
 | Command | Does |
 | --- | --- |
 | `npm run dev` | Runs the application for development: the server, Vite and the typed links (`mimar dev`, below) |
-| `node main.ts` | Serves the application over HTTP (the same as `mimar serve`) |
-| `mimar list` | Lists every command |
-| `mimar route:list` | Lists the routes |
-| `mimar types` | Writes the typed links browser code imports (see [Inertia](inertia.md#links-in-the-browser)) |
-| `mimar about` | Describes the application: versions, environment, services, routes |
+| `node main.ts` | Serves the application over HTTP (the same as `npx mimar serve`) |
+| `npx mimar list` | Lists every command |
+| `npx mimar route:list` | Lists the routes |
+| `npx mimar types` | Writes the typed links browser code imports (see [Inertia](inertia.md#links-in-the-browser)) |
+| `npx mimar about` | Describes the application: versions, environment, services, routes |
 | `npm test` | Runs the tests |
 
-`mimar <command>` and `node main.ts <command>` are the same thing: the `mimar` command only finds `main.ts` and runs it.
+`npx mimar <command>` and `node main.ts <command>` are the same thing: the `mimar` command only finds `main.ts` and runs it. `npx` runs it from the application's `node_modules`. In the scripts of `package.json` plain `mimar` works, since npm puts those commands on the PATH: that is why `npm run dev` runs `mimar dev`.
 
 ## Developing
 
@@ -73,4 +73,4 @@ The processes it starts have `MIMAR_DEV=1` in their environment.
 
 ## Coming from Laravel
 
-The skeleton has the folders you know (`app/`, `bootstrap/`, `config/`, `routes/`, `database/`, `resources/`, `storage/`, `tests/`), in lower case. `npx create-mimar@latest` is `laravel new`, and like the Laravel installer it asks for the database and runs the first migrations; there is no starter-kit choice yet, since React is the only starter. `mimar` plays the part of `php artisan`. `npm run dev` is `composer run dev`. It runs the server and Vite as Laravel's does, and it restarts the server when its code changes, since a Node server keeps its code loaded.
+The skeleton has the folders you know (`app/`, `bootstrap/`, `config/`, `routes/`, `database/`, `resources/`, `storage/`, `tests/`), in lower case. `npx create-mimar@latest` is `laravel new`, and like the Laravel installer it asks for the database and runs the first migrations; there is no starter-kit choice yet, since React is the only starter. `npx mimar` plays the part of `php artisan`. `npm run dev` is `composer run dev`. It runs the server and Vite as Laravel's does, and it restarts the server when its code changes, since a Node server keeps its code loaded.
