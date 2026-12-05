@@ -35,7 +35,7 @@ The framework's changelog lists every change, including fixes that need nothing 
 
 ## 0.0.1-alpha.1
 
-The first release. There is nothing to upgrade from: create an application with `npm create mimar@latest` (see [installation](installation.md)).
+The first release. There is nothing to upgrade from: create an application with `npx create-mimar@latest` (see [installation](installation.md)).
 
 ## Coming from Laravel
 
