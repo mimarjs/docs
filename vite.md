@@ -147,6 +147,13 @@ test('the home page renders', async (app) => {
 })
 ```
 
+`withoutVite: true` in `defineTests()` does the same in every test, as the starter's `tests/setup.ts` does:
+
+<!-- snippet -->
+```ts
+export const test = defineTests(app, { withoutVite: true })
+```
+
 Without either, the page fails with `ViteManifestNotFoundError`. A CI job that runs `npm run build` before the tests needs neither.
 
 ## Configuration

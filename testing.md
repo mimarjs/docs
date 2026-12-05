@@ -73,7 +73,7 @@ Node flags given to the command's own process reach the test processes too: `nod
 
 `app.get`, `post`, `put`, `patch`, `delete`, `head` and `options` take a path and options: `{ json }`, `{ form }`, `{ multipart }` (with `fakeFile`, see [File uploads](uploads.md#testing)), `{ body }`, `{ headers }`, `{ query }`. Clients with defaults: `app.withHeaders({...})`, `app.withToken(token)`, `app.from(url)`, `app.followingRedirects()`, `app.withIp(address)`.
 
-A page that loads assets with `vite()` renders without a build after `app.withoutVite()` ([Asset bundling](vite.md#in-tests)). An Inertia page has its own assertions: `response.assertInertia('Posts/Show', (page) => …)`, and reloads with `response.inertiaReload()` and `response.loadDeferredProps()` ([Inertia](inertia.md#testing)).
+A page that loads assets with `vite()` renders without a build after `app.withoutVite()`, or in every test with `withoutVite: true` in `defineTests()` ([Asset bundling](vite.md#in-tests)). An Inertia page has its own assertions: `response.assertInertia('Posts/Show', (page) => …)`, and reloads with `response.inertiaReload()` and `response.loadDeferredProps()` ([Inertia](inertia.md#testing)).
 
 Each client keeps its cookies between requests, as a browser does, so a session carries from one request to the next. `app.withSession({...})` starts with session values, `app.withCookie(name, value)` sends an encrypted cookie, `app.session()` reads the current session, and `app.withCsrf()` makes requests that must pass the [CSRF check](csrf.md#testing).
 
