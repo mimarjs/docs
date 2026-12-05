@@ -13,12 +13,25 @@ Mimar is a web framework for Node.js, written in TypeScript. It gives you one wa
 
 Once the first alpha is published, a new application is one command:
 
-<!-- snippet -->
-```ts
-// in a terminal: npm create mimar@latest my-app
+```bash
+npm create mimar@latest my-app
 ```
 
-The installer copies the application skeleton, writes `.env` with a fresh `APP_KEY`, and installs the dependencies.
+`pnpm create mimar my-app`, `yarn create mimar my-app` and `bun create mimar my-app` do the same, and install the application with that package manager. The installer asks which database the application uses, then:
+
+- downloads the latest release of the starter, [mimarjs/mimar](https://github.com/mimarjs/mimar), into `my-app`;
+- writes `.env` with the application's name (`My App`), a new `APP_KEY` and the database: SQLite in `database/database.sqlite`, or a `DATABASE_URL` for PostgreSQL, MySQL or MariaDB on this machine (see [database](database.md));
+- installs the dependencies and runs the migrations (for a database server, if you say so: the database must exist);
+- makes a Git repository with a first commit, unless the folder is inside one already.
+
+Then:
+
+```bash
+cd my-app
+npm run dev
+```
+
+For scripts and CI, flags answer the questions: `--db pgsql`, `--pm pnpm`, `--no-git`, `--no-install`, `--no-migrate`, and `--no-interaction` to ask nothing. With npm, flags go after `--`: `npm create mimar@latest my-app -- --db pgsql`. `npm create mimar@latest -- --help` lists them all.
 
 ## Running it
 
@@ -60,4 +73,4 @@ The processes it starts have `MIMAR_DEV=1` in their environment.
 
 ## Coming from Laravel
 
-The skeleton has the folders you know (`app/`, `bootstrap/`, `config/`, `routes/`, `database/`, `resources/`, `storage/`, `tests/`), in lower case. `mimar` plays the part of `php artisan`. `npm run dev` is `composer run dev`. It runs the server and Vite as Laravel's does, and it restarts the server when its code changes, since a Node server keeps its code loaded.
+The skeleton has the folders you know (`app/`, `bootstrap/`, `config/`, `routes/`, `database/`, `resources/`, `storage/`, `tests/`), in lower case. `npm create mimar@latest` is `laravel new`, and like the Laravel installer it asks for the database and runs the first migrations; there is no starter-kit choice yet, since React is the only starter. `mimar` plays the part of `php artisan`. `npm run dev` is `composer run dev`. It runs the server and Vite as Laravel's does, and it restarts the server when its code changes, since a Node server keeps its code loaded.
