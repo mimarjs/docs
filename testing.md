@@ -52,7 +52,22 @@ test('each test can replace a service', async (app) => {
 })
 ```
 
-Run the suite with `npm test`. Each test runs inside its application's scope, so `config()`, `resolve()` and `now()` work in it directly.
+Each test runs inside its application's scope, so `config()`, `resolve()` and `now()` work in it directly.
+
+## Running the tests
+
+`npm test` runs `mimar test`: every `tests/**/*.test.ts` file on Node's test runner, each file in a process of its own, with `APP_ENV=testing`. It exits with 1 when a test fails.
+
+| Command | Runs |
+| --- | --- |
+| `npx mimar test` | Every test file |
+| `npx mimar test tests/feature/posts.test.ts` | The files or globs given, in place of `tests/**/*.test.ts` |
+| `npx mimar test --filter="drafts"` | Only the tests whose name matches the pattern (Node's `--test-name-pattern`) |
+| `npx mimar test --watch` | The tests again whenever a file changes |
+| `npx mimar test --concurrency=1` | One file at a time |
+| `npx mimar test --coverage` | Every test, then which lines they ran |
+
+Node flags given to the command's own process reach the test processes too: `node --import ./tests/register.ts main.ts test`.
 
 ## Requests
 
@@ -112,4 +127,4 @@ await app.command('setup', [], { answers: { 'Project name?': 'shop' } })
 
 ## Coming from Laravel
 
-The same shape as Laravel's feature tests, on Node's built-in `node:test`: no PHPUnit, no mocking library. A fake is a class with the same methods, swapped into the container for one test.
+The same shape as Laravel's feature tests, on Node's built-in `node:test`: no PHPUnit, no mocking library. `mimar test` is `php artisan test`; Node's runner has no `--stop-on-failure`. A fake is a class with the same methods, swapped into the container for one test.
