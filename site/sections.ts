@@ -26,7 +26,7 @@ export const sections: readonly Section[] = [
             'logging',
         ],
     },
-    { title: 'Digging Deeper', guides: ['console', 'cache', 'queues', 'rate-limiting', 'uploads'] },
+    { title: 'Digging Deeper', guides: ['console', 'cache', 'queues', 'events', 'rate-limiting', 'uploads'] },
     { title: 'Security', guides: ['authentication', 'authorization', 'verification', 'encryption', 'hashing', 'passwords'] },
     { title: 'Database', guides: ['database', 'queries', 'pagination', 'migrations', 'seeding', 'redis'] },
     { title: 'Models', guides: ['models', 'relationships', 'factories'] },

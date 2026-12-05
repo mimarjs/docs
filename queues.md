@@ -21,7 +21,7 @@ export const PublishPost = defineJob({
 })
 ```
 
-Dispatch it with its payload. The payload's type is the one `handle` declares, and every dispatch is checked against it:
+`npx mimar make:job publish-post --name=posts.publish` writes such a file. Dispatch it with its payload. The payload's type is the one `handle` declares, and every dispatch is checked against it:
 
 ```ts
 import { redirect, type HttpRequest } from 'mimar/http'
