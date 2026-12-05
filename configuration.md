@@ -27,6 +27,8 @@ Every framework setting has a default and an environment variable, and the defau
 | `TRUSTED_PROXIES` | empty | Addresses or ranges whose `X-Forwarded-*` headers are believed; `*` trusts all |
 | `LOG_CHANNEL`, `LOG_LEVEL`, `LOG_FORMAT` | `stderr`, `info`, `json` | See [Logging](logging.md) |
 | `HASH_COST` | `standard` | Password hashing cost: `low` (tests only), `standard`, `high` |
+| `CACHE_STORE`, `CACHE_PREFIX` | `memory`, `<app-name>-cache-` | See [Cache](cache.md) |
+| `REDIS_URL`, `REDIS_HOST`, `REDIS_PORT` | unset, `127.0.0.1`, `6379` | See [Redis](redis.md) |
 
 A value the framework cannot use (`SERVER_PORT=abc`) does not stop at the first read: it is recorded, and the application refuses to start with every such problem listed.
 
