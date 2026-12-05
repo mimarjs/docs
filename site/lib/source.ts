@@ -1,0 +1,35 @@
+import { llms, loader } from 'fumadocs-core/source'
+import { metaSchema, pageSchema } from 'fumadocs-core/source/schema'
+import { defineDocs } from 'fumadocs-mdx/macro'
+import { basePath } from './shared'
+
+// The guides, as scripts/content.ts writes them from the repository's Markdown.
+const docs = defineDocs({
+    dir: '.content',
+    docs: {
+        schema: pageSchema,
+        postprocess: {
+            includeProcessedMarkdown: true,
+        },
+    },
+    meta: {
+        schema: metaSchema,
+    },
+})
+
+export const source = loader({
+    baseUrl: '/',
+    source: docs.toFumadocsSource(),
+    plugins: [],
+})
+
+/** Each guide as Markdown, and llms.txt, for agents and the "Copy as Markdown" button. */
+export const docsLlms = llms(source, {
+    renderPage: async (page) => `# ${page.data.title}\n\n${await page.data.getText('processed')}`,
+    renderUrl: (item) => `${basePath}${/^\/.*\.(md|txt)$/.test(item.url) ? `/llms.mdx${item.url}` : item.url}`,
+})
+
+/** Where a guide's Markdown is served. */
+export function markdownUrl(slugs: readonly string[]): string {
+    return `${basePath}/llms.mdx/${slugs.length === 0 ? 'index' : slugs.join('/')}.md`
+}

@@ -1,0 +1,218 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+/*
+ * The look of Laravel's documentation: a warm off-white page, warm grays, thin borders, small uppercase labels in a
+ * monospaced face, square code. Mimar's own accent (brick) replaces Laravel's red; change it in one place below.
+ */
+
+@theme inline {
+    --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+    --font-mono: var(--font-plex), ui-monospace, monospace;
+}
+
+@theme {
+    --color-fd-background: #fdfdfc;
+    --color-fd-foreground: #21201c;
+    --color-fd-muted: #f5f5f3;
+    --color-fd-muted-foreground: #706f6a;
+    --color-fd-popover: #fdfdfc;
+    --color-fd-popover-foreground: #21201c;
+    --color-fd-card: #f8f8f7;
+    --color-fd-card-foreground: #21201c;
+    --color-fd-border: #e3e3e0;
+    --color-fd-primary: #c8401b;
+    --color-fd-primary-foreground: #fdfdfc;
+    --color-fd-secondary: #f1f0ef;
+    --color-fd-secondary-foreground: #21201c;
+    --color-fd-accent: #f1f0ef;
+    --color-fd-accent-foreground: #21201c;
+    --color-fd-ring: #c8401b;
+}
+
+.dark,
+.dark #nd-sidebar {
+    --color-fd-background: #0f0f0e;
+    --color-fd-foreground: #ededec;
+    --color-fd-muted: #1a1a18;
+    --color-fd-muted-foreground: #a1a09a;
+    --color-fd-popover: #161615;
+    --color-fd-popover-foreground: #ededec;
+    --color-fd-card: #161615;
+    --color-fd-card-foreground: #ededec;
+    --color-fd-border: #2a2a27;
+    --color-fd-primary: #ff6b42;
+    --color-fd-primary-foreground: #0f0f0e;
+    --color-fd-secondary: #1f1f1d;
+    --color-fd-secondary-foreground: #ededec;
+    --color-fd-accent: #1f1f1d;
+    --color-fd-accent-foreground: #ededec;
+    --color-fd-ring: #ff6b42;
+}
+
+:root {
+    --mimar-label: #8d8d86;
+    --mimar-body: #63635e;
+    --mimar-code: #f1f0ef;
+}
+
+.dark {
+    --mimar-label: #8d8d86;
+    --mimar-body: #b5b4ae;
+    --mimar-code: #1f1f1d;
+}
+
+html {
+    scrollbar-gutter: stable;
+}
+
+/* While a dialog is open the scroll lock pads the page by the scroll bar's width; the gutter above already keeps that space. */
+html > body[data-scroll-locked] {
+    /* biome-ignore lint/complexity/noImportantStyles: overrides the inline style the scroll lock sets */
+    margin-right: 0px !important;
+    /* biome-ignore lint/complexity/noImportantStyles: overrides the inline style the scroll lock sets */
+    --removed-body-scroll-bar-size: 0px !important;
+}
+
+body {
+    letter-spacing: -0.01em;
+}
+
+/* The name in the top left, and the version beside it. */
+.mimar-wordmark {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    font-size: 1.05rem;
+}
+
+.mimar-version,
+.mimar-section {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mimar-label);
+}
+
+/* The section above a guide's title, as Laravel prints "The Basics" above "Routing". */
+.mimar-section {
+    margin-bottom: -0.25rem;
+}
+
+article h1 {
+    font-size: 2.5rem;
+    line-height: 1.1;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+}
+
+.prose {
+    --tw-prose-body: var(--mimar-body);
+    font-size: 1rem;
+    line-height: 1.75;
+}
+
+.prose :where(p, li) {
+    color: var(--mimar-body);
+}
+
+.prose :where(h2) {
+    font-size: 1.375rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    margin-top: 2.5em;
+}
+
+.prose :where(h3) {
+    font-size: 1.125rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+}
+
+.prose :where(a:not([data-card])) {
+    color: var(--color-fd-foreground);
+    text-decoration-color: var(--color-fd-primary);
+    text-underline-offset: 3px;
+}
+
+/* Inline code: square, on a warm gray. */
+.prose :where(:not(pre) > code) {
+    font-size: 0.875em;
+    background: var(--mimar-code);
+    border: 0;
+    border-radius: 0;
+    padding: 1px 4px;
+}
+
+/* Code blocks: a thin border, no rounding, the page's own background. */
+.prose figure.shiki,
+.prose figure.shiki > div {
+    border-radius: 0;
+}
+
+.prose figure.shiki {
+    background: var(--color-fd-background);
+    box-shadow: none;
+}
+
+.prose pre {
+    font-size: 13px;
+}
+
+/* Tables: rules between rows only. */
+.prose table {
+    border-radius: 0;
+}
+
+/* The sidebar: section names dark and medium weight, the current guide in the accent with a rule on its left. */
+#nd-sidebar button[aria-expanded] {
+    color: var(--color-fd-foreground);
+    font-weight: 500;
+}
+
+#nd-sidebar a[data-active="true"] {
+    color: var(--color-fd-primary);
+    background: transparent;
+    font-weight: 500;
+}
+
+/* "Copy as Markdown" as a quiet link above the table of contents, as Laravel has it. */
+.mimar-copy button {
+    background: transparent;
+    border: 0;
+    padding-inline: 0;
+    margin-bottom: 0.75rem;
+    color: var(--color-fd-muted-foreground);
+    font-weight: 400;
+}
+
+.mimar-copy button:hover {
+    background: transparent;
+    color: var(--color-fd-foreground);
+}
+
+/* "On this page" and the links under the table of contents. */
+#nd-toc h3,
+#nd-toc > p:first-child {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mimar-label);
+}
+
+.mimar-edit {
+    display: block;
+    margin-top: 1.5rem;
+    font-size: 0.8125rem;
+    color: var(--color-fd-muted-foreground);
+}
+
+.mimar-edit:hover {
+    color: var(--color-fd-foreground);
+}

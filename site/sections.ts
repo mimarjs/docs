@@ -1,0 +1,42 @@
+// The sidebar: every guide in one section, in the order Laravel's documentation uses where the topics match. The content
+// script refuses a guide that is in no section and an entry that names no guide, so a new guide cannot go missing.
+export interface Section {
+    readonly title: string
+    readonly guides: readonly string[]
+}
+
+export const sections: readonly Section[] = [
+    { title: 'Prologue', guides: ['upgrade'] },
+    { title: 'Getting Started', guides: ['installation', 'configuration', 'structure'] },
+    { title: 'Architecture Concepts', guides: ['lifecycle', 'container', 'providers'] },
+    {
+        title: 'The Basics',
+        guides: [
+            'routing',
+            'middleware',
+            'csrf',
+            'requests',
+            'responses',
+            'views',
+            'vite',
+            'inertia',
+            'session',
+            'validation',
+            'errors',
+            'logging',
+        ],
+    },
+    { title: 'Digging Deeper', guides: ['console', 'rate-limiting', 'uploads'] },
+    { title: 'Security', guides: ['authentication', 'authorization', 'verification', 'encryption', 'hashing', 'passwords'] },
+    { title: 'Database', guides: ['database', 'queries', 'pagination', 'migrations', 'seeding'] },
+    { title: 'Models', guides: ['models', 'relationships', 'factories'] },
+    { title: 'Testing', guides: ['testing', 'database-testing'] },
+]
+
+/** The guide that is the site's front page. */
+export const index = 'documentation'
+
+/** The section a guide is in, for the label above its title. */
+export function sectionOf(guide: string): Section | undefined {
+    return sections.find((section) => section.guides.includes(guide))
+}
