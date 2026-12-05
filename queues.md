@@ -55,7 +55,7 @@ Until a database is configured, and in tests, `QUEUE_CONNECTION` is `sync`: a di
 | `handle(payload, job)` | required | The work |
 | `failed(payload, error)` | none | Runs once, when the job fails for good |
 
-`job`, the second argument of `handle`, has the attempt: `id`, `name`, `attempt` (from 1), `maxTries`, `queue`, `connection`, `signal`, `release(delay)` and `fail(error)`.
+`job`, the second argument of `handle`, has the attempt: `id`, `name`, `attempt` (from 1), `maxTries`, `queue`, `connection`, `batchId` (see [Batches](#batches)), `signal`, `release(delay)` and `fail(error)`.
 
 The options belong to the definition, not to the queued job: a deploy that changes `tries` or `backoff` changes them for the jobs already waiting too.
 
@@ -76,6 +76,13 @@ The chained calls apply before the job is sent, which happens once the current c
 **Inside a database transaction, the job is queued when the transaction commits, and dropped if it rolls back**, on every connection. A worker never sees a row its dispatcher had not committed, and a job is never queued for work that was undone. `.beforeCommit()` queues it at once instead, for the rare job that must go regardless.
 
 A job the application has not registered (not in `app/jobs/`, not added with `app.add()`) is refused at dispatch, since no worker would know it.
+
+`PublishPost.with({ postId: 1 })` pairs a job with its payload, checked as a dispatch is, without dispatching it. [Chains](#chains), [batches](#batches) and `queue.bulk()` take these pairs. `queue.bulk()` queues many jobs in one write per queue, and gives their ids:
+
+<!-- snippet -->
+```ts
+const ids = await queue.bulk(posts.map((post) => PublishPost.with({ postId: post.id })))
+```
 
 ## Payloads
 
@@ -136,12 +143,56 @@ await SyncAccount.dispatch({ accountId: 7 })   // null: one is already queued
 
 A unique job takes a [cache lock](cache.md#locks) when it is dispatched, and frees it when it is done or fails for good; `uniqueFor` is how long the lock lasts if its worker dies. The lock is in the default cache store, so the store must be one that every process sees (`file`, `database`, `redis`) for jobs dispatched from several processes.
 
+## Chains
+
+A chain runs jobs one after another, each queued once the one before it is done:
+
+<!-- snippet -->
+```ts
+await queue
+    .chain([TranscodeVideo.with({ videoId }), PublishVideo.with({ videoId }), NotifySubscribers.with({ videoId })])
+    .catch(ReportFailedVideo.with({ videoId }))
+    .dispatch()
+```
+
+When a job of the chain fails for good, the jobs after it are dropped and the `catch` job is dispatched. Each job runs in the dispatcher's context, as a single job does. `.onQueue()` and `.onConnection()` apply to every job of the chain, and `.delay()` to its first. Without them, each job goes where it would go on its own. `dispatch()` gives the first job's id. The rest of the chain travels with the job, so a chain needs no table and works on every driver.
+
+On the `sync` connection the chain runs at once. A failure runs the `catch` job, then is thrown to the dispatcher.
+
+## Batches
+
+A batch runs jobs side by side and keeps count of them. Use it for work split into many pieces, like the rows of an import:
+
+<!-- snippet -->
+```ts
+const batch = await queue
+    .batch(rows.map((row) => ImportRow.with({ importId, row })))
+    .name('import')
+    .then(ImportDone.with({ importId }))        // every job succeeded
+    .catch(ImportFailed.with({ importId }))     // the first job that failed for good
+    .finally(CleanUpImport.with({ importId }))  // every job ran, whatever happened
+    .dispatch()
+
+const now = await queue.findBatch(batch.id)    // later, from a progress page: null once pruned
+now?.progress                                  // 0 to 100
+```
+
+`then`, `catch` and `finally` are jobs, not functions, so any worker can run them. They are dispatched in the context of the job that set them off, and `job.batchId` gives them the batch's id, as it does the batch's own jobs.
+
+**The first job that fails for good cancels the batch.** The jobs that have not started are skipped, `catch` is dispatched, and `finally` comes once every job is accounted for. With `.allowFailures()` the other jobs run on instead. Either way, `then` is dispatched only when every job has succeeded. A failed job that succeeds after `queue:retry` counts as done, and can complete the batch.
+
+A `Batch` has `id`, `name`, `total`, `pending`, `failed`, `processed`, `progress`, `failedJobIds`, `finished`, `cancelled`, `hasFailures`, `createdAt`, `cancelledAt` and `finishedAt`. `await batch.cancel()` stops it: jobs that have not started are skipped, and a running job can check `(await queue.findBatch(job.batchId))?.cancelled` to stop early.
+
+Batches are recorded in the `job_batches` table on `DB_QUEUE_CONNECTION`, so they need a database whatever driver runs their jobs. Each job updates its batch's row under a row lock, so workers on many machines count correctly. The records stay until `queue:prune-batches` deletes them. Batched jobs ignore `uniqueFor`, since a skipped job would leave its batch waiting for ever. On the `sync` connection the batch runs at once, and its jobs' failures are reported, not thrown.
+
 ## Connections and drivers
 
 | `QUEUE_CONNECTION` | Keeps jobs |
 | --- | --- |
 | `sync` | Nowhere: runs the job inside `dispatch`, once, and throws its error to the dispatcher after its `failed` hook. Default with no database, and in tests. |
 | `database` | In the `jobs` table. Default once a database is configured. |
+| `redis` | In Redis, on the Redis connection `REDIS_QUEUE_CONNECTION`; see [Redis](#redis) |
+| `sqs` | In Amazon SQS; see [SQS](#sqs) |
 | `null` | Nowhere: discards the job |
 
 Make the database driver's tables in a [migration](migrations.md):
@@ -158,6 +209,43 @@ export default defineMigration(async () => {
 `queue.createTables()` makes `jobs` (`DB_QUEUE_TABLE`), `failed_jobs` (`QUEUE_FAILED_TABLE`) and `job_batches` on `DB_QUEUE_CONNECTION`, or on the migration's connection when that is unset.
 
 A worker reserves jobs in one short transaction: it selects due jobs with `for update skip locked` on PostgreSQL and MySQL, so two workers never take one job, or under SQLite's write lock; then it marks them reserved. A reserved job that is neither finished nor put back within `QUEUE_RETRY_AFTER` (`90s`) is taken to be lost, its worker dead, and is reserved again. So `QUEUE_RETRY_AFTER` must be longer than any job's timeout plus the grace: the application refuses to start when a job's `timeout` would outlast it.
+
+### Redis
+
+```bash
+npm install redis
+```
+
+Set `QUEUE_CONNECTION=redis`, with the [Redis connection](redis.md) configured. Each queue is a Redis list under the application's prefix (`blog-queues:default` for `APP_NAME=Blog`), with its delayed and reserved jobs in sorted sets. Lua scripts move jobs between them, so two workers never take one job. A reserved job not finished within `QUEUE_RETRY_AFTER` is reserved again, as with the database driver.
+
+An idle worker looks for jobs every `--sleep` seconds. With `REDIS_QUEUE_BLOCK_FOR=5s`, it waits on Redis instead, and a job starts as soon as it is dispatched; the wait holds one more Redis connection per worker.
+
+Redis must keep what it is given: turn on persistence (AOF), and set `maxmemory-policy noeviction` so that Redis never evicts jobs to free memory.
+
+### SQS
+
+```bash
+QUEUE_CONNECTION=sqs
+SQS_PREFIX=https://sqs.us-east-1.amazonaws.com/123456789012
+SQS_QUEUE=default
+AWS_DEFAULT_REGION=us-east-1
+AWS_ACCESS_KEY_ID=…
+AWS_SECRET_ACCESS_KEY=…
+```
+
+The driver calls SQS's API with `fetch` and signs its requests itself, so there is no AWS SDK to install. The keys come from these variables (with `AWS_SESSION_TOKEN` for temporary ones), not from an instance role or `~/.aws`. The queues must exist already. A queue's URL is `SQS_PREFIX`, then the queue's name with `SQS_SUFFIX` added: with `SQS_SUFFIX=-production`, `emails` is `emails-production` and `orders.fifo` is `orders-production.fifo`. The application refuses to start without `SQS_PREFIX` or the keys, and a queue that does not exist or keys that SQS refuses fail with a message naming the variables to check.
+
+SQS has limits of its own, and the driver works within them:
+
+- A worker on one queue waits up to `SQS_WAIT` (`20s`) for a job (long polling); a worker on several queues polls them in turn.
+- A job's visibility timeout is `QUEUE_RETRY_AFTER`: SQS gives a job that was not finished within it to another worker.
+- A delay longer than SQS's 15 minutes is spent in hops. The job comes back every 15 minutes until it is due, without using an attempt.
+- A job over SQS's 256 KB limit is kept in the default cache store, and the message carries its key, so the store must be one that every process shares.
+- `queue:clear` purges the queue, which removes the jobs running too, and SQS allows one purge a minute.
+- A FIFO queue (`.fifo`) runs its jobs one at a time, in order. It refuses a dispatch delay, and a retry goes to the back of the queue without its backoff.
+- `queue.size()` and `queue:monitor` show SQS's approximate counts.
+
+In development, an SQS emulator such as ElasticMQ works: `SQS_PREFIX=http://localhost:9324/000000000000`.
 
 ## Running workers
 
@@ -184,6 +272,7 @@ A worker is one process running up to `--concurrency` jobs at once, as async tas
 | `npx mimar queue:forget <id>` | Deletes one failed job's record |
 | `npx mimar queue:flush` | Deletes every failed job's record |
 | `npx mimar queue:prune-failed [--hours=24]` | Deletes the records older than that |
+| `npx mimar queue:prune-batches [--hours=24] [--unfinished=72] [--cancelled=72]` | Deletes the records of batches finished more than `--hours` ago, and with the other flags, of unfinished or cancelled batches created more than that many hours ago |
 | `npx mimar queue:clear [queue] [--connection=…]` | Deletes the jobs waiting on a queue; jobs running finish |
 | `npx mimar queue:pause [queue]`, `queue:continue [queue]` | Stops workers taking jobs from a queue, and lets them again. Dispatching to a paused queue still works. |
 | `npx mimar queue:monitor [queues] [--json]` | How many jobs each queue holds, and whether it is paused; `connection:queue` names another connection |
@@ -232,19 +321,28 @@ Your own middleware is a function `(job, next, payload) => Promise<void>`.
 | `DB_QUEUE_CONNECTION` | the default connection | The `database` driver's connection, and the failed jobs' |
 | `DB_QUEUE_TABLE` | `jobs` | The `database` driver's table |
 | `QUEUE_FAILED_TABLE` | `failed_jobs` | Where failed jobs are recorded |
+| `REDIS_QUEUE` | `default` | The `redis` connection's queue |
+| `REDIS_QUEUE_CONNECTION` | `default` | The Redis connection the `redis` driver uses |
+| `REDIS_QUEUE_BLOCK_FOR` | unset | How long an idle worker waits on Redis for a job; unset, it looks every `--sleep` seconds |
+| `SQS_PREFIX` | none | The URL of the account's queues |
+| `SQS_QUEUE` | `default` | The `sqs` connection's queue |
+| `SQS_SUFFIX` | none | Added to every queue's name, before `.fifo` |
+| `SQS_WAIT` | `20s` | How long a worker on one queue waits on SQS for a job, up to `20s` |
+| `AWS_DEFAULT_REGION` | `us-east-1` | The region of the queues |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` | none | The keys the requests to SQS are signed with |
 
-An unknown `QUEUE_CONNECTION` or driver, a `DB_QUEUE_CONNECTION` that is not a database connection, and a job whose timeout outlasts `QUEUE_RETRY_AFTER` each stop the application at startup, saying what to change.
+These each stop the application at startup, saying what to change: an unknown `QUEUE_CONNECTION` or driver; a `DB_QUEUE_CONNECTION` that is not a database connection; a `redis` connection in use without the `redis` package or with a Redis connection that is not configured; an `sqs` connection in use without `SQS_PREFIX` or the keys; and a job whose timeout outlasts `QUEUE_RETRY_AFTER`.
 
 ## Your own driver
 
-A package adds a driver from its service provider. The driver implements `QueueDriver` from `mimar/queue`: it stores, reserves, acknowledges and releases jobs; the worker owns retries, backoff, timeouts and failure records.
+A package adds a driver from its service provider. The driver implements `QueueDriver` from `mimar/queue`: it stores, reserves, acknowledges and releases jobs; the worker owns retries, backoff, timeouts, chains, batches and failure records. A worker with nothing running asks `pop(queues, count, { wait, signal })` to wait for a job when the driver can, and aborts `signal` when it stops. The context gives the driver the application's `config`, `clock`, `redis(name)` connections and `cache()`.
 
 <!-- snippet -->
 ```ts
 app.queue().extend('rabbitmq', (context) => new RabbitQueueDriver(context.config, context.clock))
 ```
 
-Check it with the conformance suite, which runs the `database` driver on SQLite, PostgreSQL and MySQL through the same tests, eight workers reserving at once among them:
+Check it with the conformance suite. The suite runs the same tests against the `database` driver on SQLite, PostgreSQL and MySQL, eight workers reserving at once among them, and against the `redis` and `sqs` drivers:
 
 <!-- snippet -->
 ```ts
@@ -286,15 +384,24 @@ test('publishing queues the job', async (app) => {
 
 `assertNotDispatched(job, check?)` and `assertNothingDispatched()` check the opposite; `queued.dispatched(job)` lists the dispatches, each with its payload, connection, queue and delay. The fake belongs to the test's application and ends with it.
 
+Chains and batches are caught whole, without queuing their jobs:
+
+<!-- snippet -->
+```ts
+queued.assertChained([TranscodeVideo, PublishVideo.with({ videoId: 1 })])  // a job, or a job with its payload
+queued.assertBatched((batch) => batch.name === 'import' && batch.jobs.length === 3)
+```
+
+`queued.chains` and `queued.batches` list them, each with its jobs and their payloads.
+
 To test the worker itself, set `QUEUE_CONNECTION=database` in the test's environment and run it until the queue is empty: `await app.work({ stopWhenEmpty: true })`. Move time with `app.travel('10 minutes')` to reach a delayed job or a backoff.
 
 ## What it does not do
 
-- Only the `sync`, `database` and `null` drivers in this version: no Redis or SQS driver yet, and no job chains or batches.
 - No queue events (`JobProcessing`, `JobFailed`…) to listen to; the diagnostics channel above is the way to watch jobs.
-- No closures as jobs: a job is a definition with a name, so a worker can find it.
+- No closures as jobs, nor as a batch's callbacks: a job is a definition with a name, so a worker can find it.
 - No dashboard like Horizon. `queue:monitor --json` gives the sizes to a monitoring tool.
 
 ## Coming from Laravel
 
-A job is `defineJob({ name, handle })` instead of a class, and its payload is plain data instead of serialized models: pass ids and load the rows in the job. The options keep Laravel's names (`tries`, `backoff`, `timeout`, `retryUntil`, `maxExceptions`, `uniqueFor`), with durations instead of seconds. Dispatching inside a transaction always waits for the commit, as Laravel's `after_commit` does. A worker runs several jobs at once with `--concurrency` instead of one per process, and since a timeout cannot kill a running function, a job past its timeout and the grace ends its worker. The commands have Laravel's names.
+A job is `defineJob({ name, handle })` instead of a class, and its payload is plain data instead of serialized models: pass ids and load the rows in the job. The options keep Laravel's names (`tries`, `backoff`, `timeout`, `retryUntil`, `maxExceptions`, `uniqueFor`), with durations instead of seconds. Dispatching inside a transaction always waits for the commit, as Laravel's `after_commit` does. A worker runs several jobs at once with `--concurrency` instead of one per process, and since a timeout cannot kill a running function, a job past its timeout and the grace ends its worker. `Bus::chain([...])` is `queue.chain([...])` and `Bus::batch([...])` is `queue.batch([...])`, with jobs given as `Job.with(payload)`, and a batch's `then`, `catch` and `finally` are jobs instead of closures. The commands and the `redis` and `sqs` settings have Laravel's names.
