@@ -263,7 +263,7 @@ The parameters are typed from the handler's request, as for `route()` on the ser
 
 A route's key is its handler's file in `app/http/handlers`, camelCased, then the export's name: `auth/register.ts` gives `routes.auth.register.store`, `password-reset.ts` gives `routes.passwordReset.create`. Only named exports of those files have links. `mimar types --verbose` lists the routes left out, such as an inline function. A handler on several routes links to the first.
 
-The file is generated, so keep `.mimar/` out of git. The `mimar()` Vite plugin writes it when the development server starts, and again when a handler, a route file or `bootstrap/` changes (see [Asset bundling](vite.md#running-it-in-development)). Run `mimar types` before `tsc` elsewhere, as in CI:
+The file is generated, so keep `.mimar/` out of git. The `mimar()` Vite plugin writes it when the development server starts, again when a handler, a route file or `bootstrap/` changes, and before every `vite build` (see [Asset bundling](vite.md#running-it-in-development)). Run `mimar types` before `tsc` elsewhere, as in CI:
 
 ```sh
 mimar types && tsc --noEmit
