@@ -41,6 +41,7 @@ export const sections: readonly Section[] = [
             'mail',
             'notifications',
             'feature-flags',
+            'broadcasting',
         ],
     },
     { title: 'Security', guides: ['authentication', 'authorization', 'verification', 'encryption', 'hashing', 'passwords'] },
