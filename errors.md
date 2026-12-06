@@ -3,8 +3,8 @@
 Handlers throw; the framework turns what they throw into a response, in one place.
 
 ```ts
-import { abort, abortUnless } from 'mimar'
-import { type HttpRequest, json } from 'mimar/http'
+import { abort, abortUnless } from 'mimarjs'
+import { type HttpRequest, json } from 'mimarjs/http'
 
 export class CardDeclined extends Error {
     status = 402
@@ -37,7 +37,7 @@ The framework's own errors use their Laravel statuses: 419 for a failed [CSRF ch
 Put a view in `resources/views/errors/` to replace the built-in page for a status: `404.ts`, `419.ts`, `503.ts`, or `4xx.ts` and `5xx.ts` for a whole range. Each default-exports a function of the error:
 
 ```ts
-import { type ErrorPage, html } from 'mimar/view'
+import { type ErrorPage, html } from 'mimarjs/view'
 
 export default (error: ErrorPage) => html`<!doctype html>
 <title>${error.status} ${error.title}</title>
@@ -78,7 +78,7 @@ The flag is a file in `storage/framework/`, so every process on the server sees 
 
 `dontFlash` names form fields that are never flashed back to a form that failed validation, on top of password fields, which never are.
 
-Record an error without failing the request with `report(error)` from `mimar`.
+Record an error without failing the request with `report(error)` from `mimarjs`.
 
 ## Coming from Laravel
 

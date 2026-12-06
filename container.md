@@ -3,7 +3,7 @@
 The container holds the long-lived objects your application builds once and uses everywhere: clients for external services, objects that carry configuration, contracts a test will want to replace. Each application has its own container.
 
 ```ts
-import { config, defineConfig, defineProvider, resolve } from 'mimar'
+import { config, defineConfig, defineProvider, resolve } from 'mimarjs'
 
 export const services = defineConfig((env) => ({ stripe: { key: env.string('STRIPE_KEY', '') } }))
 

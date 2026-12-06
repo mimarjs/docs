@@ -3,8 +3,8 @@
 A list that can grow is read a page at a time. `paginate()` on a model query reads one page of rows and the total, and returns them with the links a client needs to move between pages.
 
 ```ts
-import { type HttpRequest, json } from 'mimar/http'
-import { column, Model } from 'mimar/model'
+import { type HttpRequest, json } from 'mimarjs/http'
+import { column, Model } from 'mimarjs/model'
 
 class Post extends Model('posts', {
     id: column.id(),
@@ -77,9 +77,9 @@ The query must be ordered by columns of the model. `orderByRaw()` and `inRandomO
 The links keep only the page parameter. A list with filters passes them in `query`, so the next page keeps them:
 
 ```ts
-import { type HttpRequest, json } from 'mimar/http'
-import { column, Model } from 'mimar/model'
-import { v } from 'mimar/validation'
+import { type HttpRequest, json } from 'mimarjs/http'
+import { column, Model } from 'mimarjs/model'
+import { v } from 'mimarjs/validation'
 
 class Post extends Model('posts', {
     id: column.id(),

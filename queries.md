@@ -3,7 +3,7 @@
 The query builder writes SQL for you, the same way on every database. Column names are quoted and values are bound, always. `db.table()` starts a query on a table; [models](models.md) use the same builder, with their own property names.
 
 ```ts
-import { db } from 'mimar/db'
+import { db } from 'mimarjs/db'
 
 interface PostRow {
     id: number
@@ -94,7 +94,7 @@ Most have an `or` form: `orWhereIn`, `orWhereNull`, `orWhereBetween`, `orWhereLi
 A builder can stand where a list or a value goes:
 
 ```ts
-import { db, sql } from 'mimar/db'
+import { db, sql } from 'mimarjs/db'
 
 const authors = db.table('users').select('id').where('active', true)
 const posts = await db.table('posts').whereIn('author_id', authors).get()
@@ -139,7 +139,7 @@ db.table('posts').limit(20).offset(40)    // or forPage(3, 20)
 `when()` adds clauses only when a value is set, which keeps filters readable:
 
 ```ts
-import { db } from 'mimar/db'
+import { db } from 'mimarjs/db'
 
 export function search(filters: { status?: string; author?: number }) {
     return db
@@ -154,7 +154,7 @@ export function search(filters: { status?: string; author?: number }) {
 A scope is a plain function that takes a query and returns it. Apply it with `scope()`:
 
 ```ts
-import { db, type QueryBuilder } from 'mimar/db'
+import { db, type QueryBuilder } from 'mimarjs/db'
 
 const published = <T extends object>(query: QueryBuilder<T>) => query.whereNotNull('published_at')
 const byAuthor = <T extends object>(query: QueryBuilder<T>, author: number) => query.where('author_id', author)
@@ -167,8 +167,8 @@ const posts = await db.table('posts').scope(published).scope(byAuthor, 7).get()
 ## Writing
 
 ```ts
-import { now } from 'mimar'
-import { db } from 'mimar/db'
+import { now } from 'mimarjs'
+import { db } from 'mimarjs/db'
 
 const id = await db.table('posts').insertGetId({ title: 'Hello', status: 'draft', created_at: now() })
 await db.table('tags').insert([{ name: 'news' }, { name: 'events' }])
@@ -202,7 +202,7 @@ Call `all()` when every row is meant: `db.table('sessions').all().delete()`.
 `get()` loads every row into memory. For a large table, read it in pages:
 
 ```ts
-import { db } from 'mimar/db'
+import { db } from 'mimarjs/db'
 
 await db.table('users').chunkById(500, async (users) => {
     for (const user of users) console.info(user['email'])

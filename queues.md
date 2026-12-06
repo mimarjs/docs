@@ -6,8 +6,8 @@ A job is a value made by `defineJob`, in a file of `app/jobs/`, where it is foun
 
 ```ts
 // app/jobs/publish-post.ts
-import { now } from 'mimar'
-import { defineJob } from 'mimar/queue'
+import { now } from 'mimarjs'
+import { defineJob } from 'mimarjs/queue'
 import { Post } from 'app/models/post'
 
 export const PublishPost = defineJob({
@@ -24,7 +24,7 @@ export const PublishPost = defineJob({
 `npx mimar make:job publish-post --name=posts.publish` writes such a file. Dispatch it with its payload. The payload's type is the one `handle` declares, and every dispatch is checked against it:
 
 ```ts
-import { redirect, type HttpRequest } from 'mimar/http'
+import { redirect, type HttpRequest } from 'mimarjs/http'
 import { PublishPost } from 'app/jobs/publish-post'
 import { Post } from 'app/models/post'
 
@@ -198,8 +198,8 @@ Batches are recorded in the `job_batches` table on `DB_QUEUE_CONNECTION`, so the
 Make the database driver's tables in a [migration](migrations.md):
 
 ```ts
-import { queue } from 'mimar/queue'
-import { defineMigration } from 'mimar/schema'
+import { queue } from 'mimarjs/queue'
+import { defineMigration } from 'mimarjs/schema'
 
 export default defineMigration(async () => {
     await queue.createTables()
@@ -284,7 +284,7 @@ A worker is one process running up to `--concurrency` jobs at once, as async tas
 Middleware runs around `handle`. It calls `next()` to run the job, or returns without calling it to skip this attempt, usually after `job.release(delay)`:
 
 ```ts
-import { defineJob, rateLimited, throttlesExceptions, withoutOverlapping } from 'mimar/queue'
+import { defineJob, rateLimited, throttlesExceptions, withoutOverlapping } from 'mimarjs/queue'
 
 export const SyncInvoices = defineJob({
     name: 'invoices.sync',
@@ -335,7 +335,7 @@ These each stop the application at startup, saying what to change: an unknown `Q
 
 ## Your own driver
 
-A package adds a driver from its service provider. The driver implements `QueueDriver` from `mimar/queue`: it stores, reserves, acknowledges and releases jobs; the worker owns retries, backoff, timeouts, chains, batches and failure records. A worker with nothing running asks `pop(queues, count, { wait, signal })` to wait for a job when the driver can, and aborts `signal` when it stops. The context gives the driver the application's `config`, `clock`, `redis(name)` connections and `cache()`.
+A package adds a driver from its service provider. The driver implements `QueueDriver` from `mimarjs/queue`: it stores, reserves, acknowledges and releases jobs; the worker owns retries, backoff, timeouts, chains, batches and failure records. A worker with nothing running asks `pop(queues, count, { wait, signal })` to wait for a job when the driver can, and aborts `signal` when it stops. The context gives the driver the application's `config`, `clock`, `redis(name)` connections and `cache()`.
 
 <!-- snippet -->
 ```ts
@@ -346,7 +346,7 @@ Check it with the conformance suite. The suite runs the same tests against the `
 
 <!-- snippet -->
 ```ts
-import { testQueueDriver } from 'mimar/testing/conformance'
+import { testQueueDriver } from 'mimarjs/testing/conformance'
 
 testQueueDriver('rabbitmq', (context) => new RabbitQueueDriver(context.config, context.clock))
 ```
@@ -370,7 +370,7 @@ Tests run on the `sync` connection, so a feature test that dispatches a job runs
 
 <!-- snippet -->
 ```ts
-import { queue } from 'mimar/queue'
+import { queue } from 'mimarjs/queue'
 import { PublishPost } from 'app/jobs/publish-post'
 import { test } from 'app/tests/setup'
 

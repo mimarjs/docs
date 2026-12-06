@@ -3,8 +3,8 @@
 Tests that read and write the database run against a real one, never a fake, and each test starts from the same empty, migrated database. Turn it on in `tests/setup.ts`:
 
 ```ts
-import { Application } from 'mimar'
-import { defineTests } from 'mimar/testing'
+import { Application } from 'mimarjs'
+import { defineTests } from 'mimarjs/testing'
 
 const app = Application.configure({ basePath: `${import.meta.dirname}/..` }).create()
 

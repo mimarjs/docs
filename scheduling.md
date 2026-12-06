@@ -4,7 +4,7 @@ The scheduler runs work at set times: pruning old rows every night, rebuilding a
 
 ```ts
 // app/console/schedule.ts
-import { defineSchedule } from 'mimar/schedule'
+import { defineSchedule } from 'mimarjs/schedule'
 import { pruneSessions } from 'app/console/commands/prune-sessions'
 import { BuildSitemap } from 'app/jobs/build-sitemap'
 
@@ -151,7 +151,7 @@ In a container, or while developing, `npx mimar schedule:work` runs the schedule
 <!-- snippet -->
 ```ts
 import assert from 'node:assert/strict'
-import { queue } from 'mimar/queue'
+import { queue } from 'mimarjs/queue'
 import { BuildSitemap } from 'app/jobs/build-sitemap'
 import { test } from 'app/tests/setup'
 

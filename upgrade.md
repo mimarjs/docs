@@ -9,7 +9,7 @@ What changes between Mimar releases, and what to change in your application for 
 An application names one version of Mimar in its `package.json`. To move to another, install it, then let the checks show what the new version expects:
 
 ```bash
-npm install mimar@0.0.1-alpha.2
+npm install mimarjs@0.0.1-alpha.2
 npx mimar types
 npm run check
 npm test
@@ -17,7 +17,7 @@ npm test
 
 `npx mimar types` rewrites the route types for the browser code (`app/generated/routes`), which can change when routing does. `npm run check` type-checks the whole application, so a changed API shows up as a type error where you use it.
 
-The installed version brings its own guides: `npx mimar docs upgrade` prints this guide as it was for that version, and `node_modules/mimar/docs` holds them all.
+The installed version brings its own guides: `npx mimar docs upgrade` prints this guide as it was for that version, and `node_modules/mimarjs/docs` holds them all.
 
 ## What an upgrade does not change
 

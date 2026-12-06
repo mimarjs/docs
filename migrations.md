@@ -9,7 +9,7 @@ npx mimar make:migration create_posts_table
 That writes `database/migrations/2026_12_05_093000_create_posts_table.ts`. Fill in the columns:
 
 ```ts
-import { defineMigration, schema } from 'mimar/schema'
+import { defineMigration, schema } from 'mimarjs/schema'
 
 export default defineMigration(async () => {
     await schema.create('posts', (table) => {
@@ -99,7 +99,7 @@ table.foreign('category_code').references('code').on('categories').restrictOnDel
 ## Changing tables
 
 ```ts
-import { defineMigration, schema } from 'mimar/schema'
+import { defineMigration, schema } from 'mimarjs/schema'
 
 export default defineMigration(async () => {
     await schema.alter('posts', (table) => {

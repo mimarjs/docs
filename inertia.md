@@ -18,7 +18,7 @@ Add `react()` to `vite.config.ts` and make the client's entry point the input (s
 ```ts
 import react from '@vitejs/plugin-react'
 import laravel from 'laravel-vite-plugin'
-import mimar from 'mimar/vite'
+import mimar from 'mimarjs/vite'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
@@ -46,8 +46,8 @@ createInertiaApp({
 The middleware turns rendered pages into responses. Write it in `app/http/middleware/handle-inertia-requests.ts`, with the props every page shares:
 
 ```ts
-import { auth } from 'mimar/auth'
-import { inertia } from 'mimar/inertia'
+import { auth } from 'mimarjs/auth'
+import { inertia } from 'mimarjs/inertia'
 
 export const HandleInertiaRequests = inertia.middleware({
     share: () => ({
@@ -55,7 +55,7 @@ export const HandleInertiaRequests = inertia.middleware({
     }),
 })
 
-declare module 'mimar' {
+declare module 'mimarjs' {
     interface Register {
         inertia: typeof HandleInertiaRequests
     }
@@ -80,8 +80,8 @@ export const app = Application.configure({ basePath: import.meta.dirname })
 A handler renders a page component with its props:
 
 ```ts
-import type { HttpRequest } from 'mimar/http'
-import { inertia } from 'mimar/inertia'
+import type { HttpRequest } from 'mimarjs/http'
+import { inertia } from 'mimarjs/inertia'
 import { Post } from 'app/models/post'
 
 export async function show(request: HttpRequest<{ post: string }>) {
@@ -96,7 +96,7 @@ The component is `resources/js/pages/Posts/Show.tsx`. It receives the props as t
 import { Head, Link } from '@inertiajs/react'
 import { routes } from 'app/generated/routes'
 import type { show } from 'app/http/handlers/posts'
-import type { PageProps } from 'mimar/client'
+import type { PageProps } from 'mimarjs/client'
 
 export default function Show({ post }: PageProps<typeof show>) {
     return (
@@ -150,8 +150,8 @@ They combine: `inertia.defer(fn).merge()`, `inertia.optional(fn).once()`, `inert
 A deferred prop is left out of the first response. The client asks for it right after the page shows, so a slow query does not hold the page up:
 
 ```ts
-import type { HttpRequest } from 'mimar/http'
-import { inertia } from 'mimar/inertia'
+import type { HttpRequest } from 'mimarjs/http'
+import { inertia } from 'mimarjs/inertia'
 import { Post } from 'app/models/post'
 
 export async function dashboard(_request: HttpRequest) {
@@ -211,7 +211,7 @@ A once prop is sent the first time and remembered by the client, which tells the
 
 ```tsx
 import type { show } from 'app/http/handlers/posts'
-import type { PageProps } from 'mimar/client'
+import type { PageProps } from 'mimarjs/client'
 
 export default function Show({ post, comments, auth }: PageProps<typeof show>) {
     // post.publishedAt: string | null   (a Temporal.Instant on the server)
@@ -287,7 +287,7 @@ const form = useForm({ title: '' })
 ```tsx
 import type { StorePost } from 'app/http/handlers/posts'
 import { routes } from 'app/generated/routes'
-import type { InputOf } from 'mimar/client'
+import type { InputOf } from 'mimarjs/client'
 
 const form = useForm<InputOf<typeof StorePost>>({ title: '', publishOn: '' })
 form.submit(routes.posts.store())
@@ -332,9 +332,9 @@ An expired page (419) on an Inertia visit goes back with `page.flash.message` se
 The default root view holds the head tags, React's refresh preamble, `vite('resources/js/app.tsx')` and the page. `rootView` replaces it, for another entry point (Vue's `resources/js/app.ts`) or a layout of your own. `head` is the tags from [`head()`](views.md#head-tags), with a server-rendered page's own in place of the same ones, and `body` is the page:
 
 ```ts
-import { inertia } from 'mimar/inertia'
-import { html } from 'mimar/view'
-import { vite } from 'mimar/vite'
+import { inertia } from 'mimarjs/inertia'
+import { html } from 'mimarjs/view'
+import { vite } from 'mimarjs/vite'
 
 export const HandleInertiaRequests = inertia.middleware({
     rootView: ({ head, body }) => html`<!doctype html>
@@ -437,7 +437,7 @@ test('a post shows with its comments deferred', async (app) => {
 | `inertia.encryptHistory(encrypt?)`, `inertia.clearHistory()`, `inertia.preserveFragment()` | History flags |
 | `inertia.share(fn)` | Props on every page, for a package |
 
-| From `mimar/client` | Is |
+| From `mimarjs/client` | Is |
 | --- | --- |
 | `PageProps<typeof handler>` | The props a page gets from the handler, shared props included |
 | `SharedProps` | The shared props |

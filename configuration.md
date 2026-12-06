@@ -41,7 +41,7 @@ A value the framework cannot use (`SERVER_PORT=abc`) does not stop at the first 
 A file in `config/` exports a section built from the environment:
 
 ```ts
-import { defineConfig } from 'mimar'
+import { defineConfig } from 'mimarjs'
 
 export const services = defineConfig((env) => ({
     stripe: {
@@ -55,7 +55,7 @@ Read it anywhere in the application by reference. The result is typed and frozen
 
 <!-- snippet -->
 ```ts
-import { config } from 'mimar'
+import { config } from 'mimarjs'
 import { services } from 'app/config/services'
 
 const key = config(services).stripe.key
@@ -68,7 +68,7 @@ const key = config(services).stripe.key
 A file named after a framework section changes it in code:
 
 ```ts
-import { defineConfig } from 'mimar'
+import { defineConfig } from 'mimarjs'
 
 export default defineConfig('server', (server, env) => {
     server.trustedProxies = [...server.trustedProxies, ...env.list('LOAD_BALANCERS')]

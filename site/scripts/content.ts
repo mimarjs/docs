@@ -1,5 +1,5 @@
 // Builds the site's content from the guides at the root of this repository, which stay plain Markdown for the copy in
-// the mimar package and for `mimar docs`: each guide gets its title as front matter (from its first heading), loses the
+// the mimarjs package and for `mimar docs`: each guide gets its title as front matter (from its first heading), loses the
 // `<!-- snippet -->` markers the framework's sample check reads, has its links to other guides turned into site paths,
 // and goes into a folder per sidebar section. The folders are in parentheses, so they do not appear in the URLs.
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

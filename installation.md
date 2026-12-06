@@ -50,7 +50,7 @@ For scripts and CI, flags answer the questions: `--db pgsql`, `--pm pnpm`, `--no
 To type `mimar migrate` instead of `npx mimar migrate`, install the command once for your user:
 
 ```bash
-npm install --global mimar
+npm install --global mimarjs
 ```
 
 The global command still runs each application with the Mimar version in its own `node_modules`: it only finds the application's `main.ts`, which imports the framework from there. So one global install serves applications on different versions, and updating it changes none of them. The guides keep writing `npx mimar`, which needs no global install.

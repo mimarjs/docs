@@ -3,7 +3,7 @@
 Users sign in with a session. You choose the guard once, in `bootstrap/app.ts`. From then on, every request in the `web` group knows who is signed in, and `auth.user()` answers in handlers, policies and views. The framework gives you the functions: sign in, sign out, change a password, [reset one](passwords.md), [verify an address](verification.md). It also gives you the middleware that guards routes. The pages, routes and forms are your own code, built with those functions. Nothing is generated or hidden.
 
 ```ts
-import { Application } from 'mimar'
+import { Application } from 'mimarjs'
 import * as verification from 'app/http/handlers/auth/email-verification'
 import * as login from 'app/http/handlers/auth/login'
 import * as dashboard from 'app/http/handlers/dashboard'
@@ -18,8 +18,8 @@ export const app = Application.configure({ basePath: import.meta.dirname })
 ```
 
 ```ts
-import { authenticate, guest } from 'mimar/auth'
-import type { Router } from 'mimar/routing'
+import { authenticate, guest } from 'mimarjs/auth'
+import type { Router } from 'mimarjs/routing'
 import * as login from 'app/http/handlers/auth/login'
 import * as dashboard from 'app/http/handlers/dashboard'
 
@@ -47,7 +47,7 @@ They are handlers, not URLs, so renaming a route cannot break them.
 
 <!-- snippet -->
 ```ts
-import { column, Model } from 'mimar/model'
+import { column, Model } from 'mimarjs/model'
 
 export class User extends Model('users', {
     id: column.id(),
@@ -59,7 +59,7 @@ export class User extends Model('users', {
     ...column.timestamps(),
 }) {}
 
-declare module 'mimar' {
+declare module 'mimarjs' {
     interface Register {
         user: User
     }
@@ -92,9 +92,9 @@ await schema.create('users', (table) => {
 ## Signing in
 
 ```ts
-import { auth } from 'mimar/auth'
-import { type HttpRequest, rateLimit } from 'mimar/http'
-import { anyone, input, v, ValidationError } from 'mimar/validation'
+import { auth } from 'mimarjs/auth'
+import { type HttpRequest, rateLimit } from 'mimarjs/http'
+import { anyone, input, v, ValidationError } from 'mimarjs/validation'
 import * as dashboard from 'app/http/handlers/dashboard'
 
 const SignIn = input({
@@ -136,9 +136,9 @@ Throttling is not hidden in the framework. The handler counts the tries itself w
 `auth.login(user)` signs in a user you have already checked, such as one who just registered:
 
 ```ts
-import { auth, verification } from 'mimar/auth'
-import { type HttpRequest, redirect } from 'mimar/http'
-import { anyone, input, v } from 'mimar/validation'
+import { auth, verification } from 'mimarjs/auth'
+import { type HttpRequest, redirect } from 'mimarjs/http'
+import { anyone, input, v } from 'mimarjs/validation'
 import * as emailVerification from 'app/http/handlers/auth/email-verification'
 import { User } from 'app/models/user'
 
@@ -258,7 +258,7 @@ To give a token abilities, add `table.json('abilities')` to the table in a new m
 
 ```ts
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { belongsTo, column, Model } from 'mimar/model'
+import { belongsTo, column, Model } from 'mimarjs/model'
 import { User } from 'app/models/user'
 
 function digest(text: string): string {
@@ -305,8 +305,8 @@ export class ApiToken extends Model('api_tokens', {
 The middleware becomes a function of the ability a route needs:
 
 ```ts
-import { now } from 'mimar'
-import { authVia } from 'mimar/auth'
+import { now } from 'mimarjs'
+import { authVia } from 'mimarjs/auth'
 import { ApiToken } from 'app/models/api-token'
 
 /** Signs in the token's user, for this request alone; with an ability, only when the token may do it. */
@@ -324,9 +324,9 @@ export function apiToken(ability?: string) {
 In `routes/api.ts`, `apiToken` becomes `apiToken()`, or `apiToken('posts:write')` on the routes that need an ability:
 
 ```ts
-import { authenticate } from 'mimar/auth'
-import { json } from 'mimar/http'
-import type { Router } from 'mimar/routing'
+import { authenticate } from 'mimarjs/auth'
+import { json } from 'mimarjs/http'
+import type { Router } from 'mimarjs/routing'
 import { apiToken } from 'app/http/middleware/api-token'
 
 export default (route: Router) => {

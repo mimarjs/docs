@@ -3,8 +3,8 @@
 `throttle()` limits how often a route is called; `rateLimit` limits anything else, such as sign-in attempts for one email address.
 
 ```ts
-import { json, throttle } from 'mimar/http'
-import type { Router } from 'mimar/routing'
+import { json, throttle } from 'mimarjs/http'
+import type { Router } from 'mimarjs/routing'
 
 export default (route: Router) => {
     route.post('/login', () => json({})).middleware(throttle({ perMinute: 5, by: 'ip' }))
@@ -41,7 +41,7 @@ Each route has its own counter; routes with the same `name` share one.
 
 <!-- snippet -->
 ```ts
-import { rateLimit } from 'mimar/http'
+import { rateLimit } from 'mimarjs/http'
 
 await rateLimit.attempt(`login:${email}`, { perMinute: 5 })      // throws ThrottleError (429) when exhausted
 await rateLimit.hit(key, limit)                                   // { allowed, remaining, retryAfter }, never throws

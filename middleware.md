@@ -3,8 +3,8 @@
 Middleware runs around a handler: code before `await next(request)` runs before it, code after sees the finished response. A middleware is a function; one that takes options is made with `defineMiddleware`.
 
 ```ts
-import { abort } from 'mimar'
-import { defineMiddleware } from 'mimar/http'
+import { abort } from 'mimarjs'
+import { defineMiddleware } from 'mimarjs/http'
 
 export const requireApiKey = defineMiddleware(
     (expected: string) => async (request, next) => {

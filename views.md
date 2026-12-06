@@ -3,8 +3,8 @@
 For the pages that do not need React (error pages, a guestbook, an admin screen, mail) a view is a function that returns HTML, built with the `html` tagged template. There is no template language and no file lookup: a layout is a function, a component is a function, and TypeScript checks them all.
 
 ```ts
-import { type HttpRequest, view } from 'mimar/http'
-import { type Html, head, html } from 'mimar/view'
+import { type HttpRequest, view } from 'mimarjs/http'
+import { type Html, head, html } from 'mimarjs/view'
 
 function layout(body: Html): Html {
     return html`<!doctype html>

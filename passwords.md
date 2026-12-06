@@ -3,10 +3,10 @@
 A user who forgot their password asks for a link. They get one by mail, open it, and choose a new password. `passwords.sendResetLink()` mails the link, and `passwords.reset()` checks it and saves the new password. Neither one reveals whether an account has the address. The four pages around them are ordinary handlers in your application.
 
 ```ts
-import { passwords } from 'mimar/auth'
-import { back, type HttpRequest, redirect, view } from 'mimar/http'
-import { anyone, input, v } from 'mimar/validation'
-import { html } from 'mimar/view'
+import { passwords } from 'mimarjs/auth'
+import { back, type HttpRequest, redirect, view } from 'mimarjs/http'
+import { anyone, input, v } from 'mimarjs/validation'
+import { html } from 'mimarjs/view'
 
 const ForgotPassword = input({ email: v.string().required().email().lowercase() }).authorize(anyone)
 
@@ -87,7 +87,7 @@ The user is not signed in after a reset. They sign in with the new password, whi
 
 ## The mail
 
-The mail is `ResetPasswordMail` from `mimar/mail`. It has a button with the link, the time the link works, and the link written out for mail clients that hide buttons. Its text goes through `t()`, so `lang/<locale>.json` translates it.
+The mail is `ResetPasswordMail` from `mimarjs/mail`. It has a button with the link, the time the link works, and the link written out for mail clients that hide buttons. Its text goes through `t()`, so `lang/<locale>.json` translates it.
 
 To send your own mail instead, make a mailable whose data has the fields you need, and name it in `withAuth`:
 
@@ -139,7 +139,7 @@ test('the reset link sets a new password', async (app) => {
 | `passwords.sendResetLink(email, page)` | Mails a link to `page` when an account has the address |
 | `passwords.validate(email, token)` | The user, or `null`; the token stays usable |
 | `passwords.reset({ email, token, password })` | Saves the password and returns the user; validation error otherwise |
-| `ResetPasswordMail` | The mail, from `mimar/mail` |
+| `ResetPasswordMail` | The mail, from `mimarjs/mail` |
 | `auth.mail({ reset })` | Replaces the mail, in `withAuth` |
 
 ## Coming from Laravel

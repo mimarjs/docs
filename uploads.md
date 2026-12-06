@@ -4,9 +4,9 @@ A file arrives with a `multipart/form-data` request and is validated like any ot
 
 ```ts
 import { copyFile, mkdir } from 'node:fs/promises'
-import { application } from 'mimar'
-import { type HttpRequest, json } from 'mimar/http'
-import { anyone, input, v } from 'mimar/validation'
+import { application } from 'mimarjs'
+import { type HttpRequest, json } from 'mimarjs/http'
+import { anyone, input, v } from 'mimarjs/validation'
 
 export const UpdateAvatar = input({
     avatar: v.file().required().image().maxSize('2mb').dimensions({ maxWidth: 4000, maxHeight: 4000 }),
@@ -61,7 +61,7 @@ route.post('/videos', videos.store).limits({ uploads: '2gb', files: 1 }).timeout
 
 <!-- snippet -->
 ```ts
-import { fakeFile } from 'mimar/testing'
+import { fakeFile } from 'mimarjs/testing'
 
 await app.post('/avatar', { multipart: { avatar: fakeFile.image('me.png', 640, 480) } })
 await app.post('/avatar', { multipart: { avatar: fakeFile.text('notes.txt', 'hello') } })   // assertInvalid('avatar')

@@ -3,7 +3,7 @@
 A handler receives an `HttpRequest`. Its type parameter is the route's parameters, so `request.param('post')` is checked against the path.
 
 ```ts
-import { type HttpRequest, json } from 'mimar/http'
+import { type HttpRequest, json } from 'mimarjs/http'
 
 export function show(request: HttpRequest<{ post: string }>) {
     return json({

@@ -3,8 +3,8 @@
 Rows of one table point at rows of another: a post belongs to a user, has many comments, and has many tags through a join table. A model declares these relationships once, and queries load them in as few queries as possible: one per relationship, never one per row.
 
 ```ts
-import { type HttpRequest, json } from 'mimar/http'
-import { belongsTo, belongsToMany, column, hasMany, Model } from 'mimar/model'
+import { type HttpRequest, json } from 'mimarjs/http'
+import { belongsTo, belongsToMany, column, hasMany, Model } from 'mimarjs/model'
 
 export class User extends Model('users', {
     id: column.id(),
@@ -101,7 +101,7 @@ approvedComments: hasMany(() => Comment, { scope: (comments) => comments.where('
 A relationship is only on a row once it is loaded. `with()` loads it together with the rows:
 
 ```ts
-import { belongsTo, column, hasMany, Model } from 'mimar/model'
+import { belongsTo, column, hasMany, Model } from 'mimarjs/model'
 
 class User extends Model('users', { id: column.id(), name: column.string() }) {}
 
@@ -149,7 +149,7 @@ Reading a relationship that was not loaded is a compile error: `post.user` on a 
 
 <!-- snippet -->
 ```ts
-import type { Loaded } from 'mimar/model'
+import type { Loaded } from 'mimarjs/model'
 
 function byline(post: Loaded<Post, 'user' | 'comments.user'>) {
     return `${post.title} by ${post.user.name}`

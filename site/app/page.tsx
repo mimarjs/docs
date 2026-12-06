@@ -399,7 +399,7 @@ function Agents() {
     return (
         <Section id="agents">
             <Intro title="Built for coding agents.">
-                Every new application ships with project instructions and focused skills, and the mimar package carries the guides for the
+                Every new application ships with project instructions and focused skills, and the mimarjs package carries the guides for the
                 version you installed. With TypeScript and fast tests checking the work, an agent builds the framework’s way from the first
                 file.
             </Intro>
@@ -411,7 +411,7 @@ function Agents() {
                         Inertia and testing.
                     </p>
                     <p>
-                        The guides for the installed version are in node_modules/mimar/docs, and npx mimar docs prints one, so an agent
+                        The guides for the installed version are in node_modules/mimarjs/docs, and npx mimar docs prints one, so an agent
                         reads the real API instead of guessing it from Laravel.
                     </p>
                 </Row>

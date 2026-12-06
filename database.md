@@ -3,9 +3,9 @@
 Mimar talks to SQLite, PostgreSQL, MySQL and MariaDB. You can query in three ways: SQL you write with the `sql` tag, the [query builder](queries.md), and [models](models.md). All three share the connections, transactions and value conversions this guide describes.
 
 ```ts
-import { abort } from 'mimar'
-import { db, sql } from 'mimar/db'
-import { type HttpRequest, json } from 'mimar/http'
+import { abort } from 'mimarjs'
+import { db, sql } from 'mimarjs/db'
+import { type HttpRequest, json } from 'mimarjs/http'
 
 interface PostRow {
     id: number
@@ -54,7 +54,7 @@ A connection whose settings cannot work (an unknown scheme, a missing driver pac
 The variables above build the connection named `default`. Add others in `config/database.ts`:
 
 ```ts
-import { defineConfig } from 'mimar'
+import { defineConfig } from 'mimarjs'
 
 export default defineConfig('database', (database, env) => {
     database.connections.reporting = { url: env.required('REPORTING_DATABASE_URL') }
@@ -66,7 +66,7 @@ A connection takes `driver`, `url`, `host`, `port`, `database`, `username`, `pas
 Queries run on the current connection, which is `default` unless you say otherwise. Switch it for a block of work, or pick a connection by name:
 
 ```ts
-import { db, sql } from 'mimar/db'
+import { db, sql } from 'mimarjs/db'
 
 const totals = await db.usingConnection('reporting', () => db.select(sql`select region, sum(total) as total from orders group by region`))
 const orders = await db.connection('reporting').table('orders').where('status', 'paid').count()
@@ -108,7 +108,7 @@ They take only `sql` fragments. A plain string is refused, so a value can never 
 The `sql` tag has helpers for the parts that cannot be bound values:
 
 ```ts
-import { db, sql } from 'mimar/db'
+import { db, sql } from 'mimarjs/db'
 
 const ids = [3, 5, 8]
 const column = 'title'
@@ -131,8 +131,8 @@ const popular = await db.select(sql`select id from posts where ${sql.join(condit
 Values are converted the same way on every database, in both directions.
 
 ```ts
-import { now } from 'mimar'
-import { db } from 'mimar/db'
+import { now } from 'mimarjs'
+import { db } from 'mimarjs/db'
 
 await db.table('events').insert({
     name: 'Launch',
@@ -151,14 +151,14 @@ await db.table('events').insert({
 | A plain object or array | JSON text |
 | `null` | NULL |
 
-A `Date` is refused: Mimar uses Temporal for times, and `fromDate(date)` from `mimar/time` converts one. `undefined`, `NaN` and `Infinity` are refused too, with the position of the value in the message.
+A `Date` is refused: Mimar uses Temporal for times, and `fromDate(date)` from `mimarjs/time` converts one. `undefined`, `NaN` and `Infinity` are refused too, with the position of the value in the message.
 
 When rows are read, each value is converted by its column's type: timestamps become `Temporal.Instant`, dates `Temporal.PlainDate`, times `Temporal.PlainTime`, booleans `boolean` (also on MySQL and SQLite, which store 0 and 1), JSON columns are parsed, and decimals stay strings, so no cent is lost. Integers are numbers, or `bigint` when they are too large for a number.
 
 ## Transactions
 
 ```ts
-import { db } from 'mimar/db'
+import { db } from 'mimarjs/db'
 
 export async function transfer(from: number, to: number, amount: number) {
     await db.transaction(
@@ -188,7 +188,7 @@ The transaction commits when the callback returns and rolls back when it throws;
 Inside a transaction, `lockForUpdate()` keeps other transactions from changing the rows you read until yours ends:
 
 ```ts
-import { db } from 'mimar/db'
+import { db } from 'mimarjs/db'
 
 await db.transaction(async () => {
     const seat = await db.table<{ id: number; taken: boolean }>('seats').where('id', 12).lockForUpdate().firstOrFail()
@@ -203,7 +203,7 @@ await db.transaction(async () => {
 `db.cursor()` reads rows one at a time instead of loading them all:
 
 ```ts
-import { db, sql } from 'mimar/db'
+import { db, sql } from 'mimarjs/db'
 
 for await (const row of db.cursor<{ email: string }>(sql`select email from users`)) {
     console.info(row.email)
@@ -217,7 +217,7 @@ Inside a transaction the rows are read in one go, because the transaction's conn
 A failed statement throws `QueryError`. Its `kind` says what went wrong, the same on every database: `unique`, `foreignKey`, `notNull`, `check`, `deadlock`, `serialization`, `lockTimeout`, `connection`, `unknownTable`, `unknownColumn`, `syntax`, `canceled` or `other`. `databaseCode` is the database's own code and `sql` the statement. Bound values are never in the message, so a password does not end up in a log.
 
 ```ts
-import { QueryError, UniqueConstraintError, db } from 'mimar/db'
+import { QueryError, UniqueConstraintError, db } from 'mimarjs/db'
 
 export async function subscribe(email: string) {
     try {
@@ -246,8 +246,8 @@ export async function subscribe(email: string) {
 Every statement is published on a Node diagnostics channel, `databaseQueryChannel`. Subscribe once per process, for example in `main.ts` before `app.run()`, to log slow queries or count them:
 
 ```ts
-import { databaseQueryChannel } from 'mimar/db'
-import { log } from 'mimar/log'
+import { databaseQueryChannel } from 'mimarjs/db'
+import { log } from 'mimarjs/log'
 
 databaseQueryChannel.subscribe({
     asyncEnd(event) {
@@ -269,14 +269,14 @@ npx mimar db:show --connection=reporting --json
 
 ## Kysely
 
-For a report the query builder does not express well, `mimar/db/kysely` gives a [Kysely](https://kysely.dev) instance on the current connection. Install `kysely` first:
+For a report the query builder does not express well, `mimarjs/db/kysely` gives a [Kysely](https://kysely.dev) instance on the current connection. Install `kysely` first:
 
 ```bash
 npm install kysely
 ```
 
 ```ts
-import { kysely } from 'mimar/db/kysely'
+import { kysely } from 'mimarjs/db/kysely'
 
 interface Database {
     orders: { id: number; customer_id: number; total: string; status: string }

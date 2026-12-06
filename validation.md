@@ -3,8 +3,8 @@
 A handler reads input through validation. An input is a shape of rules plus a statement of who may send it; `request.validate()` returns the values, typed by their rules, or stops the request with the errors.
 
 ```ts
-import { type HttpRequest, json } from 'mimar/http'
-import { anyone, input, v } from 'mimar/validation'
+import { type HttpRequest, json } from 'mimarjs/http'
+import { anyone, input, v } from 'mimarjs/validation'
 
 export const StorePost = input({
     title: v.string().required().max(255),

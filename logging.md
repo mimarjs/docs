@@ -3,7 +3,7 @@
 Log lines are structured: a message plus a context object, never interpolated. Every line written inside a request, job or command carries where it came from.
 
 ```ts
-import { log } from 'mimar/log'
+import { log } from 'mimarjs/log'
 
 export function recordOrder(orderId: number, total: number) {
     log.info('Order placed', { orderId, total })

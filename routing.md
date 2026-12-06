@@ -3,8 +3,8 @@
 A route file maps paths to handlers. A handler is a function that takes the request and returns a response; the router checks, at compile time, that each path supplies the parameters its handler needs.
 
 ```ts
-import { type HttpRequest, json } from 'mimar/http'
-import type { Router } from 'mimar/routing'
+import { type HttpRequest, json } from 'mimarjs/http'
+import type { Router } from 'mimarjs/routing'
 
 export function index(_request: HttpRequest) {
     return json({ posts: [] })
@@ -59,7 +59,7 @@ Routes have no names. A link is made from the handler itself, so renaming a hand
 
 <!-- snippet -->
 ```ts
-import { redirectRoute, route, signedRoute, temporarySignedRoute, url } from 'mimar/routing'
+import { redirectRoute, route, signedRoute, temporarySignedRoute, url } from 'mimarjs/routing'
 
 route(posts.show, { post: 42 })                  // '/posts/42'
 route(posts.index, {}, { page: 2 })              // '/posts?page=2'

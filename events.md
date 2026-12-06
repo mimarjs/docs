@@ -4,15 +4,15 @@ An event says that something happened, such as an order being placed or a user s
 
 ```ts
 // app/events/order-placed.ts
-import { defineEvent } from 'mimar/events'
+import { defineEvent } from 'mimarjs/events'
 
 export const OrderPlaced = defineEvent<{ orderId: number; total: number }>('orders.placed')
 ```
 
 ```ts
 // app/listeners/log-order.ts
-import { listen } from 'mimar/events'
-import { log } from 'mimar/log'
+import { listen } from 'mimarjs/events'
+import { log } from 'mimarjs/log'
 import { OrderPlaced } from 'app/events/order-placed'
 
 export const logOrder = listen(OrderPlaced, ({ orderId, total }) => {
@@ -53,7 +53,7 @@ A listener is `listen(event, handler, options?)`, exported from a file of `app/l
 A listener given `queue` runs on a worker, as a job:
 
 ```ts
-import { listen } from 'mimar/events'
+import { listen } from 'mimarjs/events'
 import { OrderPlaced } from 'app/events/order-placed'
 
 export const updateSales = listen(
@@ -103,7 +103,7 @@ Tests run the listeners, so a feature test sees their effects. To check what was
 
 <!-- snippet -->
 ```ts
-import { events } from 'mimar/events'
+import { events } from 'mimarjs/events'
 import { OrderPlaced } from 'app/events/order-placed'
 import { test } from 'app/tests/setup'
 

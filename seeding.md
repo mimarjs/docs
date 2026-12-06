@@ -3,8 +3,8 @@
 A seeder fills the database with rows: the categories every installation needs, or a few hundred fake posts to develop against. Seeders live in `database/seeders/`, and `db:seed` runs them.
 
 ```ts
-import { defineSeeder } from 'mimar/factory'
-import { column, Model } from 'mimar/model'
+import { defineSeeder } from 'mimarjs/factory'
+import { column, Model } from 'mimarjs/model'
 
 class Category extends Model('categories', { id: column.id(), name: column.string() }) {}
 
@@ -34,7 +34,7 @@ npx mimar make:seeder demo-content
 That writes `database/seeders/demo-content.ts`:
 
 ```ts
-import { defineSeeder } from 'mimar/factory'
+import { defineSeeder } from 'mimarjs/factory'
 
 export default defineSeeder('demo-content', async () => {
     //
@@ -45,7 +45,7 @@ A seeder may use models, [factories](factories.md) and [`db`](database.md) alike
 
 <!-- snippet -->
 ```ts
-import { defineSeeder } from 'mimar/factory'
+import { defineSeeder } from 'mimarjs/factory'
 import { posts } from 'app/database/factories/post'
 import { users } from 'app/database/factories/user'
 
@@ -63,7 +63,7 @@ The run shares one fake data generator, so `fake.unique` values do not repeat wi
 
 <!-- snippet -->
 ```ts
-import { defineSeeder, seed } from 'mimar/factory'
+import { defineSeeder, seed } from 'mimarjs/factory'
 import categories from 'app/database/seeders/categories'
 import demoContent from 'app/database/seeders/demo-content'
 
