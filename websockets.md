@@ -11,7 +11,7 @@ npx mimar reverb:start
 The WebSocket server listens on 0.0.0.0:8080 for my-app (Ctrl+C to stop).
 ```
 
-This version serves public channels. Private and presence channels, and client events, are not served yet (see [What it does not do](#what-it-does-not-do)). Until they are, use Laravel Reverb or Pusher Channels for them.
+It serves public, private and presence channels, cache channels, and the client events Echo's `whisper` sends.
 
 ## Setting up
 
@@ -58,6 +58,62 @@ REVERB_APP_ALLOWED_ORIGINS=shop.example.com,*.shop.example.com
 
 The host is matched without the scheme or port, and `*` matches any part of it. A lone `*` accepts every origin, including clients that send none, such as pusher-js in Node. A refused connection is told `Origin not allowed` (4009) and closed.
 
+## Channels
+
+| Channel | Who may subscribe |
+| --- | --- |
+| `news` | Anyone |
+| `private-orders.1` | A browser the application signed for |
+| `presence-rooms.1` | A browser the application signed for as a member. The others see who is there |
+| `cache-prices`, `private-cache-…`, `presence-cache-…` | As above. Each new subscriber receives the channel's latest event at once |
+
+For a private or presence channel, Echo first posts to the application's `/broadcasting/auth`, which runs the callback in `routes/channels.ts` ([Authorizing channels](broadcasting.md#authorizing-channels)). The application signs its answer with `REVERB_APP_SECRET`. The server lets the browser in only with that signature, made for this connection and this channel. Any other is answered with `Connection is unauthorized` (4009), and the connection stays open.
+
+`private-encrypted-` channels are private channels too. The server passes their events on without reading them.
+
+### Presence channels
+
+A browser that joins a presence channel receives its members. The others hear that someone joined or left, which Echo's `here`, `joining` and `leaving` receive:
+
+```js
+Echo.join(`rooms.${room.id}`)
+    .here((users) => setUsers(users))
+    .joining((user) => setUsers((users) => [...users, user]))
+    .leaving((user) => setUsers((users) => users.filter((other) => other.id !== user.id)))
+```
+
+Each user counts once, however many tabs they have open. The others hear that a user joined when the first tab subscribes, and that they left when the last one leaves. A user is the `id` the channel callback returned, so the number `1` and the string `"1"` are one user.
+
+### Cache channels
+
+A channel whose name starts with `cache-`, `private-cache-` or `presence-cache-` keeps its latest event. A browser that subscribes receives it right away, so a page shows the current state without waiting for the next event. When there is none yet, the browser receives `pusher:cache_miss`, which pusher-js passes on as an event of the same name.
+
+```js
+Echo.channel('cache-prices').listen('.PriceChanged', (event) => setPrice(event.price))
+```
+
+The server keeps the event while the channel has subscribers, and forgets it when the last one leaves.
+
+### Client events
+
+Echo's `whisper` sends an event from one browser straight to the other subscribers of a channel, without the application. Use it for "is typing…" notices and cursors:
+
+```js
+const channel = Echo.private(`chat.${chat.id}`)
+channel.whisper('typing', { name: user.name })
+channel.listenForWhisper('typing', (event) => showTyping(event.name))
+```
+
+They go on private and presence channels only. The sender does not receive its own event. On a presence channel the server adds the sender's `user_id`, so one member cannot speak for another. Which browsers may send them is up to `REVERB_APP_ACCEPT_CLIENT_EVENTS_FROM`:
+
+| Value | Accepts client events from |
+| --- | --- |
+| `members` (default) | The connections subscribed to the channel. Others are told `The client is not a member of the specified channel.` (4009) |
+| `all` | Any connection to the application |
+| `none` | No connection. Each one is told `The app does not have client messaging enabled.` (4301) |
+
+The rate limit below counts client events with every other message a browser sends.
+
 ## Limits
 
 | Variable | Default | What it limits |
@@ -96,6 +152,7 @@ export default defineConfig('reverb', (reverb, env) => {
         activityTimeout: env.duration('ADMIN_REVERB_ACTIVITY_TIMEOUT', '30s'),
         maxMessageSize: 10_000,
         maxConnections: 1_000,
+        acceptClientEventsFrom: 'members',
         rateLimiting: { enabled: false, maxAttempts: 60, decay: env.duration('ADMIN_REVERB_RATE_DECAY', '1s'), terminate: false },
     })
 })
@@ -132,12 +189,16 @@ The application's broadcaster publishes through these routes, signed with the ap
 | --- | --- |
 | `POST /apps/{id}/events` | Sends an event to one or more channels, leaving out `socket_id` |
 | `POST /apps/{id}/batch_events` | Sends several events, each to one channel |
-| `GET /apps/{id}/channels` | The channels with subscribers, `filter_by_prefix` and `info=subscription_count` |
-| `GET /apps/{id}/channels/{channel}` | Whether one channel is occupied, with `info=subscription_count` |
+| `GET /apps/{id}/channels` | The channels with subscribers, `filter_by_prefix`, and `info=subscription_count` or, for presence channels, `user_count` |
+| `GET /apps/{id}/channels/{channel}` | Whether one channel is occupied, with the same `info` |
+| `GET /apps/{id}/channels/{channel}/users` | The ids of a presence channel's users |
 | `GET /apps/{id}/connections` | How many connections are subscribed to a channel |
+| `POST /apps/{id}/users/{user}/terminate_connections` | Closes every connection that joined a presence channel as this user |
 | `GET /up` | `{"health":"OK"}` while the server runs, for a load balancer's health check |
 
 An event that is not valid is answered with 422 and the problems by field, in the words of Laravel's validator, as Laravel Reverb answers.
+
+After `terminate_connections`, Echo reconnects and asks `/broadcasting/auth` again for each channel. Refuse the user there too, or they come back.
 
 ## Testing
 
@@ -145,7 +206,8 @@ An application's tests need no server: [`broadcast.fake()`](broadcasting.md#test
 
 ## What it does not do
 
-- Private and presence channels are not served yet. A subscription to one is answered with `pusher:subscription_error`. Client events (Echo's `whisper`), cache channels and closing a user's connections from the HTTP API need them, and are not served either.
+- No user authentication (Echo's `signin()`, Pusher's `pusher:signin`) or user channels. `terminate_connections` finds a user through their presence channels, as Laravel Reverb does.
+- No limit on the members of a presence channel, where Pusher Channels stops at 100.
 - One process holds every connection. Several server processes do not share them yet.
 - It does not start with `mimar dev`; run it in its own terminal.
 - No TLS of its own: put it behind a proxy for `wss://`.

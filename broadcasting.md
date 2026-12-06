@@ -53,7 +53,7 @@ A browser subscribes to a public channel freely. For a private or presence chann
 
 ### The WebSocket server
 
-Mimar sends to a server that speaks the Pusher protocol. `npx mimar reverb:start` runs one beside the application ([The WebSocket server](websockets.md)), which serves public channels for now. For private and presence channels, run [Laravel Reverb](https://laravel.com/docs/reverb), or use Pusher Channels or another Pusher-compatible service. Then give the application the app's credentials:
+Mimar sends to a server that speaks the Pusher protocol. `npx mimar reverb:start` runs one beside the application ([The WebSocket server](websockets.md)). [Laravel Reverb](https://laravel.com/docs/reverb), Pusher Channels and other Pusher-compatible services work as well. Then give the application the app's credentials:
 
 ```ini
 BROADCAST_CONNECTION=reverb
@@ -298,7 +298,6 @@ The auth endpoint is tested as a request: `app.actingAs(user).post('/broadcastin
 
 ## What it does not do
 
-- Mimar's own WebSocket server serves public channels only for now: for private and presence channels, run Laravel Reverb or use Pusher Channels or a compatible service.
 - No encrypted private channels (`private-encrypted-`).
 - No model binding in channel patterns: parameters are strings, and the callback loads the row.
 - No broadcasting without the queue, as `ShouldBroadcastNow` does. The `sync` queue connection sends at once.

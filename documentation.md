@@ -33,7 +33,7 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Notifications](notifications.md) | One message through mail and stored rows, chosen per recipient, queued deliveries, reading and marking notifications, your own channels, faking them in tests |
 | [Feature flags](feature-flags.md) | `defineFeature` for users, teams or the whole application, rolling out with `lottery`, rich values, `requireFeature` on routes, changing and purging stored values, faking them in tests |
 | [Broadcasting](broadcasting.md) | Events sent to browsers over WebSockets through Reverb or Pusher: channels, `routes/channels.ts`, presence, `toOthers`, your own driver, faking broadcasts in tests |
-| [The WebSocket server](websockets.md) | `mimar reverb:start` for Echo and pusher-js: credentials, allowed origins, limits, several applications, running behind a proxy, the HTTP API |
+| [The WebSocket server](websockets.md) | `mimar reverb:start` for Echo and pusher-js: credentials, allowed origins, private, presence and cache channels, client events, limits, several applications, running behind a proxy, the HTTP API |
 | [Error handling](errors.md) | `abort`, how errors become responses, error pages, maintenance mode |
 | [Database](database.md) | Connections, raw SQL with `sql`, transactions, value conversion, watching queries |
 | [Query builder](queries.md) | `db.table()`: where clauses, joins, aggregates, writes, reading many rows |
