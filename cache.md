@@ -143,7 +143,7 @@ Redis removes expired entries itself. The `memory`, `file` and `database` stores
 
 ## What else uses the cache
 
-[Rate limits](rate-limiting.md), including the one-a-minute limit on verification mails, and [password reset](passwords.md) tokens are kept in the default store. With a store that processes share (`file`, `database`, `redis`), they hold across every process of the application; with `memory` each process keeps its own. With `null` they are kept in memory too, so turning the cache off does not turn them off.
+[Rate limits](rate-limiting.md), including the one-a-minute limit on verification mails, [password reset](passwords.md) tokens and the locks of [scheduled tasks](scheduling.md#preventing-overlaps) are kept in the default store. With a store that processes share (`file`, `database`, `redis`), they hold across every process of the application; with `memory` each process keeps its own. With `null` they are kept in memory too, so turning the cache off does not turn them off.
 
 ## Commands
 

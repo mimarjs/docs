@@ -22,6 +22,7 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Cache](cache.md) | `cache.remember`, `flexible`, the stores, atomic locks |
 | [Queues](queues.md) | `defineJob`, dispatching, retries and timeouts, workers, failed jobs, job middleware |
 | [Events](events.md) | `defineEvent` and `listen`, queued listeners, waiting for commit, model events |
+| [Task scheduling](scheduling.md) | `defineSchedule`, frequencies and time zones, overlaps and single-server tasks, `schedule:run` |
 | [Views](views.md) | Server-rendered HTML with `html`, forms, head tags, translations |
 | [Asset bundling](vite.md) | Vite: the tags `vite()` writes, the development server, CSP nonces |
 | [Inertia](inertia.md) | Pages as React components: rendering, shared props, partial reloads, deferred and merged props, testing |

@@ -81,4 +81,4 @@ A failed check stops the application before it serves a request:
 
 ## Coming from Laravel
 
-The builder has Laravel's method names. Container bindings, drivers and scheduled tasks are not builder methods; they go in a service provider, as they do in Laravel. See [Service providers](providers.md).
+The builder has Laravel's method names. Container bindings and drivers are not builder methods; they go in a service provider, as they do in Laravel. See [Service providers](providers.md). Scheduled tasks, which Laravel can also add with `withSchedule()`, go in `app/console/schedule.ts`: see [Task scheduling](scheduling.md).
