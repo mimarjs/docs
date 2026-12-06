@@ -35,6 +35,7 @@ export const sections: readonly Section[] = [
             'events',
             'http-client',
             'scheduling',
+            'workflows',
             'rate-limiting',
             'uploads',
             'storage',
