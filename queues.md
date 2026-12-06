@@ -259,7 +259,7 @@ A worker is one process running up to `--concurrency` jobs at once, as async tas
 - **Deploying.** `npx mimar queue:restart` asks every worker to stop after its current jobs; its supervisor starts it again on the new code. The signal is kept in the default cache store, so it reaches workers in other processes only with a store they share.
 - **Supervising.** Run workers under systemd, Supervisor, a container orchestrator, or anything that restarts a process that exits. `--max-jobs` and `--max-time` make a worker exit and be restarted from time to time, which bounds slow memory growth.
 
-`npx mimar dev` does not start a worker yet: run `queue:work` next to it, or keep `QUEUE_CONNECTION=sync` in development.
+`npx mimar dev` runs a worker beside the server when `QUEUE_CONNECTION` is not `sync`, and starts it again when a server file changes, so it runs the jobs' code as it is now. `--no-queue` leaves it out.
 
 ## Commands
 
