@@ -64,7 +64,7 @@ Without a terminal, or with `--no-interaction`, a question takes its default or 
 
 ## Built-in commands
 
-`list`, `help`, `serve`, `dev [--port=…] [--host=…] [--no-vite] [--no-queue]` ([developing](installation.md#developing)), `about [--json]`, `route:list [--json] [--middleware]`, `types [--check] [--verbose]` ([typed links](inertia.md#links-in-the-browser)), `test [files…] [--filter=…] [--watch] [--coverage]` ([testing](testing.md#running-the-tests)), `env`, `key:generate`, `eval "<expression>"` (it may `await`, and import the application's files: `npx mimar eval "(await import('app/models/user')).User.query().count()"`), `docs [topic]`, `down [--secret=…] [--retry=…]` and `up` ([maintenance mode](errors.md#maintenance-mode)), and the generators below. The [cache](cache.md#commands), [queue](queues.md#commands) and [schedule](scheduling.md#running-the-scheduler) commands are in their guides.
+`list`, `help`, `serve`, `dev [--port=…] [--host=…] [--no-vite] [--no-queue] [--no-reverb]` ([developing](installation.md#developing)), `about [--json]`, `route:list [--json] [--middleware]`, `types [--check] [--verbose]` ([typed links](inertia.md#links-in-the-browser)), `test [files…] [--filter=…] [--watch] [--coverage]` ([testing](testing.md#running-the-tests)), `env`, `key:generate`, `eval "<expression>"` (it may `await`, and import the application's files: `npx mimar eval "(await import('app/models/user')).User.query().count()"`), `docs [topic]`, `down [--secret=…] [--retry=…]` and `up` ([maintenance mode](errors.md#maintenance-mode)), and the generators below. The [cache](cache.md#commands), [queue](queues.md#commands) and [schedule](scheduling.md#running-the-scheduler) commands are in their guides.
 
 ## Generators
 
@@ -93,6 +93,8 @@ Add this to routes/web.ts:
 Names can be typed in any case: `make:handler BlogPosts` writes `blog-posts.ts`, exported as `blogPosts`, with the parameter `{blog_post}`. The generated files pass `tsc` and `biome check` as they are.
 
 `install:api` adds bearer tokens for the users. It writes the `ApiToken` model and its migration, the middleware, `routes/api.ts` with the routes that issue, use and revoke a token, and their tests. Unlike a generator, it also mounts `routes/api.ts` in `bootstrap/app.ts`. See [API tokens](authentication.md#api-tokens).
+
+`reverb:install` sets the application up to broadcast through [the WebSocket server](websockets.md#setting-up): the server's credentials in `.env`, Echo, pusher-js and `ws` in `package.json`, Echo configured in `resources/js/app.tsx`, and `routes/channels.ts` mounted in `bootstrap/app.ts`.
 
 ## Coming from Laravel
 
