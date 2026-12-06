@@ -19,6 +19,10 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Session](session.md) | Session values, flash data, drivers, encrypted cookies |
 | [CSRF protection](csrf.md) | How forms from other sites are refused |
 | [Rate limiting](rate-limiting.md) | `throttle()` on routes, `rateLimit` for anything else |
+| [Cache](cache.md) | `cache.remember`, `flexible`, the stores, atomic locks |
+| [Queues](queues.md) | `defineJob`, dispatching, retries and timeouts, workers, failed jobs, job middleware |
+| [Events](events.md) | `defineEvent` and `listen`, queued listeners, waiting for commit, model events |
+| [Task scheduling](scheduling.md) | `defineSchedule`, frequencies and time zones, overlaps and single-server tasks, `schedule:run` |
 | [Views](views.md) | Server-rendered HTML with `html`, forms, head tags, translations |
 | [Asset bundling](vite.md) | Vite: the tags `vite()` writes, the development server, CSP nonces |
 | [Inertia](inertia.md) | Pages as React components: rendering, shared props, partial reloads, deferred and merged props, testing |
@@ -32,6 +36,7 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Pagination](pagination.md) | `paginate`, `simplePaginate`, `cursorPaginate` and their links |
 | [Factories](factories.md) | `defineFactory`, states, related rows, fake values |
 | [Seeding](seeding.md) | `defineSeeder`, `db:seed` |
+| [Redis](redis.md) | `redis.connection()`, the connections and their settings |
 | [Console commands](console.md) | `defineCommand`, arguments and flags, the io object |
 | [Logging](logging.md) | Structured logs, channels, levels, redaction |
 | [Authentication](authentication.md) | Signing in and out, protecting routes, "remember me", API tokens |

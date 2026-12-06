@@ -12,8 +12,10 @@ A Mimar application keeps Laravel's layout. Each kind of file has one place, so 
 | `app/http/inputs/` | [Validation](validation.md) inputs shared by several handlers; an input used by one stays in its handler file |
 | `app/providers/` | Service providers: container bindings and startup code |
 | `app/console/commands/` | Console commands, found automatically |
+| `app/console/schedule.ts` | The [scheduled tasks](scheduling.md) |
 | `app/models/` | [Models](models.md), one per file, found automatically |
-| `app/jobs/`, `app/events/`, `app/listeners/` | Arrive with the queue and event layers |
+| `app/jobs/` | [Queued jobs](queues.md), found automatically |
+| `app/events/`, `app/listeners/` | [Events and their listeners](events.md), found automatically |
 | `routes/` | Route files: `web.ts`, `api.ts`, `channels.ts` |
 | `database/` | [Migrations](migrations.md) in `database/migrations/`, [factories](factories.md) in `database/factories/`, [seeders](seeding.md) in `database/seeders/` |
 | `resources/` | Frontend code, styles, and [views](views.md) in `resources/views/` (error pages in `resources/views/errors/`) |

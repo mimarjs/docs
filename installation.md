@@ -1,6 +1,6 @@
 # Installation
 
-Mimar is a web framework for Node.js, written in TypeScript. It gives you one way to build a complete application: routing and validation, models and migrations on SQLite, PostgreSQL, MySQL or MariaDB, authentication, React pages through Inertia, console commands and tests. Queues, a cache, scheduled tasks, file storage and sending mail arrive in later releases.
+Mimar is a web framework for Node.js, written in TypeScript. It gives you one way to build a complete application: routing and validation, models and migrations on SQLite, PostgreSQL, MySQL or MariaDB, authentication, React pages through Inertia, console commands and tests, a cache, queues, events and scheduled tasks. File storage and sending mail arrive in later releases.
 
 > Mimar is in alpha: every release is 0.0.x, and any release may change an API. The [upgrade guide](upgrade.md) says what changed in each.
 
@@ -37,7 +37,7 @@ For scripts and CI, flags answer the questions: `--db pgsql`, `--pm pnpm`, `--no
 
 | Command | Does |
 | --- | --- |
-| `npm run dev` | Runs the application for development: the server, Vite and the typed links (`mimar dev`, below) |
+| `npm run dev` | Runs the application for development: the server, a queue worker, Vite and the typed links (`mimar dev`, below) |
 | `node main.ts` | Serves the application over HTTP (the same as `npx mimar serve`) |
 | `npx mimar list` | Lists every command |
 | `npx mimar route:list` | Lists the routes |
@@ -47,17 +47,27 @@ For scripts and CI, flags answer the questions: `--db pgsql`, `--pm pnpm`, `--no
 
 `npx mimar <command>` and `node main.ts <command>` are the same thing: the `mimar` command only finds `main.ts` and runs it. `npx` runs it from the application's `node_modules`. In the scripts of `package.json` plain `mimar` works, since npm puts those commands on the PATH: that is why `npm run dev` runs `mimar dev`.
 
+To type `mimar migrate` instead of `npx mimar migrate`, install the command once for your user:
+
+```bash
+npm install --global mimar
+```
+
+The global command still runs each application with the Mimar version in its own `node_modules`: it only finds the application's `main.ts`, which imports the framework from there. So one global install serves applications on different versions, and updating it changes none of them. The guides keep writing `npx mimar`, which needs no global install.
+
 ## Developing
 
 `npm run dev` runs `mimar dev`, which starts what development needs in one terminal. Each line of output carries the name of the process that wrote it:
 
 ```text
 server | Mimar is serving Blog at http://127.0.0.1:8000 (Ctrl+C to stop)
+queue  | Working the queue "default" on the database connection (Ctrl+C to stop).
 vite   |   ➜  Local:   http://localhost:5173/
 types  | wrote .mimar/routes.ts
 ```
 
 - **server** is `mimar serve`. It restarts when one of the server's files changes: a file under `app/`, `bootstrap/`, `config/`, `database/`, `lang/`, `routes/` or `resources/views/`, or `main.ts` or `.env`. Only code, JSON and `.env` files count, so writes to the SQLite database in `database/` restart nothing. Files saved together restart it once.
+- **queue** is `mimar queue:work`, a [queue worker](queues.md#running-workers), when `QUEUE_CONNECTION` is not `sync`. Jobs are server files, so it starts again with the server and runs the jobs' code as it is now. The worker finishes the jobs it is running before it stops.
 - **vite** is [Vite's development server](vite.md#running-it-in-development), when the application has a `vite.config.ts`. A change to browser code updates the page in place. After the server restarts, the `mimar()` plugin reloads the page once the server answers.
 - **types** is `mimar types`, at the start and after a change to a handler, a route file or `bootstrap/`. It writes a line only when it rewrote `.mimar/routes.ts` for the [typed links](inertia.md#links-in-the-browser), or when it failed.
 
@@ -68,9 +78,10 @@ A process that stops on its own is reported (`server | exited with code 1; start
 | `--port=<n>` | The server's port, in place of `SERVER_PORT` |
 | `--host=<address>` | The server's address, in place of `SERVER_HOST` |
 | `--no-vite` | Leaves Vite out |
+| `--no-queue` | Leaves the queue worker out |
 
 The processes it starts have `MIMAR_DEV=1` in their environment.
 
 ## Coming from Laravel
 
-The skeleton has the folders you know (`app/`, `bootstrap/`, `config/`, `routes/`, `database/`, `resources/`, `storage/`, `tests/`), in lower case. `npx create-mimar@latest` is `laravel new`, and like the Laravel installer it asks for the database and runs the first migrations; there is no starter-kit choice yet, since React is the only starter. `npx mimar` plays the part of `php artisan`. `npm run dev` is `composer run dev`. It runs the server and Vite as Laravel's does, and it restarts the server when its code changes, since a Node server keeps its code loaded.
+The skeleton has the folders you know (`app/`, `bootstrap/`, `config/`, `routes/`, `database/`, `resources/`, `storage/`, `tests/`), in lower case. `npx create-mimar@latest` is `laravel new`, and like the Laravel installer it asks for the database and runs the first migrations; there is no starter-kit choice yet, since React is the only starter. `npx mimar` plays the part of `php artisan`. `npm run dev` is `composer run dev`. It runs the server, a queue worker and Vite as Laravel's does, and it restarts the server and the worker when their code changes, since a Node process keeps its code loaded: the worker plays the part of `queue:listen`.

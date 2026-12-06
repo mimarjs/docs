@@ -194,6 +194,8 @@ export class Article extends Model('articles', {
 
 The `ModelHooks<typeof Article>` annotation is needed: it types `values` and the row. A hook runs inside the write's transaction, so what it writes is rolled back with it. Query-builder writes, `insertMany()` and `upsert()` skip hooks.
 
+After the write, the model dispatches its [events](events.md#model-events), `Article.created`, `Article.updated` and `Article.deleted`, which wait for the surrounding transaction to commit. A hook can change or stop a write; a listener reacts to one that happened.
+
 ## Scopes
 
 A scope is a named function of a query. Apply it with `scope()`:
@@ -296,4 +298,4 @@ npx mimar model:show Post
 
 ## Coming from Laravel
 
-Eloquent's ideas, with the columns written down: the class declares its columns and their types instead of finding them at run time, so rows are typed and the compiler checks queries. There is no `save()`, `fill()`, `$fillable` or attribute setter: `create()` takes exactly the columns, and `update()` writes and changes the row in one call. `new Post()` is not used; `Post.create({ … })` inserts and `Post.find(id)` reads. Mass assignment cannot happen, because only declared columns are accepted. `$hidden` is `.hidden()`, casts are the column types, accessors are methods, and model events are the `creating`, `updating` and `deleting` hooks. Route model binding is `Post.fromRoute(request, 'post')`.
+Eloquent's ideas, with the columns written down: the class declares its columns and their types instead of finding them at run time, so rows are typed and the compiler checks queries. There is no `save()`, `fill()`, `$fillable` or attribute setter: `create()` takes exactly the columns, and `update()` writes and changes the row in one call. `new Post()` is not used; `Post.create({ … })` inserts and `Post.find(id)` reads. Mass assignment cannot happen, because only declared columns are accepted. `$hidden` is `.hidden()`, casts are the column types, accessors are methods, and observers are listeners of the model events (`Post.created`, `Post.updated`, `Post.deleted`), with the `creating`, `updating` and `deleting` hooks for what must happen inside the write. Route model binding is `Post.fromRoute(request, 'post')`.

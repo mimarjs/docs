@@ -27,6 +27,12 @@ Every framework setting has a default and an environment variable, and the defau
 | `TRUSTED_PROXIES` | empty | Addresses or ranges whose `X-Forwarded-*` headers are believed; `*` trusts all |
 | `LOG_CHANNEL`, `LOG_LEVEL`, `LOG_FORMAT` | `stderr`, `info`, `json` | See [Logging](logging.md) |
 | `HASH_COST` | `standard` | Password hashing cost: `low` (tests only), `standard`, `high` |
+| `CACHE_STORE`, `CACHE_PREFIX` | `memory`, `<app-name>-cache-` | See [Cache](cache.md) |
+| `QUEUE_CONNECTION`, `QUEUE_RETRY_AFTER` | `database` with a database, else `sync`; `90s` | See [Queues](queues.md) |
+| `REDIS_QUEUE`, `REDIS_QUEUE_CONNECTION`, `REDIS_QUEUE_BLOCK_FOR` | `default`, `default`, unset | The `redis` queue driver; see [Queues](queues.md#redis) |
+| `SQS_PREFIX`, `SQS_QUEUE`, `SQS_SUFFIX`, `SQS_WAIT` | unset, `default`, unset, `20s` | The `sqs` queue driver; see [Queues](queues.md#sqs) |
+| `AWS_DEFAULT_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` | `us-east-1`, unset | The AWS region and keys |
+| `REDIS_URL`, `REDIS_HOST`, `REDIS_PORT` | unset, `127.0.0.1`, `6379` | See [Redis](redis.md) |
 
 A value the framework cannot use (`SERVER_PORT=abc`) does not stop at the first read: it is recorded, and the application refuses to start with every such problem listed.
 
