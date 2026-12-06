@@ -64,7 +64,7 @@ Without a terminal, or with `--no-interaction`, a question takes its default or 
 
 ## Built-in commands
 
-`list`, `help`, `serve`, `dev [--port=…] [--host=…] [--no-vite]` ([developing](installation.md#developing)), `about [--json]`, `route:list [--json] [--middleware]`, `types [--check] [--verbose]` ([typed links](inertia.md#links-in-the-browser)), `test [files…] [--filter=…] [--watch] [--coverage]` ([testing](testing.md#running-the-tests)), `env`, `key:generate`, `eval "<expression>"` (it may `await`, and import the application's files: `npx mimar eval "(await import('app/models/user')).User.query().count()"`), `docs [topic]`, `down [--secret=…] [--retry=…]` and `up` ([maintenance mode](errors.md#maintenance-mode)), and the generators below.
+`list`, `help`, `serve`, `dev [--port=…] [--host=…] [--no-vite]` ([developing](installation.md#developing)), `about [--json]`, `route:list [--json] [--middleware]`, `types [--check] [--verbose]` ([typed links](inertia.md#links-in-the-browser)), `test [files…] [--filter=…] [--watch] [--coverage]` ([testing](testing.md#running-the-tests)), `env`, `key:generate`, `eval "<expression>"` (it may `await`, and import the application's files: `npx mimar eval "(await import('app/models/user')).User.query().count()"`), `docs [topic]`, `down [--secret=…] [--retry=…]` and `up` ([maintenance mode](errors.md#maintenance-mode)), and the generators below. The [cache](cache.md#commands), [queue](queues.md#commands) and [schedule](scheduling.md#running-the-scheduler) commands are in their guides.
 
 ## Generators
 
