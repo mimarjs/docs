@@ -44,7 +44,7 @@ An event the application has not registered, because it is not in `app/events/` 
 
 ## Listening
 
-A listener is `listen(event, handler, options?)`, exported from a file of `app/listeners/`. A file may hold several. An event with no listeners does nothing when it is dispatched.
+A listener is `listen(event, handler, options?)`, exported from a file of `app/listeners/`. A file may hold several, each its own export: listeners gathered in an array or an object are not found. An event with no listeners does nothing when it is dispatched.
 
 **Listeners run one after another, always in the same order.** First come those added with `app.add()` by packages, in the order of their providers. Then come those in `app/listeners/`, by file path, then by export name. Each one is awaited before the next starts. The first to throw stops the rest, and its error reaches the dispatcher: `await OrderPlaced.dispatch(…)` rejects with it. A listener that must not stop the others belongs on a queue.
 
@@ -87,11 +87,10 @@ Each model has three events: `Post.created`, `Post.updated` and `Post.deleted`. 
 
 <!-- snippet -->
 ```ts
-export const auditPosts = [
-    listen(Post.created, ({ model }) => log.info('Post created', { id: model.id })),
-    listen(Post.updated, ({ model, changed }) => log.info('Post updated', { id: model.id, changed })),
-    listen(Post.deleted, ({ model }) => log.info('Post deleted', { id: model.id })),
-]
+// app/listeners/audit-posts.ts
+export const postCreated = listen(Post.created, ({ model }) => log.info('Post created', { id: model.id }))
+export const postUpdated = listen(Post.updated, ({ model, changed }) => log.info('Post updated', { id: model.id, changed }))
+export const postDeleted = listen(Post.deleted, ({ model }) => log.info('Post deleted', { id: model.id }))
 ```
 
 The payload holds the row as `model`. For `updated`, `changed` lists the properties written, `updatedAt` included; an `update()` that writes nothing dispatches nothing. A model's events need no registering, and are dispatched only when something listens to them.
@@ -110,7 +109,7 @@ import { test } from 'app/tests/setup'
 
 test('placing an order dispatches the event', async (app) => {
     const fired = events.fake()             // or events.fake([OrderPlaced]) to fake only some
-    await app.post('/orders', { productId: 1 })
+    await app.post('/orders', { json: { productId: 1 } })
     fired.assertDispatched(OrderPlaced, (payload) => payload.total > 0)
 })
 ```
