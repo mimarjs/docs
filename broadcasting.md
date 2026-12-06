@@ -53,7 +53,7 @@ A browser subscribes to a public channel freely. For a private or presence chann
 
 ### The WebSocket server
 
-Mimar sends to a server that speaks the Pusher protocol. `npx mimar reverb:start` runs one beside the application ([The WebSocket server](websockets.md)). [Laravel Reverb](https://laravel.com/docs/reverb), Pusher Channels and other Pusher-compatible services work as well. Then give the application the app's credentials:
+Mimar sends to a server that speaks the Pusher protocol. `npx mimar reverb:start` runs one beside the application ([The WebSocket server](websockets.md)), and `npx mimar reverb:install` sets the application up for it: the credentials below, Echo, and `routes/channels.ts`. [Laravel Reverb](https://laravel.com/docs/reverb), Pusher Channels and other Pusher-compatible services work as well. Then give the application the app's credentials:
 
 ```ini
 BROADCAST_CONNECTION=reverb
@@ -94,7 +94,7 @@ With a channels file, the application answers `POST /broadcasting/auth` in the `
 
 ### The browser
 
-Install Echo and the Pusher client, then configure Echo once, where the page's script starts:
+`reverb:install` does this step for you. By hand: install Echo and the Pusher client, then configure Echo once, where the page's script starts:
 
 ```bash
 npm install @laravel/echo-react pusher-js
