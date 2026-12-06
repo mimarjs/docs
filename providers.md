@@ -3,7 +3,7 @@
 A service provider is where an application, or a package, registers what it brings: container bindings, routes, middleware, commands, log channels and startup checks. The application's own provider is `app/providers/app-service-provider.ts`.
 
 ```ts
-import { defineProvider } from 'mimar'
+import { defineProvider } from 'mimarjs'
 
 export const AppServiceProvider = defineProvider({
     name: 'app',

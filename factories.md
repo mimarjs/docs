@@ -3,8 +3,8 @@
 A factory makes rows of a model with believable fake values, so a test or a seeder says only what matters to it. Define one per model in `database/factories/`:
 
 ```ts
-import { defineFactory } from 'mimar/factory'
-import { belongsTo, column, Model } from 'mimar/model'
+import { defineFactory } from 'mimarjs/factory'
+import { belongsTo, column, Model } from 'mimarjs/model'
 
 class User extends Model('users', {
     id: column.id(),

@@ -3,9 +3,9 @@
 `bootstrap/app.ts` sets the application up, the way `bootstrap/app.php` does in Laravel. It records what you ask for; nothing runs until the application boots.
 
 ```ts
-import { Application, defineProvider } from 'mimar'
-import { cors } from 'mimar/http'
-import type { Router } from 'mimar/routing'
+import { Application, defineProvider } from 'mimarjs'
+import { cors } from 'mimarjs/http'
+import type { Router } from 'mimarjs/routing'
 
 const web = (route: Router) => {
     route.redirect('/home', '/')

@@ -3,8 +3,8 @@
 The session keeps values for one visitor between requests: who is signed in, a cart, the status message after a redirect. Routes in `routes/web.ts` have one; `api` routes do not.
 
 ```ts
-import { type HttpRequest, json, redirect } from 'mimar/http'
-import { flash, session } from 'mimar/session'
+import { type HttpRequest, json, redirect } from 'mimarjs/http'
+import { flash, session } from 'mimarjs/session'
 
 export function show(_request: HttpRequest) {
     const visits = session.get('visits', 0) + 1
@@ -58,15 +58,15 @@ Validation uses the same mechanism: `.withErrors({...})` and `.withInput()` on a
 | `memory` | In the process, for tests. |
 | `redis` | In [Redis](redis.md), one entry per session, which Redis removes when it expires. Shared by every server that uses that Redis. |
 
-The `database`, `file` and `redis` drivers merge each request's changes into what is stored, so two requests of one visitor that change different keys both keep their change. A package adds a driver with `app.session().extend('dynamo', (config) => store)` from its service provider, and can check it with `testSessionDriver` from `mimar/testing/conformance`.
+The `database`, `file` and `redis` drivers merge each request's changes into what is stored, so two requests of one visitor that change different keys both keep their change. A package adds a driver with `app.session().extend('dynamo', (config) => store)` from its service provider, and can check it with `testSessionDriver` from `mimarjs/testing/conformance`.
 
 ### The database driver
 
 Set `SESSION_DRIVER=database`, and make the table in a [migration](migrations.md):
 
 ```ts
-import { defineMigration } from 'mimar/schema'
-import { session } from 'mimar/session'
+import { defineMigration } from 'mimarjs/schema'
+import { session } from 'mimarjs/session'
 
 export default defineMigration(async () => {
     await session.createTable()

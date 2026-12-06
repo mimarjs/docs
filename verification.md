@@ -3,9 +3,9 @@
 To prove an address belongs to the user, you mail it a link and wait for the user to open it. `verification.send()` mails a signed link. `verification.verify()` checks it and sets `emailVerifiedAt`. The `verified()` middleware keeps unverified users away from the routes you choose. The user model needs one more column, `emailVerifiedAt: column.timestamp().nullable()`, and `table.timestamp('email_verified_at').nullable()` in its table.
 
 ```ts
-import { auth, verification } from 'mimar/auth'
-import { back, type HttpRequest, redirect, view } from 'mimar/http'
-import { html } from 'mimar/view'
+import { auth, verification } from 'mimarjs/auth'
+import { back, type HttpRequest, redirect, view } from 'mimarjs/http'
+import { html } from 'mimarjs/view'
 import * as dashboard from 'app/http/handlers/dashboard'
 
 /** Where verified() sends a user whose address is not verified yet. */
@@ -76,7 +76,7 @@ The link has these properties:
 
 ## The mail
 
-The mail is `VerifyEmailMail` from `mimar/mail`. To send your own, pass a mailable as `auth.mail({ verify: YourMail })` in `withAuth`. Its data holds `url`, `email`, `name` and `minutes`.
+The mail is `VerifyEmailMail` from `mimarjs/mail`. To send your own, pass a mailable as `auth.mail({ verify: YourMail })` in `withAuth`. Its data holds `url`, `email`, `name` and `minutes`.
 
 To send the link some other way, such as inside a welcome mail or a message of your own, `verification.url(user, verify)` gives the same signed link without sending anything.
 
@@ -113,7 +113,7 @@ Give the user factory a verified address by default (`emailVerifiedAt: fake.past
 | `verification.url(user, page)` | The signed link, without a mail |
 | `verification.verify(request)` | Checks the link and sets `emailVerifiedAt`; returns the user |
 | `verified()` | Route middleware for verified users |
-| `VerifyEmailMail` | The mail, from `mimar/mail` |
+| `VerifyEmailMail` | The mail, from `mimarjs/mail` |
 | `InvalidVerificationLinkError` | 403 for another user's link, or an earlier address's |
 
 ## Coming from Laravel

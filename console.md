@@ -3,8 +3,8 @@
 `npx mimar <command>` runs a command inside your application, with its configuration and services. Commands in `app/console/commands/` are found automatically.
 
 ```ts
-import { resolve } from 'mimar'
-import { arg, defineCommand, flag } from 'mimar/console'
+import { resolve } from 'mimarjs'
+import { arg, defineCommand, flag } from 'mimarjs/console'
 
 export class Mailer {
     async send(to: string): Promise<boolean> {

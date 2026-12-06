@@ -1,6 +1,6 @@
 # Mimar documentation
 
-The guides for [Mimar](https://github.com/mimarjs/framework), a batteries-included web framework for Node.js written in TypeScript. They are rendered on the documentation site and copied into each release of the `mimar` npm package, so `node_modules/mimar/docs` always matches the installed version and `npx mimar docs <topic>` prints it.
+The guides for [Mimar](https://github.com/mimarjs/framework), a batteries-included web framework for Node.js written in TypeScript. They are rendered on the documentation site and copied into each release of the `mimar` npm package, so `node_modules/mimarjs/docs` always matches the installed version and `npx mimar docs <topic>` prints it.
 
 ## Branches
 

@@ -3,7 +3,7 @@
 A policy groups what users may do with one model: view a post, update it, delete it. Each ability is a function of the signed-in user and the record. You check one by passing the function itself, `authorize(PostPolicy.update, post)`, not a string. A misspelled ability or a wrong record is therefore a compile error. Authorization cannot be forgotten on input either: an [input](validation.md) does not validate until it says who may send it.
 
 ```ts
-import { allowGuests, definePolicy, deny, denyAsNotFound } from 'mimar/auth'
+import { allowGuests, definePolicy, deny, denyAsNotFound } from 'mimarjs/auth'
 import type { Post } from 'app/models/post'
 import type { User } from 'app/models/user'
 
@@ -17,9 +17,9 @@ export const PostPolicy = definePolicy({
 ```
 
 ```ts
-import { authorize, can } from 'mimar/auth'
-import { type HttpRequest, json, noContent } from 'mimar/http'
-import { input, v } from 'mimar/validation'
+import { authorize, can } from 'mimarjs/auth'
+import { type HttpRequest, json, noContent } from 'mimarjs/http'
+import { input, v } from 'mimarjs/validation'
 import { Post } from 'app/models/post'
 import { PostPolicy } from 'app/policies/post-policy'
 
@@ -180,7 +180,7 @@ To ask a policy directly, outside a request, use `await app.asUser(user, () => c
 | `deny(message?)` | 403, with a message the user sees |
 | `denyAsNotFound()` | 404 |
 | `allowGuests(ability)` | Lets an ability decide for guests, with a `null` user |
-| `anyone`, `authenticated` | Authorizers for inputs, from `mimar/validation` |
+| `anyone`, `authenticated` | Authorizers for inputs, from `mimarjs/validation` |
 
 ## Coming from Laravel
 

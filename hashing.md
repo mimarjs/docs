@@ -3,10 +3,10 @@
 Passwords are stored as Argon2id hashes. A hash can be checked against a password but never turned back into one. Usually you do not call the hasher at all. `v.password()` gives a handler the password as a `Password`, the `password()` column hashes it when the row is written, and `auth.attempt()` checks it. `hash` is there for the times you need it yourself.
 
 ```ts
-import { auth } from 'mimar/auth'
-import { hash, Password, type PasswordHash } from 'mimar/hash'
-import { type HttpRequest, json } from 'mimar/http'
-import { authenticated, input, v, ValidationError } from 'mimar/validation'
+import { auth } from 'mimarjs/auth'
+import { hash, Password, type PasswordHash } from 'mimarjs/hash'
+import { type HttpRequest, json } from 'mimarjs/http'
+import { authenticated, input, v, ValidationError } from 'mimarjs/validation'
 
 const DeleteAccount = input({ password: v.password().required().min(1) }).authorize(authenticated)
 

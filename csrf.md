@@ -3,8 +3,8 @@
 Another site can make a visitor's browser send a form to yours, with your cookies attached. The `csrf()` middleware in the `web` stack refuses such requests, so a signed-in visitor cannot be made to post, pay or delete without knowing it.
 
 ```ts
-import { type HttpRequest, html } from 'mimar/http'
-import { csrfField, html as markup } from 'mimar/view'
+import { type HttpRequest, html } from 'mimarjs/http'
+import { csrfField, html as markup } from 'mimarjs/view'
 
 export function edit(_request: HttpRequest) {
     return html(markup`<form method="post" action="/profile">

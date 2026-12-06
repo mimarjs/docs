@@ -5,8 +5,8 @@ Every test gets its own copy of your application: its own container, configurati
 `tests/setup.ts` says how the test application differs from the real one:
 
 ```ts
-import { Application, defineProvider } from 'mimar'
-import { defineTests } from 'mimar/testing'
+import { Application, defineProvider } from 'mimarjs'
+import { defineTests } from 'mimarjs/testing'
 
 export class Billing {
     async charge(amount: number): Promise<boolean> {
@@ -37,7 +37,7 @@ A test receives the application and returns when it is done:
 
 <!-- snippet -->
 ```ts
-import { resolve } from 'mimar'
+import { resolve } from 'mimarjs'
 import { test } from 'app/tests/setup'
 
 test('a visitor reads a greeting', async (app) => {

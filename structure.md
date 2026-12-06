@@ -27,7 +27,7 @@ A Mimar application keeps Laravel's layout. Each kind of file has one place, so 
 
 ## Importing your own files
 
-The framework is imported by subpath (`mimar/http`, `mimar/routing`). Your own files are imported the same way, from `app/`: the application's `package.json` is named `app` and maps its folders, so Node and TypeScript resolve `app/…` to the application itself.
+The framework is imported by subpath (`mimarjs/http`, `mimarjs/routing`). Your own files are imported the same way, from `app/`: the application's `package.json` is named `app` and maps its folders, so Node and TypeScript resolve `app/…` to the application itself.
 
 | You write | You get |
 | --- | --- |

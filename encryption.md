@@ -3,7 +3,7 @@
 `crypt` encrypts values with the application key, `APP_KEY`, so that only this application can read them back. It can also sign text, so that the application can tell later whether the text was changed. Encryption is AES-256-GCM. A payload that was altered, or made with another key, never decrypts to something wrong: it throws. The framework already uses the key for its cookies, sessions, signed URLs and pagination cursors. `crypt` is for your own values.
 
 ```ts
-import { crypt, DecryptError } from 'mimar/crypt'
+import { crypt, DecryptError } from 'mimarjs/crypt'
 
 const payload = crypt.encrypt({ userId: 7, plan: 'pro' })      // a URL-safe string
 const value = crypt.decrypt<{ userId: number; plan: string }>(payload)
@@ -58,8 +58,8 @@ An encrypted column is hidden, so it never reaches JSON. It cannot be searched o
 The framework never uses `APP_KEY` itself. Each use gets its own key, derived from it with HKDF, and a value made for one use cannot be read as another. A session cookie cannot be passed off as an encrypted model column, and a pagination cursor cannot be passed off as a signed link. `crypt` uses its own derived key too. For values of your own that must stay apart, ask for an encrypter with a purpose:
 
 ```ts
-import { resolve } from 'mimar'
-import { Encrypter } from 'mimar/crypt'
+import { resolve } from 'mimarjs'
+import { Encrypter } from 'mimarjs/crypt'
 
 export function inviteCode(team: number, role: string): string {
     return resolve(Encrypter).forPurpose('invites').encrypt({ team, role })

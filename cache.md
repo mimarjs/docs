@@ -3,8 +3,8 @@
 The cache keeps the result of slow work, such as a call to another service or a heavy query, for a while, so later requests read it instead of doing the work again. It also gives you atomic locks, so that only one process does a piece of work at a time.
 
 ```ts
-import { cache } from 'mimar/cache'
-import { type HttpRequest, json } from 'mimar/http'
+import { cache } from 'mimarjs/cache'
+import { type HttpRequest, json } from 'mimarjs/http'
 
 interface Rates {
     usd: number
@@ -71,8 +71,8 @@ const stats = await cache.flexible('stats', ['5 minutes', '1 hour'], () => compu
 A lock lets one process at a time do a piece of work. It has an owner, a random token, and it frees itself after its duration even if its owner never releases it.
 
 ```ts
-import { cache } from 'mimar/cache'
-import { defineCommand } from 'mimar/console'
+import { cache } from 'mimarjs/cache'
+import { defineCommand } from 'mimarjs/console'
 
 export default defineCommand({
     name: 'reports:monthly',
@@ -127,8 +127,8 @@ Locks are kept apart from values: `flush()` and `cache:clear` leave them, so run
 Set `CACHE_STORE=database`, and make the tables in a [migration](migrations.md):
 
 ```ts
-import { cache } from 'mimar/cache'
-import { defineMigration } from 'mimar/schema'
+import { cache } from 'mimarjs/cache'
+import { defineMigration } from 'mimarjs/schema'
 
 export default defineMigration(async () => {
     await cache.createTables()
@@ -167,7 +167,7 @@ An unknown `CACHE_STORE`, a `CACHE_CONNECTION` that is not a database connection
 
 ## Your own store
 
-A package adds a store from its service provider. The store implements `CacheStore` from `mimar/cache`: strings in and out, ttls in milliseconds, and the lock operations.
+A package adds a store from its service provider. The store implements `CacheStore` from `mimarjs/cache`: strings in and out, ttls in milliseconds, and the lock operations.
 
 <!-- snippet -->
 ```ts
@@ -178,7 +178,7 @@ Check it with the conformance suite, which runs every built-in store through the
 
 <!-- snippet -->
 ```ts
-import { testCacheStore } from 'mimar/testing/conformance'
+import { testCacheStore } from 'mimarjs/testing/conformance'
 
 testCacheStore('dynamo', (context) => new DynamoCacheStore(context.config, context.clock))
 ```

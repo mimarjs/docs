@@ -59,8 +59,8 @@ export const featureGroups = [
 
 export const code = {
     routes: `
-import { authenticate } from 'mimar/auth'
-import type { Router } from 'mimar/routing'
+import { authenticate } from 'mimarjs/auth'
+import type { Router } from 'mimarjs/routing'
 import * as posts from 'app/http/handlers/posts'
 
 export default (route: Router) => {
@@ -73,7 +73,7 @@ export default (route: Router) => {
     })
 }`,
     model: `
-import { belongsTo, column, hasMany, Model } from 'mimar/model'
+import { belongsTo, column, hasMany, Model } from 'mimarjs/model'
 import { Comment } from 'app/models/comment'
 import { User } from 'app/models/user'
 
@@ -98,8 +98,8 @@ export class Post extends Model('posts', {
     }
 }`,
     render: `
-import type { HttpRequest } from 'mimar/http'
-import { inertia } from 'mimar/inertia'
+import type { HttpRequest } from 'mimarjs/http'
+import { inertia } from 'mimarjs/inertia'
 import { Post } from 'app/models/post'
 
 export async function show(request: HttpRequest<{ post: string }>) {
@@ -111,7 +111,7 @@ export async function show(request: HttpRequest<{ post: string }>) {
 import { Head, Link } from '@inertiajs/react'
 import { routes } from 'app/generated/routes'
 import type { show } from 'app/http/handlers/posts'
-import type { PageProps } from 'mimar/client'
+import type { PageProps } from 'mimarjs/client'
 
 export default function Show({ post }: PageProps<typeof show>) {
     return (
@@ -124,8 +124,8 @@ export default function Show({ post }: PageProps<typeof show>) {
     )
 }`,
     deferred: `
-import type { HttpRequest } from 'mimar/http'
-import { inertia } from 'mimar/inertia'
+import type { HttpRequest } from 'mimarjs/http'
+import { inertia } from 'mimarjs/inertia'
 import { Post } from 'app/models/post'
 
 export async function show(_request: HttpRequest) {
@@ -139,7 +139,7 @@ export async function show(_request: HttpRequest) {
     })
 }`,
     migration: `
-import { defineMigration, schema } from 'mimar/schema'
+import { defineMigration, schema } from 'mimarjs/schema'
 
 export default defineMigration(async () => {
     await schema.create('posts', (table) => {
@@ -153,7 +153,7 @@ export default defineMigration(async () => {
     })
 })`,
     query: `
-import { db } from 'mimar/db'
+import { db } from 'mimarjs/db'
 
 interface PostRow {
     id: number
@@ -171,7 +171,7 @@ export async function popularPosts() {
         .get()
 }`,
     policy: `
-import { definePolicy, deny, denyAsNotFound } from 'mimar/auth'
+import { definePolicy, deny, denyAsNotFound } from 'mimarjs/auth'
 import type { Post } from 'app/models/post'
 import type { User } from 'app/models/user'
 
@@ -186,8 +186,8 @@ export const PostPolicy = definePolicy({
         owns(user, post) || deny('Only the author can delete a post.'),
 })`,
     authorize: `
-import { authorize } from 'mimar/auth'
-import { type HttpRequest, noContent } from 'mimar/http'
+import { authorize } from 'mimarjs/auth'
+import { type HttpRequest, noContent } from 'mimarjs/http'
 import { Post } from 'app/models/post'
 import { PostPolicy } from 'app/policies/post-policy'
 
@@ -199,8 +199,8 @@ export async function destroy(request: HttpRequest<{ post: string }>) {
     return noContent()
 }`,
     validation: `
-import { type HttpRequest, json } from 'mimar/http'
-import { anyone, input, v } from 'mimar/validation'
+import { type HttpRequest, json } from 'mimarjs/http'
+import { anyone, input, v } from 'mimarjs/validation'
 
 export const StorePost = input({
     title: v.string().required().max(255),
@@ -260,7 +260,7 @@ export const agentFiles = [
     { name: 'validation-and-input/', depth: 2, folder: true },
     { name: 'inertia-frontend/', depth: 2, folder: true },
     { name: 'testing-mimar-apps/', depth: 2, folder: true, last: true },
-    { name: 'node_modules/mimar/docs/', depth: 0, note: 'the guides for this version', lit: true, folder: true },
+    { name: 'node_modules/mimarjs/docs/', depth: 0, note: 'the guides for this version', lit: true, folder: true },
 ] as const
 
 export const faq = [

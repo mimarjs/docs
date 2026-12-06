@@ -6,7 +6,7 @@ Vite is configured with Laravel's own `laravel-vite-plugin`, unchanged, plus the
 
 ```ts
 import laravel from 'laravel-vite-plugin'
-import mimar from 'mimar/vite'
+import mimar from 'mimarjs/vite'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
@@ -30,8 +30,8 @@ That file is `vite.config.ts` in the project root. `input` lists the entry point
 Call `vite()` with the entry points, in the page's `<head>`:
 
 ```ts
-import { type Html, html } from 'mimar/view'
-import { vite } from 'mimar/vite'
+import { type Html, html } from 'mimarjs/view'
+import { vite } from 'mimarjs/vite'
 
 export function layout(title: string, body: Html): Html {
     return html`<!doctype html>
@@ -121,8 +121,8 @@ Add `react()` after `mimar()` in `vite.config.ts`.
 A policy that allows only scripts carrying a nonce needs the same nonce on Vite's tags. `vite.useCspNonce()` makes one for the request, and every tag `vite()` renders afterwards in that request carries it. Make it in a middleware, before the page renders, and send it in the header:
 
 ```ts
-import type { Middleware } from 'mimar/http'
-import { vite } from 'mimar/vite'
+import type { Middleware } from 'mimarjs/http'
+import { vite } from 'mimarjs/vite'
 
 export const contentSecurityPolicy: Middleware = async (request, next) => {
     const nonce = vite.useCspNonce()
@@ -177,7 +177,7 @@ The manifest is read from `public/build/manifest.json`, where `laravel-vite-plug
 | `vite.isRunningHot()` | Whether the development server is running |
 | `vite.manifestHash()` | A hash of the build manifest, which changes with every build; `null` while running hot. Inertia uses it as the asset version |
 | `viteReactRefresh()` | React Fast Refresh's preamble while running hot |
-| `mimar(options?)` | The Vite plugin (the default export of `mimar/vite`) |
+| `mimar(options?)` | The Vite plugin (the default export of `mimarjs/vite`) |
 
 An entry point missing from the manifest throws `ViteEntryNotFoundError`, which says to add it to `input` and build again. A missing manifest throws `ViteManifestNotFoundError`, which says to run `npm run build` or `npm run dev`.
 

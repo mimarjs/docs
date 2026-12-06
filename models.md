@@ -3,8 +3,8 @@
 A model is a class for one table. Its columns are declared once, in code, and every row you read is an instance of the class, typed from that declaration: `post.title` is a `string`, `post.publishedAt` a `Temporal.Instant | null`, and a misspelt column is a compile error.
 
 ```ts
-import { type HttpRequest, json } from 'mimar/http'
-import { column, Model } from 'mimar/model'
+import { type HttpRequest, json } from 'mimarjs/http'
+import { column, Model } from 'mimarjs/model'
 
 export class Post extends Model('posts', {
     id: column.id(),
@@ -70,7 +70,7 @@ A model may have methods, like `isPublished()` above. It may not have a construc
 ## Reading rows
 
 ```ts
-import { column, Model } from 'mimar/model'
+import { column, Model } from 'mimarjs/model'
 
 class Post extends Model('posts', {
     id: column.id(),
@@ -105,8 +105,8 @@ const titles = await Post.query().pluck('title')   // string[]
 `Post.fromRoute(request, 'post')` reads the `{post}` parameter and finds the row by its primary key. A model that appears in URLs by another column declares it, and `route()` then uses that column too:
 
 ```ts
-import { type HttpRequest, json } from 'mimar/http'
-import { column, Model } from 'mimar/model'
+import { type HttpRequest, json } from 'mimarjs/http'
+import { column, Model } from 'mimarjs/model'
 
 export class Page extends Model('pages', {
     id: column.id(),
@@ -126,7 +126,7 @@ A parameter that cannot be a value of the column (`abc` for an integer key) is a
 ## Creating rows
 
 ```ts
-import { column, Model } from 'mimar/model'
+import { column, Model } from 'mimarjs/model'
 
 class Subscriber extends Model('subscribers', {
     id: column.id(),
@@ -173,8 +173,8 @@ A query writes many rows at once: `Post.query().where('votes', '<', 0).update({ 
 Hooks run before a model's own writes: `create()`, `row.update()` and `row.delete()` (and `destroy()`, `firstOrCreate()`, `updateOrCreate()`). `creating` and `updating` may return changed values; any hook may throw to stop the write.
 
 ```ts
-import { column, Model, type ModelHooks } from 'mimar/model'
-import { slug } from 'mimar/str'
+import { column, Model, type ModelHooks } from 'mimarjs/model'
+import { slug } from 'mimarjs/str'
 
 export class Article extends Model('articles', {
     id: column.id(),
@@ -201,7 +201,7 @@ After the write, the model dispatches its [events](events.md#model-events), `Art
 A scope is a named function of a query. Apply it with `scope()`:
 
 ```ts
-import { column, Model, type Query } from 'mimar/model'
+import { column, Model, type Query } from 'mimarjs/model'
 
 class Post extends Model('posts', {
     id: column.id(),
@@ -222,8 +222,8 @@ A row turns into JSON with its camelCase property names, without hidden columns.
 ## Passwords and secrets
 
 ```ts
-import { hash, Password } from 'mimar/hash'
-import { column, Model } from 'mimar/model'
+import { hash, Password } from 'mimarjs/hash'
+import { column, Model } from 'mimarjs/model'
 
 class User extends Model('users', {
     id: column.id(),
@@ -243,8 +243,8 @@ A `password()` column hashes a `Password` before it is stored, and holds the has
 String and number rules check the database through a model: `unique(Model, column)` and `exists(Model, column?)`.
 
 ```ts
-import { column, Model } from 'mimar/model'
-import { anyone, input, v } from 'mimar/validation'
+import { column, Model } from 'mimarjs/model'
+import { anyone, input, v } from 'mimarjs/validation'
 
 class User extends Model('users', { id: column.id(), email: column.string() }) {}
 class Team extends Model('teams', { id: column.id(), name: column.string() }) {}

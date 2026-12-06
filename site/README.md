@@ -2,7 +2,7 @@
 
 The website for the guides in this repository: a welcome page at `/` and each guide beside it, at `/routing`, `/installation` and so on, with the list of guides at `/documentation`. It is a static Next.js site, published to GitHub Pages by `.github/workflows/site.yml` on every push to `main`. Pages serves it below the repository's name, so on https://mimarjs.github.io/docs/ the guides are at `/docs/routing`. [Fumadocs](https://fumadocs.dev) turns the Markdown into pages and builds the search index and the tables of contents; the layout is the site's own.
 
-The guides stay plain Markdown at the repository's root, because the same files are copied into the `mimar` package. Before each build, `scripts/content.ts` writes the site's copy into `.content/`: the title as front matter, links between guides as site paths (`/routing`), and a folder per sidebar section. The sections and their order are in [`sections.ts`](sections.ts); a guide that is in no section stops the build.
+The guides stay plain Markdown at the repository's root, because the same files are copied into the `mimarjs` package. Before each build, `scripts/content.ts` writes the site's copy into `.content/`: the title as front matter, links between guides as site paths (`/routing`), and a folder per sidebar section. The sections and their order are in [`sections.ts`](sections.ts); a guide that is in no section stops the build.
 
 ## Working on it
 

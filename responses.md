@@ -3,7 +3,7 @@
 A handler returns a response, made with one of the response helpers. Every response is immutable: each modifier returns a new one.
 
 ```ts
-import { created, type HttpRequest, json, noContent, redirect, text } from 'mimar/http'
+import { created, type HttpRequest, json, noContent, redirect, text } from 'mimarjs/http'
 
 export function index(_request: HttpRequest) {
     return json({ data: [] }).header('cache-control', 'no-store')

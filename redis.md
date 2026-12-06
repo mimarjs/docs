@@ -9,8 +9,8 @@ npm install redis
 ```
 
 ```ts
-import { type HttpRequest, json } from 'mimar/http'
-import { redis } from 'mimar/redis'
+import { type HttpRequest, json } from 'mimarjs/http'
+import { redis } from 'mimarjs/redis'
 
 export async function visit(_request: HttpRequest) {
     const visits = await redis.connection().incr('visits')
@@ -34,7 +34,7 @@ A connection opens on its first command, and commands sent while it connects wai
 Add connections in `config/redis.ts`:
 
 ```ts
-import { defineConfig } from 'mimar'
+import { defineConfig } from 'mimarjs'
 
 export default defineConfig('redis', (redis, env) => {
     redis.connections.queue = { ...redis.connections.default!, database: env.number('REDIS_QUEUE_DB', 2) }
