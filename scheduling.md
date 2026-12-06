@@ -135,7 +135,7 @@ On a server, add one cron entry that runs `schedule:run` every minute:
 
 `schedule:run` runs the tasks due in the current minute, waits for them, and exits with code 1 if one failed. A task that takes longer than a minute is still running when the next minute's `schedule:run` starts, so give it `withoutOverlapping()`. Work that takes long belongs on a queue: schedule a job, and let a worker run it.
 
-In a container, or while developing, `npx mimar schedule:work` runs the schedule each minute until it is stopped, in one process.
+In a container, or while developing, `npx mimar schedule:work` runs the schedule each minute until it is stopped, in one process. `mimar dev` does not run the schedule: start `schedule:work` beside it when you want the tasks to run.
 
 | Command | Does |
 | --- | --- |
