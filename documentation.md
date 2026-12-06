@@ -31,6 +31,7 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [File storage](storage.md) | Disks on this machine and on S3, serving files, temporary URLs, faking disks in tests |
 | [Mail](mail.md) | Mailables, SMTP, Resend, SES and failover, queued mail, attachments and inline images, faking mail in tests |
 | [Notifications](notifications.md) | One message through mail and stored rows, chosen per recipient, queued deliveries, reading and marking notifications, your own channels, faking them in tests |
+| [Feature flags](feature-flags.md) | `defineFeature` for users, teams or the whole application, rolling out with `lottery`, rich values, `requireFeature` on routes, changing and purging stored values, faking them in tests |
 | [Error handling](errors.md) | `abort`, how errors become responses, error pages, maintenance mode |
 | [Database](database.md) | Connections, raw SQL with `sql`, transactions, value conversion, watching queries |
 | [Query builder](queries.md) | `db.table()`: where clauses, joins, aggregates, writes, reading many rows |
