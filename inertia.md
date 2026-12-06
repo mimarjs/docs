@@ -138,8 +138,9 @@ Each prop is a value, or a function that runs only when the response includes th
 | `inertia.deepMerge(value, { matchOn })` | Merged deeply into what the client has |
 | `inertia.once(fn, { key, ttl, fresh })` | Once; the client remembers it and does not ask again |
 | `inertia.scroll(paginator, { wrapper, matchOn })` | A page of an `<InfiniteScroll>` list |
+| `inertia.live(value).on(event, payload)` | With every response that includes it; the page reloads it when the event is broadcast |
 
-They combine: `inertia.defer(fn).merge()`, `inertia.optional(fn).once()`, `inertia.scroll(fn).defer()`.
+They combine: `inertia.defer(fn).merge()`, `inertia.optional(fn).once()`, `inertia.scroll(fn).defer()`. A live prop does not combine with the others.
 
 ### Partial reloads
 
@@ -204,6 +205,61 @@ For a value that is not a paginator, give the page numbers yourself: `{ metadata
 ### Once props
 
 A once prop is sent the first time and remembered by the client, which tells the server what it has. Shared data that rarely changes, such as a list of plans, then costs one query per visit instead of one per page. `ttl` lets the client forget it: `inertia.once(loadPlans, { ttl: '1 day' })`. `fresh: true` sends it anyway.
+
+### Live props
+
+A live prop reloads when an event it listens for is [broadcast](broadcasting.md). An order's page shows the new status the moment the warehouse changes it, with no polling:
+
+```ts
+// app/events/order-status-changed.ts
+import { privateChannel } from 'mimarjs/broadcast'
+import { defineEvent } from 'mimarjs/events'
+
+export const OrderStatusChanged = defineEvent<{ orderId: number }>('orders.status-changed', {
+    broadcast: { on: ({ orderId }) => privateChannel(`orders.${orderId}`) },
+})
+```
+
+```ts
+import type { HttpRequest } from 'mimarjs/http'
+import { inertia } from 'mimarjs/inertia'
+import { OrderStatusChanged } from 'app/events/order-status-changed'
+import { Order } from 'app/models/order'
+
+export async function show(request: HttpRequest<{ order: string }>) {
+    const order = await Order.findOrFail(request.param('order'))
+    return inertia.render('Orders/Show', {
+        trackingUrl: order.trackingUrl,
+        status: inertia.live(() => order.status).on(OrderStatusChanged, { orderId: order.id }),
+    })
+}
+```
+
+Each time `OrderStatusChanged.dispatch({ orderId })` broadcasts for that order, every page showing it asks for `status` again with a partial reload. The rest of the page and its state stay as they are. The page needs nothing of its own: it reads `status` as any prop.
+
+`.on(event, payload)` listens on the channels the event's `broadcast.on` gives for that payload, for the name the event goes out under: its `as`, or its name. Call `.on()` again to listen for more events. When the payload holds more than the channels need, name the channels instead: ``.on(OrderShipped, privateChannel(`orders.${order.id}`))``. A [message without an event](broadcasting.md#broadcasting-without-an-event) is heard by its name and channels: `.on('Released', channel('status'))`.
+
+`.on()` refuses an event that is not broadcast, and a payload its `on` gives no channel for. A live prop that listens for nothing fails the response, saying so.
+
+The page subscribes through Echo, so a private channel needs a callback in `routes/channels.ts` that lets the user in. Inertia's client does the rest:
+
+- Events that arrive together cause one request. `.throttle('5 seconds')` makes a prop wait at least that long between reloads.
+- A tab in the background reloads when it is shown again.
+- After a dropped connection comes back, every live prop reloads, so an event missed meanwhile leaves nothing stale.
+
+Give the client Echo once, in `createInertiaApp()`. `npx mimar reverb:install` adds these lines:
+
+<!-- snippet -->
+```tsx
+import { echo } from '@inertiajs/react/echo'
+
+void createInertiaApp({
+    live: echo(),
+    // …
+})
+```
+
+`echo({ throttle, pauseWhenHidden })` sets the wait between reloads for every prop (in milliseconds) and whether a hidden tab waits. The page object lists each live prop's channels and events under `liveProps`, as the [protocol](https://inertiajs.com/the-protocol) describes.
 
 ## Typed pages
 
@@ -414,7 +470,7 @@ test('a post shows with its comments deferred', async (app) => {
 })
 ```
 
-`await response.inertiaReload({ only, except, reset })` asks for the page again as a partial reload, and `await response.loadDeferredProps(...groups)` loads its deferred props. `response.inertiaPage()` returns the page object itself.
+`await response.inertiaReload({ only, except, reset })` asks for the page again as a partial reload, and `await response.loadDeferredProps(...groups)` loads its deferred props. `response.inertiaPage()` returns the page object itself, with the live props' listeners in `liveProps`.
 
 | Assertion | Checks |
 | --- | --- |
@@ -431,7 +487,7 @@ test('a post shows with its comments deferred', async (app) => {
 | --- | --- |
 | `inertia.render(component, props?)` | Renders a page |
 | `inertia.middleware(options)` | The middleware, with the options below |
-| `inertia.always`, `optional`, `defer`, `merge`, `prepend`, `deepMerge`, `once`, `scroll` | The prop kinds |
+| `inertia.always`, `optional`, `defer`, `merge`, `prepend`, `deepMerge`, `once`, `scroll`, `live` | The prop kinds |
 | `inertia.location(url)` | A full page load of `url` |
 | `inertia.flash(key, value)`, `inertia.flash({ … })` | Data for the next page |
 | `inertia.encryptHistory(encrypt?)`, `inertia.clearHistory()`, `inertia.preserveFragment()` | History flags |
@@ -466,4 +522,5 @@ Some things differ:
 - Visits are not stored as the previous URL; `back()` follows the `Referer` header.
 - An expired page (419) goes back with a flash message by default, and `errorPage` replaces `handleExceptionsUsing()`.
 - Server-side rendering runs inside the application, on worker threads, so there is no `inertia:start-ssr` server to run and keep alive. `INERTIA_SSR=true` turns it on. `Inertia::withoutSsr()` and `disableSsr()` are the middleware's `ssr` option.
+- `Inertia::live($value, on: new OrderShipped($order))` is `inertia.live(value).on(OrderShipped, payload)`: the payload stands in for the event's constructor, and the channels and name come from its `broadcast` options, as Laravel takes them from `broadcastOn()` and `broadcastAs()`. `on: 'order.created', channel: …` is `.on('order.created', channels)`, and `throttle: 5000` is `.throttle('5 seconds')`. Only plain props can be live: there is no `->live()` on deferred, optional or merge props. A live prop is always reloaded, so there is no `Inertia::broadcastProps()` to send its value inside the broadcast.
 - Page props are typed from the handler, so there is no hand-written props type to keep in step. The generated `routes` play the part of Wayfinder's functions. They are generated from the running application's routes instead of from the source.

@@ -114,7 +114,7 @@ configureEcho({
 })
 ```
 
-Vite gives the page the `.env` variables that start with `VITE_`, so add `VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"` and the others. [Laravel's broadcasting guide](https://laravel.com/docs/broadcasting#client-side-installation) covers Echo itself: Vue, plain JavaScript and Pusher Channels.
+Vite gives the page the `.env` variables that start with `VITE_`, so add `VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"` and the others. For [live props](inertia.md#live-props), `reverb:install` also gives Echo to Inertia: `live: echo()` in `createInertiaApp()`, from `@inertiajs/react/echo`. [Laravel's broadcasting guide](https://laravel.com/docs/broadcasting#client-side-installation) covers Echo itself: Vue, plain JavaScript and Pusher Channels.
 
 ## Broadcasting events
 
@@ -163,7 +163,7 @@ The user who shipped the order already sees it shipped on their own screen. `{ t
 await OrderShipped.dispatch({ orderId: order.id, userId: order.userId, trackingUrl }, { toOthers: true })
 ```
 
-The tab is known by its `X-Socket-ID` header. Echo adds it to the requests of a global Axios (`window.axios`); another client sends `echo().socketId()` itself. A request without the header broadcasts to everyone.
+The tab is known by its `X-Socket-ID` header. Inertia adds it to its own requests once its live props use Echo (`live: echo()`), and Echo adds it to the requests of a global Axios (`window.axios`). Another client sends `echo().socketId()` itself. A request without the header broadcasts to everyone.
 
 ## Broadcasting without an event
 
@@ -178,6 +178,58 @@ export async function announceRelease(version: string) {
 ```
 
 It takes the channels, the name and the data, then `{ toOthers, queue }`. It goes through the queue and waits for a transaction to commit, like an event's broadcast.
+
+## Live props
+
+A page can reload a prop when an event is broadcast, with no listener of its own. `inertia.live()` names the events, and Inertia's client subscribes through Echo and asks for the prop again when one arrives:
+
+<!-- snippet -->
+```ts
+status: inertia.live(() => order.status).on(OrderStatusChanged, { orderId: order.id }),
+```
+
+The channels and the name come from the event's `broadcast` options, so the page and the event cannot drift apart. [Live props](inertia.md#live-props) in the Inertia guide has the rest.
+
+## Notifications
+
+A [notification](notifications.md) with a `broadcast` function reaches the recipient's open pages. The function returns the data, as the `database` function does:
+
+```ts
+import { defineNotification } from 'mimarjs/notification'
+import type { User } from 'app/models/user'
+
+export const InvoicePaid = defineNotification({
+    name: 'invoices.paid',
+    via: ['database', 'broadcast'],
+    database: (_user: User, data: { invoiceId: number; amount: string }) => data,
+    broadcast: (_user, data) => ({ invoiceId: data.invoiceId, amount: data.amount }),
+})
+```
+
+It goes out on the recipient's private channel, named after its table and key: `users.1` for the user 1, as `private-users.1`. The `users.{id}` callback that `reverb:install` writes in `routes/channels.ts` lets each user into their own. Echo's `notification()` hears it, with the notification's `id` and its `name` as `type` added to the data:
+
+```js
+import { useEchoNotification } from '@laravel/echo-react'
+
+useEchoNotification(`users.${user.id}`, (notification) => {
+    showToast(`Invoice ${notification.invoiceId} is paid`)
+})
+```
+
+The broadcast goes out under Laravel's name for it, `Illuminate\Notifications\Events\BroadcastNotificationCreated`, which is the one Echo listens for. `useEchoNotification`'s third argument keeps only some types: `'invoices.paid'`.
+
+A model chooses another channel with a `receivesBroadcastNotificationsOn()` method. It returns a private channel's name, or channels:
+
+<!-- snippet -->
+```ts
+export class User extends Model('users', { … }) {
+    receivesBroadcastNotificationsOn() {
+        return `accounts.${this.accountId}`
+    }
+}
+```
+
+`notify.route({ broadcast: privateChannel('orders.1') }, …)` broadcasts to channels without a recipient. A broadcast notification needs a `name`, which subscribers receive as its `type`. Like every broadcast, it goes through the queue, and a [queued notification](notifications.md#queueing-notifications) is broadcast from its worker.
 
 ## Authorizing channels
 
@@ -301,7 +353,6 @@ The auth endpoint is tested as a request: `app.actingAs(user).post('/broadcastin
 - No encrypted private channels (`private-encrypted-`).
 - No model binding in channel patterns: parameters are strings, and the callback loads the row.
 - No broadcasting without the queue, as `ShouldBroadcastNow` does. The `sync` queue connection sends at once.
-- No broadcast channel for [notifications](notifications.md).
 - The auth endpoint signs in through the session only, so API clients with a token cannot subscribe to private channels.
 - No client: the browser uses Laravel Echo.
 
@@ -310,3 +361,5 @@ The auth endpoint is tested as a request: `app.actingAs(user).post('/broadcastin
 `ShouldBroadcast` is the `broadcast` option of `defineEvent`. `broadcastOn()` is `on`, `broadcastWith()` is `with`, `broadcastAs()` is `as` and `broadcastQueue()` is `queue`, each a function of the payload. `new PrivateChannel('orders.1')` is `privateChannel('orders.1')`, and the same for `Channel` and `PresenceChannel`. `broadcast(new OrderShipped($order))->toOthers()` is `OrderShipped.dispatch(payload, { toOthers: true })`. Anonymous events, `Broadcast::on(…)->as(…)->with(…)->send()`, are `broadcast.send(on, name, data)`. Broadcasts wait for transactions to commit, as `ShouldDispatchAfterCommit` asks for in Laravel.
 
 `Broadcast::channel()` in `routes/channels.php` is `channel.private()` or `channel.presence()`, so a pattern serves one kind of channel. Callbacks receive parameters as strings, without model binding. The environment variables, the `/broadcasting/auth` endpoint, the Pusher protocol and Echo are Laravel's own, so a Reverb server and an Echo front end work unchanged. One difference on the page: Laravel names a broadcast after its class, `App\Events\OrderShipped`, which Echo's namespace matches. Here it goes out under its event's name or `as`, so Echo listens for it with a leading dot, as Laravel's guide says for `broadcastAs()`. `broadcast.fake()` checks broadcasts directly, where Laravel tests fake the events.
+
+A notification's `toBroadcast()` is its `broadcast` function, which returns the data instead of a `BroadcastMessage`. The channel defaults to the model's table and key, `users.1`, where Laravel uses its class, `App.Models.User.1`. `receivesBroadcastNotificationsOn()` overrides it in both. Echo receives the same event and data, so `notification()` and `useEchoNotification` work unchanged. [Live props](inertia.md#live-props) are `Inertia::live()`.
