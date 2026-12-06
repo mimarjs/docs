@@ -3,8 +3,6 @@
 A file arrives with a `multipart/form-data` request and is validated like any other field. The validated value is an `UploadedFile`, already on disk in a temporary folder.
 
 ```ts
-import { copyFile, mkdir } from 'node:fs/promises'
-import { application } from 'mimarjs'
 import { type HttpRequest, json } from 'mimarjs/http'
 import { anyone, input, v } from 'mimarjs/validation'
 
@@ -14,15 +12,16 @@ export const UpdateAvatar = input({
 
 export async function update(request: HttpRequest) {
     const { avatar } = await request.validate(UpdateAvatar)
-    const folder = application().path('storage', 'app', 'avatars')
-    await mkdir(folder, { recursive: true })
-    // Name the file yourself: the extension comes from the detected type, never from the visitor's file name.
-    await copyFile(avatar.path, `${folder}/${crypto.randomUUID()}.${avatar.extension}`)
-    return json({ size: avatar.size, type: avatar.mimeType })
+    const path = await avatar.store('avatars', { disk: 'public' })
+    return json({ path, size: avatar.size, type: avatar.mimeType })
 }
 ```
 
-The form needs `enctype="multipart/form-data"`. Storage disks arrive in a later release; until then, copy the file where it should live.
+The form needs `enctype="multipart/form-data"`.
+
+## Keeping a file
+
+`file.store(folder, { disk? })` stores the file on a disk under a new random name, with the extension of its detected type, and gives its path: `avatars/2f1c…e9.png`. `file.storeAs(folder, name, { disk? })` stores it under a name you choose. Without `disk`, the file goes to the default disk. Never build a name from `file.name`, which the visitor chose. Disks, URLs and the rest are in [File storage](storage.md).
 
 ## What a file tells you
 
@@ -71,4 +70,4 @@ await app.post('/avatar', { multipart: { avatar: fakeFile.text('notes.txt', 'hel
 
 ## Coming from Laravel
 
-The same rules (`image`, `mimes`, `extensions`, `max` as `maxSize`, `dimensions`), but types always come from the file's contents, as Laravel's `mimes` does, and there is no `$file->store()` until storage disks arrive.
+The same rules (`image`, `mimes`, `extensions`, `max` as `maxSize`, `dimensions`), but types always come from the file's contents, as Laravel's `mimes` does, and `$file->store('avatars', 'public')` is `file.store('avatars', { disk: 'public' })`.
