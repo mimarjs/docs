@@ -26,13 +26,13 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [HTTP client](http-client.md) | Calling other services: timeouts, retries, streaming, URLs users give you, faking requests in tests |
 | [Views](views.md) | Server-rendered HTML with `html`, forms, head tags, translations |
 | [Asset bundling](vite.md) | Vite: the tags `vite()` writes, the development server, CSP nonces |
-| [Inertia](inertia.md) | Pages as React components: rendering, shared props, partial reloads, deferred and merged props, testing |
+| [Inertia](inertia.md) | Pages as React components: rendering, shared props, partial reloads, deferred, merged and live props, testing |
 | [File uploads](uploads.md) | Validating and keeping uploaded files |
 | [File storage](storage.md) | Disks on this machine and on S3, serving files, temporary URLs, faking disks in tests |
 | [Mail](mail.md) | Mailables, SMTP, Resend, SES and failover, queued mail, attachments and inline images, faking mail in tests |
-| [Notifications](notifications.md) | One message through mail and stored rows, chosen per recipient, queued deliveries, reading and marking notifications, your own channels, faking them in tests |
+| [Notifications](notifications.md) | One message through mail, stored rows and broadcasts, chosen per recipient, queued deliveries, reading and marking notifications, your own channels, faking them in tests |
 | [Feature flags](feature-flags.md) | `defineFeature` for users, teams or the whole application, rolling out with `lottery`, rich values, `requireFeature` on routes, changing and purging stored values, faking them in tests |
-| [Broadcasting](broadcasting.md) | Events sent to browsers over WebSockets through Reverb or Pusher: channels, `routes/channels.ts`, presence, `toOthers`, your own driver, faking broadcasts in tests |
+| [Broadcasting](broadcasting.md) | Events sent to browsers over WebSockets through Reverb or Pusher: channels, `routes/channels.ts`, presence, `toOthers`, live props, notifications, your own driver, faking broadcasts in tests |
 | [The WebSocket server](websockets.md) | `mimar reverb:start` for Echo and pusher-js: `reverb:install`, credentials, allowed origins, private, presence and cache channels, client events, limits, several applications, running behind a proxy, several servers through Redis, the HTTP API |
 | [Error handling](errors.md) | `abort`, how errors become responses, error pages, maintenance mode |
 | [Database](database.md) | Connections, raw SQL with `sql`, transactions, value conversion, watching queries |

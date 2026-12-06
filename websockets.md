@@ -20,7 +20,7 @@ It serves public, private and presence channels, cache channels, and the client 
 
 - It writes the server's credentials and address into `.env`, with the `VITE_REVERB_*` variables Echo reads, and sets `BROADCAST_CONNECTION=reverb`.
 - It adds Echo (`@laravel/echo-react`), pusher-js and `ws` to `package.json`. Run `npm install` after it.
-- It configures Echo in `resources/js/app.tsx`.
+- It configures Echo in `resources/js/app.tsx`, and gives it to Inertia for [live props](inertia.md#live-props): `live: echo()` in `createInertiaApp()`.
 - It creates `routes/channels.ts`, where [channels are authorized](broadcasting.md#authorizing-channels), and mounts it in `bootstrap/app.ts`.
 
 It keeps the variables `.env` already has and the setup the files already have, so a second run changes nothing. Where `bootstrap/app.ts` or `resources/js/app.tsx` does not read as the starter wrote it, the command prints the lines to add instead of editing the file.
@@ -275,7 +275,7 @@ After `terminate_connections`, Echo reconnects and asks `/broadcasting/auth` aga
 
 ## Testing
 
-An application's tests need no server: [`broadcast.fake()`](broadcasting.md#testing) checks what would be broadcast. To see a page receive events in the browser, run `reverb:start --debug` beside the development server and watch what it prints.
+An application's tests need no server: [`broadcast.fake()`](broadcasting.md#testing) checks what would be broadcast. To see a page receive events in the browser, run `reverb:start --debug` beside the development server and watch what it prints. It prints each subscription, such as `Connection 1234.5678 subscribed to private-users.1.`, and each event with how many connections it reached.
 
 ## What it does not do
 

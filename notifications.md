@@ -38,6 +38,7 @@ export const InvoicePaid = defineNotification({
 | `via` | The channels, such as `['mail', 'database']`, or a function from the recipient to them |
 | `mail` | A function from the recipient and the data to a mailable with its data |
 | `database` | A function from the recipient and the data to the row's data: plain data, stored as JSON |
+| `broadcast` | A function from the recipient and the data to what the recipient's open pages receive: plain data |
 | A channel you added | A function from the recipient and the data to what that channel delivers (below) |
 | `name` | The notification's identity, such as `'invoices.paid'`: the `type` of its stored rows, and how its queued deliveries find it. Without one, the export's name (`InvoicePaid`). |
 | `queue`, `connection`, `tries`, `backoff` | Deliver on a queue worker, and where and how often (below) |
@@ -84,7 +85,7 @@ export async function receipt(invoiceId: number, amount: string) {
 }
 ```
 
-The functions receive an `OnDemand` recipient, whose `routes` hold what you passed, so a notification sent this way declares it: `(recipient: User | OnDemand) => …`. One whose functions take only a `User` is a type error here. The channels are the routes given, not `via`. The `database` channel cannot be routed: a stored notification belongs to a row.
+The functions receive an `OnDemand` recipient, whose `routes` hold what you passed, so a notification sent this way declares it: `(recipient: User | OnDemand) => …`. One whose functions take only a `User` is a type error here. The channels are the routes given, not `via`. The `database` channel cannot be routed: a stored notification belongs to a row. The `broadcast` route is a channel or a list of them: `{ broadcast: privateChannel('orders.1') }`.
 
 ## Queueing notifications
 
@@ -180,6 +181,24 @@ Each method returns a new query, so a query can be kept and narrowed. Nothing is
 
 Each row is a `DatabaseNotification` with `id`, `type`, `data`, `readAt` and `createdAt`, and `isRead()`, `markAsRead()` and `markAsUnread()`. The marking and deleting methods act only on the recipient's own rows, so an id from another user changes nothing.
 
+## The broadcast channel
+
+The `broadcast` channel sends the notification to the recipient's open pages, through [broadcasting](broadcasting.md):
+
+```ts
+import { defineNotification } from 'mimarjs/notification'
+import type { User } from 'app/models/user'
+
+export const InvoicePaid = defineNotification({
+    name: 'invoices.paid',
+    via: ['database', 'broadcast'],
+    database: (_user: User, data: { invoiceId: number; amount: string }) => data,
+    broadcast: (_user, data) => ({ invoiceId: data.invoiceId }),
+})
+```
+
+It goes out on the recipient's private channel, named after its table and key: `users.1`. A model's `receivesBroadcastNotificationsOn()` method chooses another, by name or as channels. The page hears it with Echo's `notification()` or `useEchoNotification`, which receive the data with the notification's `id`, shared with its stored row, and its `name` as `type`. A broadcast notification needs a `name`. [Notifications](broadcasting.md#notifications) in the broadcasting guide shows the page's side.
+
 ## Your own channels
 
 A channel has one method, `send(recipient, message, delivery)`, which delivers what the notification's function for that channel returned. A provider registers it, and declares what its functions return:
@@ -256,11 +275,11 @@ To check the mail a notification sends, fake mail instead: `mail.fake()` keeps t
 ## What it does not do
 
 - There are no events before and after a notification is sent. Watch the `mimar:notification.send` channel instead.
-- There is no broadcast channel yet, and no Slack, SMS or push channel built in. Each is one channel, as above.
+- There is no Slack, SMS or push channel built in. Each is one channel, as above.
 - A recipient has no `notify()` method and no `notifications` relation: send with `notify(user, …)`, and read with `notifications.for(user)`.
 - A queued notification uses one queue for all its channels.
 - Notifications are not localized for each recipient.
 
 ## Coming from Laravel
 
-A notification is `defineNotification()` instead of a class, its channels are `via` and one function per channel instead of `via()` and `toMail()`, `toDatabase()`, and its data is `.with(data)` instead of constructor arguments. `$user->notify(new InvoicePaid($invoice))` and `Notification::send($users, …)` are `notify(user, InvoicePaid.with({ invoiceId }))`, and `Notification::route('mail', …)` is `notify.route({ mail: … }, …)`. `ShouldQueue` is `queue: true`, and each recipient and channel is its own job, as in Laravel. The `notifications` table has the same columns and is made by `notifications.createTable()` instead of `make:notifications-table`; `$user->unreadNotifications` is `notifications.for(user).unread()`, and `markAsRead()` works on one row or the lot. `Notification::fake()` is `notify.fake()`, with `assertSentTo`, `assertNotSentTo`, `assertSentOnDemand`, `assertCount` and `assertNothingSent`.
+A notification is `defineNotification()` instead of a class, its channels are `via` and one function per channel instead of `via()` and `toMail()`, `toDatabase()`, and its data is `.with(data)` instead of constructor arguments. `$user->notify(new InvoicePaid($invoice))` and `Notification::send($users, …)` are `notify(user, InvoicePaid.with({ invoiceId }))`, and `Notification::route('mail', …)` is `notify.route({ mail: … }, …)`. `ShouldQueue` is `queue: true`, and each recipient and channel is its own job, as in Laravel. The `notifications` table has the same columns and is made by `notifications.createTable()` instead of `make:notifications-table`; `$user->unreadNotifications` is `notifications.for(user).unread()`, and `markAsRead()` works on one row or the lot. `toBroadcast()` is the `broadcast` function, which returns the data instead of a `BroadcastMessage`; the channel is `users.1` rather than `App.Models.User.1`, and Echo hears it the same way. `Notification::fake()` is `notify.fake()`, with `assertSentTo`, `assertNotSentTo`, `assertSentOnDemand`, `assertCount` and `assertNothingSent`.
