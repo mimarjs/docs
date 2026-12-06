@@ -47,6 +47,14 @@ For scripts and CI, flags answer the questions: `--db pgsql`, `--pm pnpm`, `--no
 
 `npx mimar <command>` and `node main.ts <command>` are the same thing: the `mimar` command only finds `main.ts` and runs it. `npx` runs it from the application's `node_modules`. In the scripts of `package.json` plain `mimar` works, since npm puts those commands on the PATH: that is why `npm run dev` runs `mimar dev`.
 
+To type `mimar migrate` instead of `npx mimar migrate`, install the command once for your user:
+
+```bash
+npm install --global mimar
+```
+
+The global command still runs each application with the Mimar version in its own `node_modules`: it only finds the application's `main.ts`, which imports the framework from there. So one global install serves applications on different versions, and updating it changes none of them. The guides keep writing `npx mimar`, which needs no global install.
+
 ## Developing
 
 `npm run dev` runs `mimar dev`, which starts what development needs in one terminal. Each line of output carries the name of the process that wrote it:
