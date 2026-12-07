@@ -62,7 +62,7 @@ With `APP_DEBUG=true` (local development only), a server error in a browser show
 | `--secret=let-me-in` | Visiting `/let-me-in` sets a cookie that lets that browser use the site while it is down |
 | `--with-secret` | Generates the secret and prints the link |
 
-The flag is a file in `storage/framework/`, so every process on the server sees it.
+The flag is a file in `storage/framework/`, so every process on the server sees it. A running server reads it at most once a second, so it notices `down` and `up` within a second.
 
 ## Customising
 

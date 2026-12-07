@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { CopyMarkdown, EditOnGitHub } from '@/components/copy'
 import { getMDXComponents } from '@/components/mdx'
 import { Toc } from '@/components/toc'
-import { repository } from '@/lib/shared'
+import { basePath, repository, siteOrigin } from '@/lib/shared'
 import { markdownUrl, source } from '@/lib/source'
 import { sectionOf } from '@/sections'
 
@@ -50,9 +50,22 @@ export async function generateStaticParams() {
     return source.generateParams()
 }
 
+/** Guides with a card for links to them shared on social media: an image in public/social/, 1200 by 630 at twice the size. */
+const socialCards: Readonly<Record<string, { readonly image: string; readonly alt: string }>> = {
+    performance: { image: 'performance.png', alt: "Mimar's performance budgets and the figures measured for each" },
+}
+
 export async function generateMetadata(props: PageProps<'/[...slug]'>): Promise<Metadata> {
     const params = await props.params
     const page = source.getPage(params.slug)
     if (!page) notFound()
-    return { title: page.data.title }
+    const card = socialCards[page.slugs.join('/')]
+    if (card === undefined) return { title: page.data.title }
+    const image = { url: `${basePath}/social/${card.image}`, width: 2400, height: 1260, alt: card.alt }
+    return {
+        title: page.data.title,
+        metadataBase: new URL(siteOrigin),
+        openGraph: { title: `${page.data.title} | Mimar`, images: [image] },
+        twitter: { card: 'summary_large_image', images: [image] },
+    }
 }

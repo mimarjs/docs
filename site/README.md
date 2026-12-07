@@ -28,6 +28,7 @@ Laravel sets its text in Timeless Sans, a commercial face. The site uses Instrum
 | `components/search.tsx`       | The search box, the dialog and ⌘K                                                |
 | `components/theme-toggle.tsx` | The theme button                                                                 |
 | `components/toc.tsx`          | "On this page"                                                                   |
+| `public/social/`              | Cards for links to a guide shared on social media, set by the guide page         |
 | `components/mdx.tsx`          | How the guides' Markdown is drawn: headings, links, code blocks, tables          |
 
 ## The mark

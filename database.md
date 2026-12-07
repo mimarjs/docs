@@ -155,6 +155,8 @@ A `Date` is refused: Mimar uses Temporal for times, and `fromDate(date)` from `m
 
 When rows are read, each value is converted by its column's type: timestamps become `Temporal.Instant`, dates `Temporal.PlainDate`, times `Temporal.PlainTime`, booleans `boolean` (also on MySQL and SQLite, which store 0 and 1), JSON columns are parsed, and decimals stay strings, so no cent is lost. Integers are numbers, or `bigint` when they are too large for a number.
 
+A timestamp keeps the text the database sent and is parsed the first time you use it, so a row sent as JSON writes that text without making an instant. It is a `Temporal.Instant`, and `instanceof`, `equals`, `Temporal.Instant.compare`, `toZonedDateTimeISO`, `toLocaleString` and the rest work on it as on any other. Two things differ from an instant Temporal made: `Intl.DateTimeFormat#format` takes it as `Temporal.Instant.from(value)`, and `assert.deepStrictEqual` does not compare it with one. Compare instants with `equals`, in tests too: `deepStrictEqual` finds any two instants Temporal made equal, whatever their times.
+
 ## Transactions
 
 ```ts
