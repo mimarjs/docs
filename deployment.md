@@ -271,7 +271,7 @@ Node gives a folder's contents only to a path that is a folder when the process 
 | A schedule with `exec` tasks | `--allow-child-process` |
 | SQLite | `--allow-fs-write=/app/database` |
 
-A file the application may not write fails with `ERR_ACCESS_DENIED`, which is logged like any error. Node 26 marks `--allow-net` as experimental and says so once when the process starts.
+A file the application may not write fails with `ERR_ACCESS_DENIED`, which is logged like any error. Node 26 marks `--allow-net` as experimental and says so once when the process starts. Versions of Node after 26 also hide the environment from a process under `--permission`, so the application would find no `APP_KEY`; on those, add `--allow-env='*'`, or one `--allow-env` for each variable the application reads.
 
 ## Support
 
