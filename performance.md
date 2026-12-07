@@ -2,6 +2,8 @@
 
 Mimar is not sold on raw throughput: it is a TypeScript framework on Node.js, and what it offers is type safety, no build step and fast iteration. Its speed is held to budgets instead. Each budget compares the framework with the plainest Node.js code that does the same work, CI measures every one on each pull request, and a change that goes past one fails. This page gives the budgets, the figures on one machine, how they are measured, and how to measure them yourself. Last, it runs the application of Laravel's public framework benchmark.
 
+![Mimar's performance budgets and the figures measured for each: the request overhead at 2.46x bare node:http's median latency against a budget of 3x, a database-backed request at 127.6% of a hand-written handler's throughput against a floor of 85%, a cold boot of 110.5 ms, 109.9 MB of memory idle, the heap shrinking by 17.3% over 100,000 requests, and the starter's tests in 0.5 s, each within its budget](https://mimarjs.github.io/docs/social/performance.png)
+
 ## The budgets
 
 | Budget | Limit | Measured | What is measured |

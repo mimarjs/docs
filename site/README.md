@@ -2,7 +2,7 @@
 
 The website for the guides in this repository: a welcome page at `/` and each guide beside it, at `/routing`, `/installation` and so on, with the list of guides at `/documentation`. It is a static Next.js site, published to GitHub Pages by `.github/workflows/site.yml` on every push to `main`. Pages serves it below the repository's name, so on https://mimarjs.github.io/docs/ the guides are at `/docs/routing`. [Fumadocs](https://fumadocs.dev) turns the Markdown into pages and builds the search index and the tables of contents; the layout is the site's own.
 
-The guides stay plain Markdown at the repository's root, because the same files are copied into the `mimarjs` package. Before each build, `scripts/content.ts` writes the site's copy into `.content/`: the title as front matter, links between guides as site paths (`/routing`), and a folder per sidebar section. The sections and their order are in [`sections.ts`](sections.ts); a guide that is in no section stops the build.
+The guides stay plain Markdown at the repository's root, because the same files are copied into the `mimarjs` package. Before each build, `scripts/content.ts` writes the site's copy into `.content/`: the title as front matter, links between guides as site paths (`/routing`), images in `public/` as site paths too, and a folder per sidebar section. A guide shows such an image by its published address (`https://mimarjs.github.io/docs/social/performance.png`), which works on GitHub and in the package as well; an image missing from `public/` stops the build. The sections and their order are in [`sections.ts`](sections.ts); a guide that is in no section stops the build.
 
 ## Working on it
 
@@ -28,8 +28,8 @@ Laravel sets its text in Timeless Sans, a commercial face. The site uses Instrum
 | `components/search.tsx`       | The search box, the dialog and ⌘K                                                |
 | `components/theme-toggle.tsx` | The theme button                                                                 |
 | `components/toc.tsx`          | "On this page"                                                                   |
-| `public/social/`              | Cards for links to a guide shared on social media, set by the guide page         |
-| `components/mdx.tsx`          | How the guides' Markdown is drawn: headings, links, code blocks, tables          |
+| `public/social/`              | Cards for shared links to a guide, set by the guide page; the guide may show one |
+| `components/mdx.tsx`          | How the guides' Markdown is drawn: headings, links, images, code blocks, tables  |
 
 ## The mark
 
