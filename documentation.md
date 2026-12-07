@@ -47,6 +47,7 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Redis](redis.md) | `redis.connection()`, the connections and their settings |
 | [Console commands](console.md) | `defineCommand`, arguments and flags, the io object |
 | [Logging](logging.md) | Structured logs, channels, levels, redaction |
+| [Tracing](tracing.md) | Spans of every request, query and job, sent to an OpenTelemetry collector; the tracing channels |
 | [Authentication](authentication.md) | Signing in and out, protecting routes, "remember me", API tokens |
 | [Authorization](authorization.md) | Policies, `authorize` and `can`, 403 and 404, authorizing input |
 | [Resetting passwords](passwords.md) | Reset links by mail, without revealing who has an account |
