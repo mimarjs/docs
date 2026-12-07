@@ -96,7 +96,7 @@ The application writes to `storage/`: logs, files on the `local` disk, sessions 
 
 ## On a container platform
 
-One image runs every process; only the command differs. A multi-stage build keeps Vite and the other development dependencies out of the image:
+One image runs every process; only the command differs. A new application comes with a `Dockerfile`, a `.dockerignore` and a `compose.yaml`. The `Dockerfile` is a multi-stage build that keeps Vite and the other development dependencies out of the image:
 
 ```dockerfile
 # Build the frontend with every dependency.
@@ -115,24 +115,36 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY . .
 COPY --from=build /app/public/build public/build
+COPY --from=build /app/bootstrap/ssr bootstrap/ssr
 RUN node main.ts optimize && chown -R node:node storage
 USER node
 EXPOSE 8000
 CMD ["node", "main.ts"]
 ```
 
-With a `.dockerignore` that keeps local files out:
+The `.dockerignore` keeps local files out: dependencies, `.env`, what the build makes, the SQLite database and what `storage/` collected:
 
 ```text
+.git
 node_modules
 .env
+.env.backup
+.env.production
+.mimar
 public/build
 public/hot
-storage/logs/*
+public/storage
+bootstrap/ssr
+bootstrap/cache
+database/*.sqlite*
+storage/app/private/*
+storage/app/public/*
 storage/framework/*
+storage/logs/*
+!storage/**/.gitignore
 ```
 
-With server-side rendering, copy `bootstrap/ssr` from the build stage too. `optimize` runs during the build, where the environment is incomplete; it warns about what is missing and writes the manifest.
+The image carries the server bundle of the pages, so `INERTIA_SSR=true` turns on [server-side rendering](inertia.md#server-side-rendering) without another build. `optimize` runs during the build, where the environment is incomplete; it warns about what is missing and writes the manifest. The `Dockerfile` installs with npm: an application made with pnpm, Yarn or Bun copies its own lockfile and runs that package manager's install and build commands instead.
 
 `compose.yaml` runs the web process, a worker, the scheduler and PostgreSQL:
 
@@ -140,7 +152,7 @@ With server-side rendering, copy `bootstrap/ssr` from the build stage too. `opti
 x-app: &app
   build: .
   environment:
-    APP_KEY: ${APP_KEY}
+    APP_KEY: "${APP_KEY:?Set APP_KEY in your shell or .env, for example from npx mimar key:generate --show}"
     APP_URL: http://localhost:8000
     DATABASE_URL: postgres://mimar:secret@postgres:5432/mimar
   volumes:
