@@ -56,7 +56,7 @@ Every callback also receives the final configuration as its second argument.
 1. **Environment.** `.env` (or `.env.testing` when `APP_ENV=testing`), then the process environment.
 2. **Configuration.** Framework defaults from the environment, then each provider's `config` hook, then your `config/` files. The result is frozen.
 3. **Providers register** their bindings, routes and commands.
-4. **Discovery** finds the commands in `app/console/commands/`.
+4. **Discovery** finds the commands in `app/console/commands/`. With `APP_ENV=production`, the files listed by [`mimar optimize`](deployment.md#optimization) are imported instead of walking the folders.
 5. **Your setup callbacks** run, after every provider, so they have the last word.
 6. **Startup checks.** Everything that can be checked without connecting to anything is checked, and every problem is reported at once.
 7. Services are built on first use.
@@ -76,7 +76,7 @@ A failed check stops the application before it serves a request:
 
 | You run | The application |
 | --- | --- |
-| `node main.ts` or `npx mimar serve` | Serves HTTP until it gets SIGTERM or Ctrl+C, then stops gracefully: no new connections, requests in flight finish (up to `SERVER_SHUTDOWN_TIMEOUT`), services close |
+| `node main.ts` or `npx mimar serve` | Serves HTTP until it gets SIGTERM or Ctrl+C, then stops gracefully: no new connections, requests in flight finish (up to `SERVER_SHUTDOWN_TIMEOUT`), services close. `--workers=<n|auto>` serves from [several processes](deployment.md#several-processes-on-one-machine) |
 | `npx mimar <command>` | Runs one console command and exits with its code |
 
 ## Coming from Laravel
