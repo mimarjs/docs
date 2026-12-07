@@ -24,6 +24,7 @@ Every framework setting has a default and an environment variable, and the defau
 | `APP_TIMEZONE` | `UTC` | The zone for `today()`; storage is always UTC |
 | `SERVER_HOST`, `SERVER_PORT` | `127.0.0.1`, `8000` | Where `serve` listens |
 | `SERVER_SHUTDOWN_TIMEOUT` | `20s` | How long requests in flight get to finish on SIGTERM |
+| `SERVER_WORKERS` | `1` | How many processes `serve` runs on the port; `auto` is one per CPU core ([Deployment](deployment.md#several-processes-on-one-machine)) |
 | `TRUSTED_PROXIES` | empty | Addresses or ranges whose `X-Forwarded-*` headers are believed; `*` trusts all |
 | `LOG_CHANNEL`, `LOG_LEVEL`, `LOG_FORMAT` | `stderr`, `info`, `json` | See [Logging](logging.md) |
 | `HASH_COST` | `standard` | Password hashing cost: `low` (tests only), `standard`, `high` |
@@ -108,6 +109,7 @@ The section name is checked by the compiler. The framework's own settings are re
 | Section | Shows |
 | --- | --- |
 | Environment | The versions of Mimar, Node and TypeScript; the environment, debug mode, URL, time zone and locale; whether the application is [down for maintenance](errors.md#maintenance-mode) and whether it is [traced](tracing.md) |
+| Cache | Whether [discovery is cached](deployment.md#optimization) by `mimar optimize` |
 | Drivers | The driver of each subsystem: broadcasting, cache, database, features, logs, mail, queue, session, storage, workflows |
 | Providers | The service providers, in order |
 | Services | Each container binding, its lifetime, the provider that made it, and whether it was built |

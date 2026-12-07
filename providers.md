@@ -45,6 +45,7 @@ They run phase by phase across all providers: every `config`, then every `regist
 | `app.log().extend(name, factory)` | a log channel |
 | `app.routing().health(path, checks)` | [health checks](health.md#checks) for the health route |
 | `app.about(section, values)` | a section of `mimar about` ([below](#a-section-of-about)) |
+| `app.optimizes({ optimize, clear, key })` | commands that `mimar optimize` and `mimar optimize:clear` run ([below](#optimizing)) |
 
 A later registration of the same key replaces the earlier one, so the application's provider, listed last, can replace a package's binding.
 
@@ -65,6 +66,23 @@ export const BillingServiceProvider = defineProvider({
 
 The function runs when the command does; a plain object works too. In `--json`, the section is `billing` and its values `gateway` and `version`. A section named `Environment` or `Drivers` adds to that section. One named like one of the lists about shows (`Providers`, `Services`, `Config`, `Discovered`, `Routes`, `Commands`, `Problems`) stops startup with a message. A function that throws is listed among the problems, and the rest is shown.
 
+## Optimizing
+
+[`npx mimar optimize`](deployment.md#optimization) runs on every release, and `npx mimar optimize:clear` undoes it. A package that caches something of its own for production adds its commands to both:
+
+```ts
+import { defineProvider } from 'mimarjs'
+
+export const IconsServiceProvider = defineProvider({
+    name: 'icons',
+    register(app) {
+        app.optimizes({ optimize: 'icons:cache', clear: 'icons:clear' })
+    },
+})
+```
+
+They run after the framework's own tasks, in the order the providers are listed. The task is named after the provider (`icons`), or after `key` when given, so `--except=icons` skips it; a later call with the same key replaces the earlier one. Either command may be left out. A command that fails is shown with its output, the other tasks still run, and `optimize` exits with 1.
+
 ## Coming from Laravel
 
-The same two phases as `register()` and `boot()`, written as an object instead of a class. Providers are never discovered: the list in `bootstrap/app.ts` is the whole startup sequence.
+The same two phases as `register()` and `boot()`, written as an object instead of a class. Providers are never discovered: the list in `bootstrap/app.ts` is the whole startup sequence. `app.optimizes()` is Laravel's `$this->optimizes()`.

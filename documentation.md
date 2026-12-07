@@ -7,6 +7,7 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Installation](installation.md) | Requirements, creating and running an application |
 | [Upgrade guide](upgrade.md) | What changes between releases, and what to change in your application |
 | [Directory structure](structure.md) | Where each kind of file goes, and importing your own files as `app/…` |
+| [Deployment](deployment.md) | Releasing, optimizing, running the processes on a container platform or a server, and hardening them |
 | [Application setup and lifecycle](lifecycle.md) | `bootstrap/app.ts`, the boot order, startup checks, serving and stopping |
 | [Configuration](configuration.md) | The environment, `config/` files, `config()` |
 | [The service container](container.md) | `singleton`, `bind`, `instance`, `resolve` |
