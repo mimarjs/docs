@@ -87,6 +87,7 @@ Add this to routes/web.ts:
 | `make:provider billing` | `app/providers/billing-service-provider.ts`, and the line for `.withProviders([...])` |
 | `make:test posts` | `tests/feature/posts.test.ts`; with `--unit`, `tests/unit/posts.test.ts` |
 | `make:job publish-post` | `app/jobs/publish-post.ts`, the job named `publish-post` (`--name=posts.publish` names it) |
+| `make:workflow onboard-user` | `app/workflows/onboard-user.ts`, the workflow named `onboard-user` (`--name=users.onboard` names it) |
 | `make:event order-placed` | `app/events/order-placed.ts`, the event named `order-placed` (`--name=orders.placed` names it) |
 | `make:listener send-receipt --event=order-placed` | `app/listeners/send-receipt.ts`, listening to the event in `app/events/order-placed.ts`; `--queued` runs it on a worker |
 

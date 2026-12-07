@@ -69,7 +69,7 @@ The workflow "orders.ship" made different run.* calls when it was replayed, so i
 
 ## Defining workflows
 
-`defineWorkflow(name, handler, options)` makes a workflow. Workflows exported from files in `app/workflows/` are found when the application starts, and two workflows with one name stop it, naming both.
+`defineWorkflow(name, handler, options)` makes a workflow. Workflows exported from files in `app/workflows/` are found when the application starts, and two workflows with one name stop it, naming both. `npx mimar make:workflow onboard-user` writes `app/workflows/onboard-user.ts`, the workflow named `onboard-user` (`--name=users.onboard` names it).
 
 The name is stored with every run, and is how a run finds its workflow again on a later advance. Keep it when you rename the export or move the file: a run whose workflow no longer exists waits, and its advance fails until the workflow is back.
 
@@ -290,7 +290,7 @@ Mail scanners may open the links in an email. For a decision that must be the re
 
 ## Cancelling runs
 
-`workflow.cancel(id, { reason })` ends an unfinished run as `cancelled`, with the reason as its `error`. No further step starts; a step that is running finishes, and its result is not saved. The run gives up its `unique` key, its tokens and the values it kept, and [`RunCancelled`](#events) is dispatched. It resolves to false when the run does not exist or has ended. `npx mimar workflow:cancel` does the same from the command line.
+`workflow.cancel(id, { reason })` ends an unfinished run as `cancelled`, with the reason as its `error`. No further step starts; a step that is running finishes, and its result is not saved. The run gives up its `unique` key, its tokens and the values it kept, and [`RunCancelled`](#events) is dispatched. A cancelled [child](#child-workflows) throws in its parent. It resolves to false when the run does not exist or has ended. `npx mimar workflow:cancel` does the same from the command line.
 
 <!-- snippet -->
 ```ts
@@ -387,7 +387,51 @@ A start inside a database transaction waits for it to commit, like a job dispatc
 
 The context values of the code that starts a run, set with `context.set()` and `context.setHidden()`, are saved with the run and restored on every advance. There is no signed-in user: pass the user's id in the input.
 
-`ShipOrder.with(input)` gives the workflow with its input, to start later, from a schedule or a test: `await ShipOrder.with({ orderId: 1 }).start()`. A workflow that starts another does it in a step.
+`ShipOrder.with(input)` gives the workflow with its input, to start later, from a schedule or a test: `await ShipOrder.with({ orderId: 1 }).start()`. A workflow that needs what another returns runs it as a [child](#child-workflows); one that only starts another does it in a step.
+
+## Child workflows
+
+`run.child(Workflow, input)` starts a run of another workflow, waits for it to end, and gives what it returned, as a step gives its result:
+
+```ts
+import { mail } from 'mimarjs/mail'
+import { defineWorkflow } from 'mimarjs/workflow'
+import { OrderShipped } from 'app/mail/order-shipped'
+import { ShipOrder } from 'app/workflows/ship-order'
+
+export const FulfilOrder = defineWorkflow('orders.fulfil', async (run, input: { orderId: number; email: string }) => {
+    const { trackingUrl } = await run.child(ShipOrder, { orderId: input.orderId })
+    await run.step('email the tracking link', async () => {
+        await mail.to(input.email).send(OrderShipped.with({ orderId: input.orderId, url: trackingUrl }))
+    })
+})
+```
+
+The child starts once: its id is saved in the parent's journal before the child is, so a replay finds it there and never starts a second. The parent waits without a worker, as for a signal, and the child's end queues the parent's next advance. The child is a run like any other, with its own steps, on its own workflow's queue and connection, and with the context values of its parent: `workflow.find()`, `workflow:show` and `workflow:cancel` take its id, which the parent's `child` entry keeps.
+
+A child is named by its workflow, `orders.ship` above. A run that starts one workflow more than once names each call, as it names its steps: `` run.child(ShipOrder, { orderId }, `ship order ${orderId}`) ``.
+
+A child that fails or is cancelled throws `ChildWorkflowError` in its parent, on that advance and on every later one. Uncaught, it fails the parent; caught, the parent can make up for it:
+
+<!-- snippet -->
+```ts
+try {
+    await run.child(ChargeCard, { orderId: input.orderId })
+} catch (error) {
+    if (!(error instanceof ChildWorkflowError)) throw error
+    await run.step('release the stock', () => releaseStock(input.orderId))
+    return { status: 'unpaid', reason: error.reason }
+}
+```
+
+| Field | Is |
+| --- | --- |
+| `run` | The child's id |
+| `workflow` | The child's workflow |
+| `ended` | `'failed'` or `'cancelled'` |
+| `reason` | The child's error, or the reason it was cancelled with (or null) |
+
+A retried parent starts a new child in place of the one that failed, so retry the parent, not the child. Cancelling a parent does not cancel its children: they run on, and their end reaches nobody. Cancel the ones that should stop by their ids.
 
 ## The queue
 
@@ -434,7 +478,7 @@ run?.waitingFor             // the tokens it waits for: ['expenses.decided.42']
 | `attempt` | How many times it has been started, from 1 |
 | `wakeAt` | When it next has something to do |
 | `startedAt`, `finishedAt` | When it started and ended |
-| `steps` | Its steps, sleeps and waits, in the order it reached them: each one's `kind` (`step`, `sleep`, `wait` or `inbox`), `name`, `status` (`pending`, `completed` or `failed`), `tries`, `output`, `error`, `wakeAt` (a step's next try, a sleep's end, a wait's timeout), `startedAt` and `finishedAt`. A wait's name is its token, and an inbox read's is the token and the read's number: `expenses.voted.42 #2` |
+| `steps` | Its steps, sleeps and waits, in the order it reached them: each one's `kind` (`step`, `sleep`, `wait`, `inbox` or `child`), `name`, `status` (`pending`, `completed` or `failed`), `tries`, `output`, `error`, `wakeAt` (a step's next try, a sleep's end, a wait's timeout), `startedAt` and `finishedAt`. A wait's name is its token, and an inbox read's is the token and the read's number: `expenses.voted.42 #2`. A child's output is `{ run, workflow, output }`, with the child's id |
 | `waitingFor` | The tokens it waits for now |
 
 `workflow.list(filter)` gives runs newest first, without their input, output and steps: their `id`, `name`, `status`, `error`, `attributes`, `attempt`, `wakeAt`, `startedAt` and `finishedAt`. The filter takes a `status`, a workflow `name`, `attributes` a run must all have, and a `limit`, 100 unless it says otherwise:
@@ -510,7 +554,7 @@ export default defineMigration(async () => {
 | Table | Holds |
 | --- | --- |
 | `workflow_runs` | One row per run: its id, workflow name, input, context, queue and connection, status, output, error, next wake time, lease and `unique_key` (unique) |
-| `workflow_steps` | Each saved result: the run, the kind (`step`, `sleep`, `wait`, `inbox`, `now`, `random`, `uuid`), the name, tries, output, error and wake time; unique on run, kind and name |
+| `workflow_steps` | Each saved result: the run, the kind (`step`, `sleep`, `wait`, `inbox`, `child`, `now`, `random`, `uuid`), the name, tries, output, error and wake time; unique on run, kind and name |
 | `workflow_attributes` | The runs' labels, by run and key |
 | `workflow_waits` | The token each unfinished run owns (unique), and the number of the value it waits for now |
 | `workflow_resumes` | The values resumed for each run's tokens, numbered in the order they arrived |
@@ -550,7 +594,64 @@ diagnostics.tracingChannel('mimar:workflow.step').subscribe({
 
 ## Testing
 
-Tests use the `memory` store and the `sync` queue, so a test that starts a run advances it inline, until it completes, fails or waits for a step's retry:
+`app.runWorkflow(Workflow, input)` starts a run in the test's application and advances it in the test, without a queue or a worker, until it ends or waits. The test moves the clock or resumes a token, then advances the run again; the run's assertions check it as it stood after the last advance:
+
+<!-- snippet -->
+```ts
+import { ApproveExpense, expenseDecided } from 'app/workflows/approve-expense'
+import { test } from 'app/tests/setup'
+
+test('an expense the manager approves is approved', async (app) => {
+    app.freezeTime()
+    const run = await app.runWorkflow(ApproveExpense, { expenseId: 42, manager: 'ada@example.com' })
+    run.assertWaitingFor(expenseDecided(42)).assertStepRan('ask the manager')
+
+    await run.resume(expenseDecided(42), { approved: true })
+    run.assertCompleted({ status: 'approved' })
+})
+
+test('an expense nobody decides on expires after a week', async (app) => {
+    app.freezeTime()
+    const run = await app.runWorkflow(ApproveExpense, { expenseId: 42, manager: 'ada@example.com' })
+    app.travel('7 days')
+    await run.advance()
+    run.assertCompleted({ status: 'expired' })
+})
+```
+
+`run.advance()` advances the run once, as a worker does when the run wakes: a sleep ends, a wait times out and a step is tried again once the [test's clock](testing.md#time) has passed its time. `run.resume(token, value)` gives the value to the run's wait, then advances it.
+
+| Assertion | Checks |
+| --- | --- |
+| `assertCompleted(output?)` | the run completed, and returned `output`, compared deeply |
+| `assertFailed(message?)` | the run failed for good, with an error that contains the text or matches the pattern |
+| `assertSleeping()` | the run waits for a sleep to end |
+| `assertWaitingFor(token)` | the run waits for a value of the token |
+| `assertRetrying(step)` | the step failed a try and waits for its backoff |
+| `assertStepRan(step)`, `assertStepNotRan(step)` | the step completed, or was never tried |
+| `assertStepRanTimes(step, times)` | the step's function ran that many times, failed tries included |
+
+Assertions chain, and a failed one shows the run and each of its steps. `run.info` is the run as [`workflow.find()`](#reading-a-run) gives it.
+
+Two options shape the run. `steps` gives results for steps by name: each is saved as completed, and its function never runs, so the test needs no fake of the service it calls. `claim` makes the run own tokens from its start, so the test can resume a token before the run reaches its wait, as a value that [arrives early](#values-that-arrive-early) does; a resume of a token the run does not own fails the test.
+
+<!-- snippet -->
+```ts
+const run = await app.runWorkflow(ChargeOrder, { orderId: 1 }, {
+    steps: { 'charge the card': { chargeId: 'ch_1' } },
+    claim: [paymentSettled(1)],
+})
+await run.resume(paymentSettled(1), { paid: true })
+run.assertCompleted().assertStepRanTimes('charge the card', 0)
+```
+
+A parent's [children](#child-workflows) start on the test's `sync` queue and advance as they start. Test a child that sleeps or waits on its own, with `app.runWorkflow()`.
+
+Every advance in a test is replayed a second time, so a workflow whose code outside steps is not deterministic fails its test.
+
+### Faking starts
+
+Tests run on the `sync` queue, so a feature test that starts a run advances it as it starts, until it completes, fails or waits. To check what was started without running it, fake the workflows:
 
 <!-- snippet -->
 ```ts
@@ -558,24 +659,15 @@ import { workflow } from 'mimarjs/workflow'
 import { ShipOrder } from 'app/workflows/ship-order'
 import { test } from 'app/tests/setup'
 
-test('shipping an order completes its workflow', async () => {
-    const { id } = await ShipOrder.start({ orderId: 1 })
-    const run = await workflow.find(id)
-    // run?.status === 'completed'
+test('shipping an order starts its workflow', async (app) => {
+    const started = workflow.fake()             // or workflow.fake([ShipOrder]) to fake only some
+    await app.post('/orders/1/ship')
+    started.assertStarted(ShipOrder, (input) => input.orderId === 1)
+    started.assertStartedTimes(ShipOrder, 1)
 })
 ```
 
-A resume in a test delivers its value inline too, so the run goes on before `workflow.resume()` resolves:
-
-<!-- snippet -->
-```ts
-const { id } = await ApproveExpense.start({ expenseId: 42, manager: 'ada@example.com' })
-await workflow.resume(expenseDecided(42), { approved: true })
-const run = await workflow.find(id)
-// run?.output → { status: 'approved' }
-```
-
-Each advance in a test is replayed a second time, so a workflow whose code outside steps is not deterministic fails its test.
+`assertNotStarted(workflow, check?)` and `assertNothingStarted()` check the opposite; `started.started(workflow)` lists the starts, each with its input, id, connection, queue, delay, `unique` key, attributes and the tokens it claimed (`claim`). A faked start saves nothing and runs nothing, and a start inside a transaction is recorded when it commits. The fake catches the starts of `Workflow.start()`, not the children of runs. It belongs to the test's application and ends with it.
 
 `events.fake([RunCompleted])` catches the events of runs, to check that a run ended as it should:
 

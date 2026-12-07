@@ -121,9 +121,9 @@ result.assertSuccessful().assertOutputContains('Sent to ada@example.com')
 await app.command('setup', [], { answers: { 'Project name?': 'shop' } })
 ```
 
-## Jobs and the schedule
+## Jobs, workflows and the schedule
 
-Tests run jobs on the `sync` connection, as they are dispatched, and `queue.fake()` catches them instead ([Queues](queues.md#testing)). A test that sets `QUEUE_CONNECTION=database` runs a worker with `app.work({ stopWhenEmpty: true })`, which takes the jobs waiting and stops when none is left. `app.runSchedule(at)` runs the scheduled tasks due at an instant and gives their names ([Task scheduling](scheduling.md#testing)).
+Tests run jobs on the `sync` connection, as they are dispatched, and `queue.fake()` catches them instead ([Queues](queues.md#testing)). A test that sets `QUEUE_CONNECTION=database` runs a worker with `app.work({ stopWhenEmpty: true })`, which takes the jobs waiting and stops when none is left. `app.runSchedule(at)` runs the scheduled tasks due at an instant and gives their names ([Task scheduling](scheduling.md#testing)). `app.runWorkflow(Workflow, input)` runs a workflow's run in the test, advancing it when the test says, and `workflow.fake()` records the runs started ([Workflows](workflows.md#testing)).
 
 ## Outgoing requests
 
