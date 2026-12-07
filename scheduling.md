@@ -170,7 +170,7 @@ The instant needs its offset or zone, such as `'2026-12-25T08:00:00+01:00'`. Wit
 - No events for a task starting or finishing: the hooks are the way to react to them.
 - No running a task in the background or in a process of its own: the tasks due run together in `schedule:run`'s process. Long work goes on a queue.
 - No sending a task's output to a file or by mail. A command that should keep a record writes to the [log](logging.md).
-- A command is given by its definition, so the framework's own commands cannot be named. Run one as a program: `schedule.exec(process.execPath, ['main.ts', 'queue:prune-failed'])`.
+- A command is given by its definition, so the framework's own commands cannot be named, except `workflow:recover` and `workflow:prune`, which `mimarjs/workflow` exports as `workflowRecover` and `workflowPrune` ([Workflows](workflows.md#stranded-runs)). Run another as a program: `schedule.exec(process.execPath, ['main.ts', 'queue:prune-failed'])`.
 
 ## Coming from Laravel
 
