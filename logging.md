@@ -33,7 +33,7 @@ Levels, lowest first: `debug`, `info`, `notice`, `warning`, `error`, `critical`.
 
 Values of keys named like secrets (`password`, `token`, `secret`, `authorization`, `cookie`) are replaced by `[redacted]` at any depth. Lines to `stderr` and `stdout` are written synchronously, so none is lost if the process crashes.
 
-Each request writes one line with its method, path, status and duration. Reported errors are written at `error` with their stack and cause.
+Each request writes one line with its method, path, status and duration. Reported errors are written at `error` with their stack and cause. With [tracing](tracing.md) on, every line written in a trace also carries `trace_id` and `span_id`.
 
 ## Your own channel
 

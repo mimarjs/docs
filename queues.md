@@ -353,7 +353,7 @@ testQueueDriver('rabbitmq', (context) => new RabbitQueueDriver(context.config, c
 
 ## Watching jobs
 
-Every attempt is traced on the diagnostics channel `mimar:queue.job`, with the connection, queue, job name, id and attempt, and once it ends, its outcome: `done`, `released`, `failed`, `timed-out` or `hung`.
+Every attempt is traced on the diagnostics channel `mimar:queue.job`, with the connection, queue, job name, id, attempt and the trace it was dispatched in (`traceparent`), and once it ends, its outcome: `done`, `released`, `failed`, `fail`, `timed-out` or `hung`, with `failure` when it failed. With [tracing](tracing.md) on, the attempt is a span in the trace that dispatched the job.
 
 <!-- snippet -->
 ```ts

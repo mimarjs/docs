@@ -36,6 +36,8 @@ export const sendWelcome = defineCommand({
 
 `args.email` is a `string` and `flags.copies` a `number`, inferred from the definitions. `npx mimar users:welcome --help` prints help generated from the descriptions.
 
+A command that runs until it is stopped, such as a consumer of another system's events, sets `longRunning: true`. It is then not [traced](tracing.md) as one span that never ends: the work it does starts traces of its own.
+
 ## Arguments and flags
 
 | Definition | `run` receives |
