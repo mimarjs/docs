@@ -12,6 +12,8 @@ const docs = defineDocs({
         // Code in the colors of Laravel's documentation: min-light, and a Palenight theme in the dark.
         mdxOptions: applyMdxPreset({
             rehypeCodeOptions: { themes: { light: 'min-light', dark: 'material-theme-palenight' } },
+            // An image keeps its path in public/ (the image component adds the base path) and gets its size from the file.
+            remarkImageOptions: { useImport: false, external: false },
         }),
         postprocess: {
             includeProcessedMarkdown: true,

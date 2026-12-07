@@ -2,12 +2,18 @@
 // the mimarjs package and for `mimar docs`: each guide gets its title as front matter (from its first heading), loses the
 // `<!-- snippet -->` markers the framework's sample check reads, has its links to other guides turned into site paths,
 // and goes into a folder per sidebar section. The folders are in parentheses, so they do not appear in the URLs.
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+// A guide shows an image the site serves from public/ by its published URL, which works on GitHub and in the package's
+// copy as well; here that URL becomes a site path, and the site's image component puts the base path in front of it.
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { siteOrigin } from '../lib/shared.ts'
 import { index, sections } from '../sections.ts'
 
 const repository = join(import.meta.dirname, '..', '..')
 const content = join(import.meta.dirname, '..', '.content')
+const publicFolder = join(import.meta.dirname, '..', 'public')
+/** Where GitHub Pages publishes the site, the address guides give its images by. */
+const published = `${siteOrigin}/docs/`
 const notGuides = new Set(['README.md', 'CONTRIBUTING.md'])
 
 const guides = readdirSync(repository)
@@ -44,6 +50,15 @@ function convert(guide: string): string {
                 return link
             }
             return `](/${target}${anchor})`
+        })
+        .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (image, alt: string, url: string) => {
+            if (!url.startsWith(published)) return image
+            const file = url.slice(published.length)
+            if (!existsSync(join(publicFolder, file))) {
+                problems.push(`${guide}.md shows ${url}, but site/public has no ${file}`)
+                return image
+            }
+            return `![${alt}](/${file})`
         })
     return `---\ntitle: ${JSON.stringify(title)}\n---\n${body.replace(/^\n+/, '\n')}`
 }

@@ -217,6 +217,15 @@ html {
     margin-bottom: 0;
 }
 
+/* Images: the guide's full width, framed by a thin rule. */
+.guide :where(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 1.75rem 0;
+    border: 1px solid var(--color-line);
+}
+
 /* Tables: rules between the rows, the header in ink. */
 .guide .table-wrap {
     margin: 1.75rem 0;
