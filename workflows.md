@@ -290,12 +290,57 @@ Mail scanners may open the links in an email. For a decision that must be the re
 
 ## Cancelling runs
 
-`workflow.cancel(id, { reason })` ends an unfinished run as `cancelled`, with the reason as its `error`. No further step starts; a step that is running finishes, and its result is not saved. The run gives up its `unique` key, its tokens and the values it kept. It resolves to false when the run does not exist or has ended.
+`workflow.cancel(id, { reason })` ends an unfinished run as `cancelled`, with the reason as its `error`. No further step starts; a step that is running finishes, and its result is not saved. The run gives up its `unique` key, its tokens and the values it kept, and [`RunCancelled`](#events) is dispatched. It resolves to false when the run does not exist or has ended. `npx mimar workflow:cancel` does the same from the command line.
 
 <!-- snippet -->
 ```ts
 await workflow.cancel(run.id, { reason: 'The order was withdrawn.' })
 ```
+
+## Retrying failed runs
+
+`workflow.retry(id)` makes a failed run go on from the step that failed. The steps it passed keep their results and do not run again; the step that failed starts again with all its tries; the run's `attempt` goes up by one, and its next advance is queued. It resolves to false when the run does not exist or has not failed. Fix the cause first, such as a bug in a step or a service that was down, then retry:
+
+<!-- snippet -->
+```ts
+await workflow.retry(run.id)
+```
+
+`npx mimar workflow:retry 01JD…,01JE…` retries runs by id. A failed run keeps the values resumed for its tokens, so a retried run reads them again. It does not take back its `unique` key, which another run may hold by then.
+
+## Changing a workflow with runs in flight
+
+A run may sleep or wait for days, so a deploy often changes a workflow while runs of it are in flight. The next advance of such a run calls the new code, and finds each step's saved result by the step's name:
+
+| Change | Effect on a run in flight |
+| --- | --- |
+| Add a step | Runs when reached |
+| Remove a step | Its stored result is ignored |
+| Rename a step | Treated as a new step: runs again |
+| Change a step's return type | Old stored values must still be valid for the new code |
+| Reorder steps, change branching | Allowed if every step still means the same thing |
+| A different process altogether | Define a new workflow under a new name; let old runs finish |
+
+A step's saved result comes back as it was saved, whatever type the step now declares: TypeScript's types are not checked when a run reads it. A run that started before a step's result changed shape gets the old shape, so make the new code accept both, until the old runs have finished:
+
+<!-- snippet -->
+```ts
+// The step used to return { name }, and now returns { first, last }.
+const customer: { first?: string; name?: string } = await run.step('load the customer', () => loadCustomer(input.customerId))
+const first = customer.first ?? customer.name
+```
+
+A run that failed because of such a change goes on with `workflow:retry` once the fix is deployed.
+
+The workflow's name, `defineWorkflow('orders.ship', …)`, is the identity its runs are saved under, never the file or the export. A run whose workflow the application no longer defines (it was renamed or removed while the run was in flight) waits while its advance job has tries left, since a deploy may still be reaching that worker, and fails at the last try:
+
+```
+The run 01JD… is of the workflow "orders.ship", which this application does not register: was it renamed or
+removed while the run was in flight? Define it again under that name and retry the run
+(npx mimar workflow:retry 01JD…), or cancel it.
+```
+
+So keep the old workflow until its runs have finished, and define the new process under a new name.
 
 ## Values that are read once
 
@@ -350,6 +395,23 @@ Each advance is a job named `workflow:advance`, on the run's queue and connectio
 
 An advance holds its run's lease, 60 seconds renewed every 20 while it runs, so two advances of one run never run together: a second delivery of an advance finds the lease taken and stops. So an advance, which runs steps one after another, may run for longer than `QUEUE_RETRY_AFTER`, up to an hour. A worker that is stopping starts no new step; the run waits, due at once, for its next advance.
 
+### Stranded runs
+
+A worker that dies in the middle of an advance leaves the run's lease to run out, and a crash between saving a run and queueing its next advance, or a queue that was cleared, leaves a run with nothing queued to move it on. `npx mimar workflow:recover` queues an advance of every such run: pending and waiting runs whose wake time has passed, and running runs whose lease has run out. An extra advance does no harm: it finds nothing to do, or finds the lease taken and stops.
+
+Schedule it, and `workflow:prune`, which deletes the runs that ended more than a day ago:
+
+```ts
+// app/console/schedule.ts
+import { defineSchedule } from 'mimarjs/schedule'
+import { workflowPrune, workflowRecover } from 'mimarjs/workflow'
+
+export const schedule = defineSchedule((schedule) => {
+    schedule.command(workflowRecover).everyFiveMinutes()
+    schedule.command(workflowPrune, { args: ['--hours=72'] }).daily()
+})
+```
+
 ## Reading a run
 
 `workflow.find(id)` gives a run with its steps, or null:
@@ -374,6 +436,51 @@ run?.waitingFor             // the tokens it waits for: ['expenses.decided.42']
 | `startedAt`, `finishedAt` | When it started and ended |
 | `steps` | Its steps, sleeps and waits, in the order it reached them: each one's `kind` (`step`, `sleep`, `wait` or `inbox`), `name`, `status` (`pending`, `completed` or `failed`), `tries`, `output`, `error`, `wakeAt` (a step's next try, a sleep's end, a wait's timeout), `startedAt` and `finishedAt`. A wait's name is its token, and an inbox read's is the token and the read's number: `expenses.voted.42 #2` |
 | `waitingFor` | The tokens it waits for now |
+
+`workflow.list(filter)` gives runs newest first, without their input, output and steps: their `id`, `name`, `status`, `error`, `attributes`, `attempt`, `wakeAt`, `startedAt` and `finishedAt`. The filter takes a `status`, a workflow `name`, `attributes` a run must all have, and a `limit`, 100 unless it says otherwise:
+
+<!-- snippet -->
+```ts
+const failed = await workflow.list({ status: 'failed', name: 'orders.ship', attributes: { tenant: 'acme' }, limit: 20 })
+```
+
+An attribute matches its value of the same type: `{ seats: 5 }` does not find a run labelled `{ seats: '5' }`.
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `npx mimar workflow:list [--status=failed] [--name=orders.ship] [--attribute=tenant=acme] [--limit=50] [--json]` | Lists runs, newest first |
+| `npx mimar workflow:show <id> [--json]` | Shows a run: its input, status, attributes, output or error, and each step's kind, status, tries, time taken and error |
+| `npx mimar workflow:retry <ids>` | Makes failed runs go on from the step that failed. Ids are separated by commas |
+| `npx mimar workflow:cancel [<ids>] [--reason=…]` | Cancels unfinished runs by id; without ids, the unfinished runs `--status`, `--name` and `--attribute` select (at most `--limit`, 50), after asking, or at once with `--force` |
+| `npx mimar workflow:recover` | Queues an advance of each [stranded run](#stranded-runs) |
+| `npx mimar workflow:prune [--hours=24]` | Deletes the runs that ended more than that many hours ago, with their steps and values |
+
+`--attribute` takes `name=value` pairs separated by commas. A value that reads as a number, `true` or `false` matches that value; to match text that looks like one, quote it: `--attribute=code='"42"'`. `--json` writes JSON for scripts and agents.
+
+## Events
+
+A run dispatches an [event](events.md) when it ends:
+
+| Event | When | Payload |
+| --- | --- | --- |
+| `RunCompleted` | Its workflow returned | `runId`, `workflow` |
+| `RunFailed` | It failed for good, after the workflow's `failed` hook | `runId`, `workflow`, `error` (the message) |
+| `RunCancelled` | `workflow.cancel()` or `workflow:cancel` cancelled it | `runId`, `workflow`, `reason` (or null) |
+
+```ts
+// app/listeners/workflow-failures.ts
+import { listen } from 'mimarjs/events'
+import { log } from 'mimarjs/log'
+import { RunFailed } from 'mimarjs/workflow'
+
+export const logWorkflowFailures = listen(RunFailed, async ({ runId, workflow, error }) => {
+    log.error('A workflow run failed', { run: runId, workflow, error })
+})
+```
+
+The listeners of `RunCompleted` and `RunFailed` run with the context values the run started with, and an error they throw is reported, since the run has already ended. The listeners of `RunCancelled` run in the code that cancelled the run, like any event's. A failed run is also [reported](errors.md), as a failed job is.
 
 ## Stores and configuration
 
@@ -469,3 +576,12 @@ const run = await workflow.find(id)
 ```
 
 Each advance in a test is replayed a second time, so a workflow whose code outside steps is not deterministic fails its test.
+
+`events.fake([RunCompleted])` catches the events of runs, to check that a run ended as it should:
+
+<!-- snippet -->
+```ts
+const caught = events.fake([RunFailed])
+await ShipOrder.start({ orderId: 1 })
+caught.assertNotDispatched(RunFailed)
+```
