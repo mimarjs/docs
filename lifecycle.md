@@ -41,7 +41,7 @@ await app.run()
 | Method | Purpose |
 | --- | --- |
 | `Application.configure({ basePath })` | Starts the setup. Paths resolve from `basePath`. |
-| `.withRouting((routing) => …)` | Route files: `routing.web(file)`, `.api(file)`, `.routes(file)`, `.health(path, checks)`; `.channels(file)` for [broadcasting](broadcasting.md) |
+| `.withRouting((routing) => …)` | Route files: `routing.web(file)`, `.api(file)`, `.routes(file)`, `.health(path, checks)` ([Health checks](health.md)); `.channels(file)` for [broadcasting](broadcasting.md) |
 | `.withMiddleware((middleware) => …)` | The `global`, `web` and `api` stacks: `append`, `prepend`, `remove`, `replace`, `before`, `after` |
 | `.withExceptions((exceptions) => …)` | Error reporting and rendering: `report`, `dontReport`, `render`, `dontFlash` |
 | `.withProviders([...])` | Service providers, packages first and your own last |

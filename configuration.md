@@ -78,6 +78,46 @@ export default defineConfig('server', (server, env) => {
 
 The section name is checked by the compiler. The framework's own settings are read with `config()`: `config().app.name`, `config().server.port`.
 
+## Seeing the application
+
+`npx mimar about` shows what the application is made of:
+
+```
+  Environment
+  ────────────────  ─────────────────────
+  Application name  Shop
+  Mimar             0.0.1-alpha.1
+  Node              v26.14.0
+  TypeScript        7.0.2
+  Environment       local
+  Debug             yes
+  URL               http://localhost:8000
+  Maintenance       no
+  Time zone         UTC
+  Locale            en
+  Tracing           no
+
+  Drivers
+  ────────────  ────────
+  Broadcasting  null
+  Cache         database
+  Database      sqlite
+  …
+```
+
+| Section | Shows |
+| --- | --- |
+| Environment | The versions of Mimar, Node and TypeScript; the environment, debug mode, URL, time zone and locale; whether the application is [down for maintenance](errors.md#maintenance-mode) and whether it is [traced](tracing.md) |
+| Drivers | The driver of each subsystem: broadcasting, cache, database, features, logs, mail, queue, session, storage, workflows |
+| Providers | The service providers, in order |
+| Services | Each container binding, its lifetime, the provider that made it, and whether it was built |
+| Config | The files in `config/` that define or change settings |
+| Discovered | The models, jobs, events, listeners, commands, workflows, features, migrations, mail, notifications, scheduled tasks, ticks, factories and seeders found, with their files |
+| Routes, Commands | How many there are |
+| Problems | What would stop the application from starting |
+
+Packages add sections of their own ([Service providers](providers.md#a-section-of-about)). `--only=environment,drivers` shows only those sections, and `--json` writes the whole as JSON, which is what tools and coding agents should read. `about` runs even when the environment is incomplete, so it can show what is missing.
+
 ## Precedence
 
 Lowest first: defaults from the environment → each service provider's `config` hook (package defaults) → your `config/` files. Then everything is checked and frozen. Application code never reads `process.env`.
