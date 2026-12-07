@@ -144,7 +144,7 @@ storage/logs/*
 !storage/**/.gitignore
 ```
 
-The image carries the server bundle of the pages, so `INERTIA_SSR=true` turns on [server-side rendering](inertia.md#server-side-rendering) without another build. `optimize` runs during the build, where the environment is incomplete; it warns about what is missing and writes the manifest. The `Dockerfile` installs with npm: an application made with pnpm, Yarn or Bun copies its own lockfile and runs that package manager's install and build commands instead.
+The image carries the server bundle of the pages, so `INERTIA_SSR=true` turns on [server-side rendering](inertia.md#server-side-rendering) without another build. `optimize` runs during the build, where the environment is incomplete; it warns about what is missing and writes the manifest. The `Dockerfile` above installs with npm. In an application made with pnpm, Yarn or Bun, the installer writes that package manager's lockfile and commands instead, and puts the package manager into the image at the version that made the application.
 
 `compose.yaml` runs the web process, a worker, the scheduler and PostgreSQL:
 
