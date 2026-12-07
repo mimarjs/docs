@@ -52,7 +52,7 @@ Because every advance calls the function from the top, the rules are:
 - **Everything with a side effect or a changing answer goes in a step**: queries, mail, jobs, HTTP calls, files, the time and random values.
 - **Step names are unique within a run.** A step's name is the identity of its saved result.
 
-The framework checks the first two. Outside a step, its database, cache writes, mail, queue, HTTP client, storage, `now()`, `today()`, `random()`, `uuid()` and `ulid()` throw, and the run fails with what to change:
+The framework checks the first two. Outside a step, its database, cache writes, mail, queue, HTTP client, storage, `now()`, `today()`, `random()`, `uuid()` and `ulid()`, starting, resuming and cancelling runs throw, and the run fails with what to change:
 
 ```
 Workflow `orders.ship` ran a database query outside a step. Code outside steps is replayed on every advance,
@@ -177,6 +177,126 @@ The framework refuses, failing the run with a message that says what to change:
 - `Promise.race()` over `run.*` calls, or returning before every `run.*` call has finished;
 - awaiting anything that is not a `run.*` call outside a step, such as a timer or a promise of your own.
 
+## Sleeping
+
+`run.sleep(duration)` suspends the run, and `run.sleepUntil(time)` suspends it until a `Temporal.Instant` or a `Temporal.ZonedDateTime`. No worker holds the run meanwhile: its wake time is saved with it, on the application's clock, so a sleep survives deploys and restarts, and the advance queued for that time goes on with it.
+
+<!-- snippet -->
+```ts
+await run.step('send the welcome email', () => sendWelcome(input.userId))
+await run.sleep('3 days')
+await run.step('send the tips', () => sendTips(input.userId))
+```
+
+A time that has passed goes on at once, and a `try/catch` around a sleep does not wake it. Sleeps are numbered in the order the run reaches them; name one that runs beside other calls in a `Promise.all`, or one you may move later: `await run.sleep('1 hour', 'cooling off')`.
+
+## Waiting for a signal
+
+`run.waitFor(token)` suspends the run until `workflow.resume(token, value)` gives the token a value, and gives the value. A token is a string such as `expenses.42.decided`, made from a record's id so that the code that resumes the run can make it too. `defineToken` makes tokens that carry the type of their value:
+
+```ts
+import { mail } from 'mimarjs/mail'
+import { defineToken, defineWorkflow, workflow } from 'mimarjs/workflow'
+import { ExpenseApproval } from 'app/mail/expense-approval'
+
+export const expenseDecided = defineToken<{ approved: boolean }>('expenses.decided')
+
+export const ApproveExpense = defineWorkflow('expenses.approve', async (run, input: { expenseId: number; manager: string }) => {
+    const decided = expenseDecided(input.expenseId)
+    await run.step('ask the manager', async () => {
+        await mail.to(input.manager).send(
+            ExpenseApproval.with({
+                expenseId: input.expenseId,
+                approveUrl: workflow.resumeUrl(decided, { approved: true }, { expires: '7 days' }),
+                rejectUrl: workflow.resumeUrl(decided, { approved: false }, { expires: '7 days' }),
+            }),
+        )
+    })
+    const decision = await run.waitFor(decided, { timeout: '7 days' })
+    if (decision === null) return { status: 'expired' }
+    return { status: decision.approved ? 'approved' : 'rejected' }
+})
+```
+
+`expenseDecided(42)` is the token `expenses.decided.42`. Resume it from anywhere, such as a route handler:
+
+```ts
+import { type HttpRequest, json } from 'mimarjs/http'
+import { workflow } from 'mimarjs/workflow'
+import { expenseDecided } from 'app/workflows/approve-expense'
+
+export async function approve(request: HttpRequest<{ expense: string }>) {
+    const resumed = await workflow.resume(expenseDecided(request.paramInt('expense')), { approved: true })
+    return json({ resumed })
+}
+```
+
+A value of the wrong type for the token is a type error. `workflow.resume()` resolves to:
+
+| Value | Is |
+| --- | --- |
+| `'delivered'` | The run was waiting for the value: its next advance is queued |
+| `'buffered'` | The run that owns the token keeps the value for a later wait |
+| `'not-found'` | No unfinished run owns the token, and nothing is kept |
+| `'pending'` | The resume waits for the open database transaction to commit, like a start there, and never happens if it rolls back |
+
+A run **owns** a token from its first wait for it until it completes, fails or is cancelled, and only the owner gets the token's values. Another unfinished run that waits for the same token fails, naming the owner, so give each run a token of its own. A run waits for each token once and takes its first value: a second resume, such as a link clicked twice, is kept and never read. With `timeout`, the wait gives null when the time passes first.
+
+`workflow.waitingFor(token)` gives the unfinished run that waits for a token now, or null.
+
+### Values that arrive early
+
+A resume that arrives before the run first waits for its token finds no owner, and keeps nothing. When the value may come first, such as a payment provider's callback that can beat the run to its wait, claim the token as the run starts: the run owns it from the start, and keeps the values that arrive before it waits.
+
+<!-- snippet -->
+```ts
+await ChargeOrder.start({ orderId: order.id }, { claim: [paymentSettled(order.id)] })
+```
+
+A start that claims a token another unfinished run owns throws `TokenTakenError`.
+
+### Inboxes
+
+`run.inbox(token)` takes many values, which `next()` reads in the order they arrived. `next()` takes a `timeout` too:
+
+<!-- snippet -->
+```ts
+const votes = run.inbox(expenseVoted(input.expenseId))
+const approvers = new Set<number>()
+while (approvers.size < 2) {
+    const vote = await votes.next({ timeout: '5 days' })
+    if (vote === null || !vote.approve) return { approved: false }
+    approvers.add(vote.userId)
+}
+return { approved: true }
+```
+
+The first read claims the token, as a wait does. Values that arrive while the run is busy are kept for its next reads, and a value that arrives after a read timed out goes to the next read. Read an inbox one value at a time: await each `next()` before the next one.
+
+### Resume URLs
+
+`workflow.resumeUrl(token, value, { expires })` gives a signed URL that resumes the token with the value when it is requested, with GET or POST: the links of the email above. `workflow.webhookUrl(token, { expires })` gives one that resumes the token with the JSON body POSTed to it, for a service that calls back when it is done; a request without a body resumes it with null.
+
+| Response | When |
+| --- | --- |
+| `202` | The value was delivered or kept: `{ "resumed": "delivered" }` |
+| `404` | No unfinished run owns the token, such as after the run went on |
+| `403` | The URL was changed, or has expired |
+| `400` | A webhook's body is not JSON |
+
+The URLs point at `/_workflow/resume`, which the application answers when it has workflows, outside the `web` and `api` middleware. They are signed with `APP_KEY`, so nobody can change the token or the value. `expires` is a duration from now or a `Temporal.Instant`; without it, a URL works for as long as a run owns its token. Making a URL saves nothing, so it may be made outside a step.
+
+Mail scanners may open the links in an email. For a decision that must be the reader's own, link to a page of yours whose button posts a form, and resume the run in its handler.
+
+## Cancelling runs
+
+`workflow.cancel(id, { reason })` ends an unfinished run as `cancelled`, with the reason as its `error`. No further step starts; a step that is running finishes, and its result is not saved. The run gives up its `unique` key, its tokens and the values it kept. It resolves to false when the run does not exist or has ended.
+
+<!-- snippet -->
+```ts
+await workflow.cancel(run.id, { reason: 'The order was withdrawn.' })
+```
+
 ## Values that are read once
 
 `run.now()`, `run.random()` and `run.uuid()` are read once and saved, so every later advance gets the same answer. Use them instead of `now()`, `Math.random()` and `uuid()` in code outside steps:
@@ -216,6 +336,7 @@ await run.setAttributes({ carrier: 'dhl' })
 | `delay` | Starts the run no sooner than this: `'10 minutes'` |
 | `queue`, `connection` | Where the run's advances go, for its whole life. Default: the workflow's, else the connection's |
 | `attributes` | The run's first [attributes](#attributes) |
+| `claim` | Tokens the run owns from its start: see [values that arrive early](#values-that-arrive-early) |
 
 A start inside a database transaction waits for it to commit, like a job dispatched there: the run starts at the commit, and never if the transaction rolls back. Its `unique` key is checked at the commit too.
 
@@ -225,7 +346,7 @@ The context values of the code that starts a run, set with `context.set()` and `
 
 ## The queue
 
-Each advance is a job named `workflow:advance`, on the run's queue and connection. Runs need a connection that can delay jobs: `database`, `redis` or `sqs`. On `sync`, a run advances inline as it starts, and a step that waits to be tried again stays waiting: nothing queues the next advance.
+Each advance is a job named `workflow:advance`, on the run's queue and connection. Runs need a connection that can delay jobs: `database`, `redis` or `sqs`. On `sync`, a run advances inline as it starts, and a sleep, a wait with a timeout or a step that waits to be tried again stays waiting: nothing queues the next advance. Outside tests, the application logs a warning at startup naming the workflows whose runs advance on a `sync` connection. A resume that delivers a value queues the run's next advance at once.
 
 An advance holds its run's lease, 60 seconds renewed every 20 while it runs, so two advances of one run never run together: a second delivery of an advance finds the lease taken and stops. So an advance, which runs steps one after another, may run for longer than `QUEUE_RETRY_AFTER`, up to an hour. A worker that is stopping starts no new step; the run waits, due at once, for its next advance.
 
@@ -239,7 +360,8 @@ import { workflow } from 'mimarjs/workflow'
 
 const run = await workflow.find(id)
 run?.status                 // 'pending' | 'running' | 'waiting' | 'completed' | 'failed' | 'cancelled'
-run?.steps.map((step) => [step.name, step.status, step.tries])
+run?.steps.map((step) => [step.kind, step.name, step.status])
+run?.waitingFor             // the tokens it waits for: ['expenses.decided.42']
 ```
 
 | Field | Is |
@@ -250,13 +372,14 @@ run?.steps.map((step) => [step.name, step.status, step.tries])
 | `attempt` | How many times it has been started, from 1 |
 | `wakeAt` | When it next has something to do |
 | `startedAt`, `finishedAt` | When it started and ended |
-| `steps` | Each step's `name`, `status` (`pending`, `completed` or `failed`), `tries`, `output`, `error`, `wakeAt` (its next try), `startedAt` and `finishedAt` |
+| `steps` | Its steps, sleeps and waits, in the order it reached them: each one's `kind` (`step`, `sleep`, `wait` or `inbox`), `name`, `status` (`pending`, `completed` or `failed`), `tries`, `output`, `error`, `wakeAt` (a step's next try, a sleep's end, a wait's timeout), `startedAt` and `finishedAt`. A wait's name is its token, and an inbox read's is the token and the read's number: `expenses.voted.42 #2` |
+| `waitingFor` | The tokens it waits for now |
 
 ## Stores and configuration
 
 | `WORKFLOW_STORE` | Keeps runs |
 | --- | --- |
-| `database` | In the `workflow_runs`, `workflow_steps` and `workflow_attributes` tables, shared by every worker. The default when a database is configured, outside tests. |
+| `database` | In the `workflow_*` tables, shared by every worker. The default when a database is configured, outside tests. |
 | `memory` | In this process, until it exits: for tests. The default otherwise. |
 
 | Variable | Default | Is |
@@ -280,14 +403,16 @@ export default defineMigration(async () => {
 | Table | Holds |
 | --- | --- |
 | `workflow_runs` | One row per run: its id, workflow name, input, context, queue and connection, status, output, error, next wake time, lease and `unique_key` (unique) |
-| `workflow_steps` | Each saved result: the run, the kind (`step`, `now`, `random`, `uuid`), the name, tries, output and error; unique on run, kind and name |
+| `workflow_steps` | Each saved result: the run, the kind (`step`, `sleep`, `wait`, `inbox`, `now`, `random`, `uuid`), the name, tries, output, error and wake time; unique on run, kind and name |
 | `workflow_attributes` | The runs' labels, by run and key |
+| `workflow_waits` | The token each unfinished run owns (unique), and the number of the value it waits for now |
+| `workflow_resumes` | The values resumed for each run's tokens, numbered in the order they arrived |
 
 Times are stored as milliseconds since 1970, in UTC.
 
 ### Your own store
 
-A package adds a store from its service provider. The store implements `WorkflowStore` from `mimarjs/workflow`: creating runs (once per `unique` key), claiming a run's lease only when it is free or has run out, saving a step result under the lease, releasing the lease with how the advance ended, and finding and listing runs.
+A package adds a store from its service provider. The store implements `WorkflowStore` from `mimarjs/workflow`: creating runs (once per `unique` key), claiming a run's lease only when it is free or has run out, saving a step result under the lease, giving each token one owner and keeping the values resumed for it (`wait`, `stopWaiting`, `resume`, `waiting`), releasing the lease with how the advance ended, and finding and listing runs.
 
 <!-- snippet -->
 ```ts
@@ -331,6 +456,16 @@ test('shipping an order completes its workflow', async () => {
     const run = await workflow.find(id)
     // run?.status === 'completed'
 })
+```
+
+A resume in a test delivers its value inline too, so the run goes on before `workflow.resume()` resolves:
+
+<!-- snippet -->
+```ts
+const { id } = await ApproveExpense.start({ expenseId: 42, manager: 'ada@example.com' })
+await workflow.resume(expenseDecided(42), { approved: true })
+const run = await workflow.find(id)
+// run?.output → { status: 'approved' }
 ```
 
 Each advance in a test is replayed a second time, so a workflow whose code outside steps is not deterministic fails its test.
