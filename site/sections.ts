@@ -25,6 +25,7 @@ export const sections: readonly Section[] = [
             'errors',
             'logging',
             'tracing',
+            'health',
         ],
     },
     {

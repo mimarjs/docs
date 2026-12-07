@@ -43,8 +43,27 @@ They run phase by phase across all providers: every `config`, then every `regist
 | `app.routing()`, `app.middleware()`, `app.exceptions()` | the objects `withRouting`, `withMiddleware` and `withExceptions` receive |
 | `app.add(...definitions)` | commands and ticks kept outside the convention folders |
 | `app.log().extend(name, factory)` | a log channel |
+| `app.routing().health(path, checks)` | [health checks](health.md#checks) for the health route |
+| `app.about(section, values)` | a section of `mimar about` ([below](#a-section-of-about)) |
 
 A later registration of the same key replaces the earlier one, so the application's provider, listed last, can replace a package's binding.
+
+## A section of about
+
+`npx mimar about` [describes the application](configuration.md#seeing-the-application). A package adds what someone debugging it needs to know:
+
+```ts
+import { defineProvider } from 'mimarjs'
+
+export const BillingServiceProvider = defineProvider({
+    name: 'billing',
+    register(app) {
+        app.about('Billing', () => ({ Gateway: app.config.app.environment === 'production' ? 'stripe' : 'sandbox', Version: '1.2.0' }))
+    },
+})
+```
+
+The function runs when the command does; a plain object works too. In `--json`, the section is `billing` and its values `gateway` and `version`. A section named `Environment` or `Drivers` adds to that section. One named like one of the lists about shows (`Providers`, `Services`, `Config`, `Discovered`, `Routes`, `Commands`, `Problems`) stops startup with a message. A function that throws is listed among the problems, and the rest is shown.
 
 ## Coming from Laravel
 

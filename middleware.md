@@ -57,7 +57,7 @@ Stacks offer `append`, `prepend`, `remove`, `replace`, `before(target, …)` and
 | `authenticate()`, `guest()`, `verified()` | route | Signed-in users only, guests only, verified users only ([Authentication](authentication.md#protecting-routes)) |
 | `authVia(resolve)` | route | Signs in the user a request's token names, for that request ([Authentication](authentication.md#api-tokens)) |
 
-Health checks (`routing.health('/up')`) are answered before any middleware.
+The [health route](health.md) (`routing.health('/up')`) is answered before any middleware.
 
 ## Coming from Laravel
 
