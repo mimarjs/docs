@@ -13,6 +13,7 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Configuration](configuration.md) | The environment, `config/` files, `config()` |
 | [The service container](container.md) | `singleton`, `bind`, `instance`, `resolve` |
 | [Service providers](providers.md) | `defineProvider` and its `config`, `register` and `boot` hooks |
+| [Packages](packages.md) | Installing and writing packages: what a provider can contribute, options, precedence, frontend files under `/vendor/`, install commands for pages, conformance suites for drivers, testing with a fixture application |
 | [Routing](routing.md) | Route files, paths, resources, groups, links made from handlers |
 | [Requests](requests.md) | What a handler receives |
 | [Responses](responses.md) | JSON, redirects, streams, files, and what JSON sends |
