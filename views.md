@@ -83,7 +83,7 @@ route.get('/posts/{post}', posts.show).head({ og: { type: 'article' } })        
 head.merge({ title: post.title, description: post.excerpt, canonical: true })          // the handler
 ```
 
-`canonical: true` is the page's URL without its query string.
+`canonical: true` is the page's URL without its query string, on the scheme, host and port of `APP_URL`, never on the request's `Host` header.
 
 `head.with(markup)` writes the head tags followed by `markup`, such as the tags of a page rendered on the server. A title, a meta tag of the same name or property, or a canonical link in `markup` takes the place of the one `head()` would write.
 
