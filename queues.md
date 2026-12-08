@@ -95,6 +95,8 @@ data. Pass `post.id` and load the model inside the job.
 
 A model is refused because the job should see the row as it is when it runs, not as it was when it was dispatched; and a row deleted in between becomes an explicit `findOrFail` failure. Functions and class instances are refused too, since a worker cannot rebuild them.
 
+A stored job takes at most 16 MB, its payload and context included. A larger one is refused when it is dispatched, inside a transaction too, with `JobTooLargeError` (`E_JOB_TOO_LARGE`) naming the job and its size, and nothing is queued: pass ids, and load the records inside the job. The `sync` and `null` connections and `queue.fake()` store nothing, so they take any size.
+
 ## What a job runs in
 
 Each attempt runs in a scope of its own (kind `job`), like a request: the context values the dispatching code set with `context.set()` are restored, and those set with `context.setHidden()` too (they travel encrypted with `APP_KEY`). There is no signed-in user: pass the user's id in the payload.
@@ -242,7 +244,7 @@ SQS has limits of its own, and the driver works within them:
 - A worker on one queue waits up to `SQS_WAIT` (`20s`) for a job (long polling); a worker on several queues polls them in turn.
 - A job's visibility timeout is `QUEUE_RETRY_AFTER`: SQS gives a job that was not finished within it to another worker.
 - A delay longer than SQS's 15 minutes is spent in hops. The job comes back every 15 minutes until it is due, without using an attempt.
-- A job over SQS's 256 KB limit is kept in the default cache store, and the message carries its key, so the store must be one that every process shares. The driver reads only keys it wrote itself: a message that names any other key is recorded as a failed job, and that key is neither read nor removed.
+- A job over SQS's 256 KB limit (and within the 16 MB every stored job keeps to) is kept in the default cache store, and the message carries its key, so the store must be one that every process shares. The driver reads only keys it wrote itself: a message that names any other key is recorded as a failed job, and that key is neither read nor removed.
 - `queue:clear` purges the queue, which removes the jobs running too, and SQS allows one purge a minute.
 - A FIFO queue (`.fifo`) runs its jobs one at a time, in order. It refuses a dispatch delay, and a retry goes to the back of the queue without its backoff.
 - `queue.size()` and `queue:monitor` show SQS's approximate counts.
