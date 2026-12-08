@@ -61,7 +61,7 @@ The [health route](health.md) (`routing.health('/up')`) is answered before any m
 
 ## Hosts
 
-`trustHosts(hosts)` answers 400 to a request for a host not in its list. `example.com` is that host only; `*.example.com` is any of its subdomains, not `example.com` itself. The global stack has `trustHosts([host, '*.' + host])` for `APP_URL`'s host in every environment except `local` and `testing`, so links built from the request's host can only name your site. An `APP_URL` whose host cannot be matched, such as one ending in a dot (`https://shop.example.com.`), stops the application at boot with `E_INVALID_APP_URL`. To serve one host and no subdomains, replace it:
+`trustHosts(hosts)` answers 400 to a request for a host not in its list. `example.com` is that host only; `*.example.com` is any of its subdomains, not `example.com` itself. The global stack has `trustHosts([host, '*.' + host])` for `APP_URL`'s host in every environment except `local` and `testing`, so links built from the request's host can only name your site. An `APP_URL` that is not a URL with a host (`shop.example.com`), or whose host cannot be matched, such as one ending in a dot (`https://shop.example.com.`), stops the application at boot with `E_INVALID_APP_URL`. To serve one host and no subdomains, replace it:
 
 <!-- snippet -->
 ```ts
