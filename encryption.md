@@ -31,7 +31,7 @@ crypt.verify('invoice:42', signature) // true
 | `crypt.encryptString(text)` | A string | A payload |
 | `crypt.decryptString(payload)` | A payload from `encryptString` | The string |
 
-Each payload gets a random nonce, so encrypting one value twice gives two different payloads. Payloads are base64url, safe in URLs, cookies and form fields. A value that was not encrypted with this application's key, or that was changed by even one character, throws `DecryptError`. A signature verifies only exactly as `sign()` wrote it.
+Each payload is encrypted with a key of its own, derived from the application key and a random salt, and with a random nonce, so encrypting one value twice gives two different payloads. Payloads are base64url, safe in URLs, cookies and form fields. A value that was not encrypted with this application's key, or that was changed by even one character, throws `DecryptError`. A signature verifies only exactly as `sign()` wrote it.
 
 ## Encrypted columns
 
@@ -82,7 +82,7 @@ APP_PREVIOUS_KEYS=base64:old…
 
 New values are encrypted and signed with the new key. Values made with an old key still decrypt and verify: each payload names the key it was made with, so decrypting does not try them all. Sessions, cookies and encrypted columns keep working while they move over. An encrypted column moves when its row is next written. When nothing made with the old key is left, remove it from `APP_PREVIOUS_KEYS`. A key that leaked must go at once, which signs every user out.
 
-Rotate `APP_KEY` at least once a year, and more often on a busy site. Every response to a browser encrypts its session and `XSRF-TOKEN` cookies again, and AES-GCM with random nonces should encrypt no more than about four billion (2³²) values under one key: at 100 requests a second that takes about a year and a half, at 1,000 about seven weeks. Rotating through `APP_PREVIOUS_KEYS` signs no one out.
+Because each value gets its own key, there is no limit on how many values one `APP_KEY` may encrypt. Rotating the key from time to time is still good practice, and so is rotating it at once when it may have leaked. Rotating through `APP_PREVIOUS_KEYS` signs no one out: a cookie made with the old key is encrypted with the new one the next time it is sent.
 
 ## Reference
 
@@ -92,6 +92,7 @@ Rotate `APP_KEY` at least once a year, and more often on a busy site. Every resp
 | `crypt.encryptString(text)`, `crypt.decryptString(payload)` | The same for a string |
 | `crypt.sign(text)`, `crypt.verify(text, signature)` | Signs text; checks a signature |
 | `resolve(Encrypter).forPurpose(name)` | An encrypter whose values no other purpose can read |
+| `resolve(Encrypter).isCurrent(payload)` | Whether a payload was made with the current key in the current format; one that is not can be encrypted again |
 | `generateKey()` | A new key, as `key:generate` writes it |
 | `DecryptError` | A payload that was altered, or made with another key |
 | `MissingKeyError` | `APP_KEY` is not set |
