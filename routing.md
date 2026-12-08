@@ -83,6 +83,8 @@ A model passed as a parameter gives its `id`. `route()` refuses a parameter that
 | JSON nesting | 32 levels | 400 |
 | Route timeout | `30s` | 503; the request's signal aborts |
 
+The timeout runs from the route's first middleware until its handler answers, so a body that arrives slowly counts against it wherever it is read: by `csrf()`, by the checks before the handler, or by the handler. A form body that `spoofMethod()` reads before routing gets the longest timeout of the routes at its path.
+
 ## Coming from Laravel
 
 `Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show')` becomes `route.get('/posts/{post}', posts.show)`, and `route('posts.show', $post)` becomes `route(posts.show, { post })`.
