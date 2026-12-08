@@ -49,7 +49,7 @@ A file renamed to `photo.png` is still refused by `.image()`: the check reads th
 
 ## Limits
 
-Files stream to disk as they arrive, so a large upload does not fill memory; past a limit nothing more is kept, and the answer is 413. The defaults are 16 MB of files in total and 20 files per request. The fields of a multipart form, names and values together, count against the route's `body` limit, as an urlencoded form does; files count against `uploads`. Change them for a route:
+Files stream to disk as they arrive, so a large upload does not fill memory, and the request stops the moment it passes a limit: the answer, 413, goes out at once, and the connection is closed, so the rest of the upload is never read. A malformed part stops it the same way, with 400. The defaults are 16 MB of files in total and 20 files per request. The fields of a multipart form, names and values together, count against the route's `body` limit, as an urlencoded form does; files count against `uploads`. Change them for a route:
 
 <!-- snippet -->
 ```ts
