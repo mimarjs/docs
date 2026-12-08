@@ -63,10 +63,10 @@ With `APP_DEBUG=true` (local development only), a server error in a browser show
 | Option | Does |
 | --- | --- |
 | `--retry=60` | Sends `Retry-After: 60` |
-| `--secret=let-me-in` | Visiting `/let-me-in` sets a cookie that lets that browser use the site while it is down |
+| `--secret=let-me-in-3f9a2c71` | Visiting `/let-me-in-3f9a2c71` sets a cookie that lets that browser use the site while it is down. The secret needs at least 16 characters: letters, digits, `-` and `_` |
 | `--with-secret` | Generates the secret and prints the link |
 
-An empty `--secret` is no secret. The bypass cookie is valid for the current time down only: after `up` and a new `down`, visit the secret link again.
+A shorter secret, an empty one included, is refused and the application stays up: anyone could find it by trying paths. The bypass cookie is valid for the current time down only: after `up` and a new `down`, visit the secret link again.
 
 The flag is a file in `storage/framework/`, so every process on the server sees it. A running server reads it at most once a second, so it notices `down` and `up` within a second.
 
