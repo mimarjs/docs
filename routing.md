@@ -34,7 +34,7 @@ Static segments win over parameters, and parameters over the rest of the path, w
 
 Constrain a parameter with `.where('post', where.number)`; other constraints are `where.uuid`, `where.ulid`, `where.in('a', 'b')` and `where.matches(/…/)`. A parameter that fails its constraint means the route does not match.
 
-`request.path` is the path the router matched: repeated slashes are collapsed and percent-encoded letters, digits and `-._~` are decoded, so `//admin//users` and `/%61dmin/users` both read `/admin/users`. `request.url` keeps the path as sent. A GET or HEAD with a trailing slash is answered 308 with the same path without it, always a path on your site.
+`request.path` is the path the router matched: repeated slashes are collapsed and percent-encoded letters, digits and `-._~` are decoded, so `//admin//users` and `/%61dmin/users` both read `/admin/users`. Once a route has matched, it is that route's path: a segment matched through another escape reads as the route writes it (`/a%2Bb/x` reads `/a+b/x` for the route `/a+b/x`), and a POST to `/admin/` that runs the route `/admin` reads `/admin`. Parameters keep the spelling they were sent with; `request.params` has them decoded. Global middleware runs before routing, so there `request.path` has only the first of these changes. `request.url` keeps the path as sent. A GET or HEAD with a trailing slash is answered 308 with the same path without it, always a path on your site.
 
 Parameters arrive decoded: `/files/..%2Fsecret` gives `{name}` the value `../secret`. Never join a parameter to a folder yourself; use `route.static()` or a [storage disk](storage.md), which keep a path inside their root.
 

@@ -22,7 +22,7 @@ export function show(request: HttpRequest<{ post: string }>) {
 | Member | Gives |
 | --- | --- |
 | `method`, `url`, `headers` | The request as the client sent it; scheme and host come from trusted proxies when `TRUSTED_PROXIES` is set |
-| `path` | The path the router matched: repeated slashes are collapsed and percent-encoded letters, digits and `-._~` are decoded, so `//admin//users` and `/%61dmin/users` both read `/admin/users`. `url` keeps the path as sent |
+| `path` | The path the router matched: repeated slashes are collapsed and percent-encoded letters, digits and `-._~` are decoded, so `//admin//users` and `/%61dmin/users` both read `/admin/users`; after routing, static segments are spelled as the route writes them and a POST's trailing slash is gone ([Routing](routing.md#paths)). `url` keeps the path as sent |
 | `params`, `param(name)`, `paramInt(name)` | Route parameters; `paramInt` answers 404 for a value that is not an integer |
 | `id` | A request id: `X-Request-Id` from a trusted proxy, or a new one |
 | `ip` | The client's address, through trusted proxies |
