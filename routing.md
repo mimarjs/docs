@@ -69,11 +69,12 @@ route(posts.show, { post: 42 })                  // '/posts/42'
 route(posts.index, {}, { page: 2 })              // '/posts?page=2'
 redirectRoute(posts.show, { post })              // 303 after a POST, 302 after a GET
 url.route(posts.show, { post: 42 })              // absolute: 'https://example.com/posts/42'
+url.to('/pricing')                               // absolute: 'https://example.com/pricing'
 signedRoute(unsubscribe.show, { user: 7 })       // checked with validateSignature() or request.hasValidSignature()
 temporarySignedRoute(downloads.show, '30 minutes', { file: 'report.pdf' })
 ```
 
-A model passed as a parameter gives its `id`. `route()` refuses a parameter that is empty, `.` or `..` (for `{path...}`, any segment that is) with `E_INVALID_ROUTE_PARAMETER`, so a value cannot change which path a link points at. `npx mimar route:list` shows every route.
+A model passed as a parameter gives its `id`. `route()` refuses a parameter that is empty, `.` or `..` (for `{path...}`, any segment that is) with `E_INVALID_ROUTE_PARAMETER`, so a value cannot change which path a link points at. `url.to()` makes URLs on your site only: a URL on another site (`//evil.com`, another host or scheme) is refused with `E_EXTERNAL_URL`, so a path taken from input cannot become a link elsewhere. `npx mimar route:list` shows every route.
 
 ## Safety limits
 
