@@ -99,7 +99,7 @@ A path is relative to the disk's root and separates folders with `/`: `avatars/2
 | `a\b` | A backslash; use `/` |
 | a NUL, a line break or another control character | No file name needs one |
 | more than 1024 bytes | S3's limit |
-| `aux.txt`, `CON`, `com1.log`, `lpt2` | A name Windows keeps for a device (CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9), with any extension or case |
+| `aux.txt`, `CON`, `com1.log`, `lpt0`, `nul:` | A name Windows keeps for a device (CON, PRN, AUX, NUL, CONIN$, CONOUT$, COM0 to COM9, LPT0 to LPT9), in any case, alone or followed by an extension or a colon |
 | `draft.`, `notes /a.txt` | A name ending in a dot or a space, which Windows drops |
 
 The last two are refused on every system, not only on Windows, so an application behaves the same on every host.
