@@ -92,7 +92,24 @@ export const app = Application.configure({ basePath: `${import.meta.dirname}/..`
 
 With a channels file, the application answers `POST /broadcasting/auth` in the `web` group, so the session's user is the one asking. Without one, there is no such route.
 
-A channel name with other characters than letters, digits and `_ - = @ , . ;`, or longer than 164 characters with its prefix, is answered with 403 before any pattern sees it. The endpoint has no rate limit of its own; middleware added to the `web` group, `throttle()` included, applies to it.
+A channel name with other characters than letters, digits and `_ - = @ , . ;`, or longer than 164 characters with its prefix, is answered with 403 before any pattern sees it.
+
+The endpoint has no rate limit of its own, as in Laravel, and each request runs a channel callback, usually a query. Middleware added to the `web` group applies to it, so a [`throttle()`](rate-limiting.md) for its path, added in `bootstrap/app.ts` next to `.withRouting()`, limits it alone:
+
+```ts
+import { Application } from 'mimarjs'
+import { throttle } from 'mimarjs/http'
+
+const authLimit = throttle({ perMinute: 60 })
+
+export const app = Application.configure({ basePath: `${import.meta.dirname}/..` })
+    .withMiddleware((middleware) => {
+        middleware.web.append((request, next) => (request.path === '/broadcasting/auth' ? authLimit(request, next) : next(request)))
+    })
+    .create()
+```
+
+Echo asks once per private or presence channel a page joins, and again after each reconnection, so leave room for a page with several channels.
 
 ### The browser
 

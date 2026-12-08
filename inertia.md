@@ -241,7 +241,7 @@ Each time `OrderStatusChanged.dispatch({ orderId })` broadcasts for that order, 
 
 `.on()` refuses an event that is not broadcast, and a payload its `on` gives no channel for. A live prop that listens for nothing fails the response, saying so.
 
-Build a live prop's channels from a loaded model, as `findOrFail` does above, not from a route parameter: a parameter with a character a channel name cannot have, such as a space or a colon, fails the response with a 500 while it is rendered. The event behind a live prop still sends its whole payload to every subscriber of its channel, unless `with` trims it.
+Build a live prop's channels from a loaded model, as `findOrFail` does above, not from a route parameter. When the payload still hands the event's `broadcast.on` a request value no channel name can hold, such as one with a space or a colon or one too long, the response is a 404, as for a missing record, and nothing is reported. The event behind a live prop still sends its whole payload to every subscriber of its channel, unless `with` trims it.
 
 The page subscribes through Echo, so a private channel needs a callback in `routes/channels.ts` that lets the user in. Inertia's client does the rest:
 
