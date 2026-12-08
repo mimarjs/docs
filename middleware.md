@@ -45,7 +45,7 @@ Stacks offer `append`, `prepend`, `remove`, `replace`, `before(target, …)` and
 | Middleware | Where | Does |
 | --- | --- | --- |
 | `securityHeaders()` | global | `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`; HSTS on https |
-| `trustHosts(hosts)` | global, in production | Refuses requests for hosts other than `APP_URL`'s |
+| `trustHosts(hosts)` | global, except in `local` and `testing` | 400 for a host that is not `APP_URL`'s or one of its subdomains ([Hosts](#hosts)) |
 | `cors(options)` | global | Cross-origin requests to `/api/*` from any origin, preflight included ([CORS](#cors)) |
 | `maintenance()` | global | 503 while `npx mimar down` is in effect ([Error handling](errors.md#maintenance-mode)) |
 | `spoofMethod()` | global | Routes a form POST with `_method` as PUT, PATCH or DELETE |
@@ -58,6 +58,15 @@ Stacks offer `append`, `prepend`, `remove`, `replace`, `before(target, …)` and
 | `authVia(resolve)` | route | Signs in the user a request's token names, for that request ([Authentication](authentication.md#api-tokens)) |
 
 The [health route](health.md) (`routing.health('/up')`) is answered before any middleware.
+
+## Hosts
+
+`trustHosts(hosts)` answers 400 to a request for a host not in its list. `example.com` is that host only; `*.example.com` is any of its subdomains, not `example.com` itself. The global stack has `trustHosts([host, '*.' + host])` for `APP_URL`'s host in every environment except `local` and `testing`, so links built from the request's host can only name your site. To serve one host and no subdomains, replace it:
+
+<!-- snippet -->
+```ts
+middleware.global.replace(trustHosts, trustHosts(['shop.example.com']))
+```
 
 ## CORS
 
