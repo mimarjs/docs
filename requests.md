@@ -45,7 +45,7 @@ const bytes = await request.bytes()
 const stream = request.stream()
 ```
 
-A body that is too large, malformed JSON, or JSON that is nested too deeply is answered (413 or 400) before your handler runs.
+A body that is too large, malformed JSON, or JSON that is nested too deeply is answered (413 or 400) before your handler runs. Reading stops the moment a body passes its limit, and the answer goes out at once. An error answer sent while the client is still sending its body closes the connection after it, so the rest is never read.
 
 A body is read by its media type, the part of `Content-Type` before `;`: JSON for `application/json` and types ending in `+json`, a form for `application/x-www-form-urlencoded` and `multipart/form-data`. Anything else is not parsed. An index in a field name may leave holes (`tags[5]` alone); all the lists of a form together hold at most `fields` items (1,000 by default), holes included, past which the answer is 413.
 
