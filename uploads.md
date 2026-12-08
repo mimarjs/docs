@@ -34,7 +34,7 @@ The form needs `enctype="multipart/form-data"`.
 | `isImage()`, `dimensions()` | Whether it is an image that cannot run script (SVG counts only with `isImage({ svg: true })`), and its width and height |
 | `bytes()`, `stream()` | The contents |
 
-A process that stops in the middle of a request (killed, out of memory, cut off by a deploy) cannot remove its temporary copies. An upload clears them away: the folders in `<tmpdir>/mimar-uploads` that the framework made and in which nothing has changed for an hour. It looks at most once an hour, and a `.swept` file in the folder records when it last did. A handler that keeps an upload for more than an hour without touching it should copy it somewhere first, with `file.store()`.
+A process that stops in the middle of a request (killed, out of memory, cut off by a deploy) cannot remove its temporary copies. An upload clears them away: the folders in `<tmpdir>/mimar-uploads` that the framework made and in which nothing has changed for an hour. It looks at most once an hour, and a `.swept` file in the folder records when it last did; only that file's time changes, and if a link or a folder has its name, the sweep leaves it alone and does not run. A handler that keeps an upload for more than an hour without touching it should copy it somewhere first, with `file.store()`.
 
 ## Rules
 
