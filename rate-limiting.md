@@ -39,6 +39,8 @@ Each route has its own counter; routes with the same `name` share one.
 
 An IPv6 client counts by its /64, the block of addresses one subscriber is given, so sending from another of its addresses does not start a new count. An IPv4 address counts as itself, also when it arrives written as IPv6 (`::ffff:203.0.113.9`).
 
+A key you return is only as good as what it is read from. `x-api-key` in the example above is a fair key once something earlier in the stack has checked it, such as middleware that refuses keys it does not know; unchecked, a caller who sends a new value with every request gets a new count every time. A key from the authenticated client, such as `'user'` with [API tokens](authentication.md#api-tokens), cannot be changed that way.
+
 ## Limiting anything
 
 <!-- snippet -->
