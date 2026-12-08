@@ -46,7 +46,7 @@ Stacks offer `append`, `prepend`, `remove`, `replace`, `before(target, …)` and
 | --- | --- | --- |
 | `securityHeaders()` | global | `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`; HSTS on https |
 | `trustHosts(hosts)` | global, in production | Refuses requests for hosts other than `APP_URL`'s |
-| `cors(options)` | global | Cross-origin requests to `/api/*` from any origin, preflight included |
+| `cors(options)` | global | Cross-origin requests to `/api/*` from any origin, preflight included ([CORS](#cors)) |
 | `maintenance()` | global | 503 while `npx mimar down` is in effect ([Error handling](errors.md#maintenance-mode)) |
 | `spoofMethod()` | global | Routes a form POST with `_method` as PUT, PATCH or DELETE |
 | `encryptCookies()` | web | Decrypts incoming cookies and encrypts outgoing ones |
@@ -58,6 +58,12 @@ Stacks offer `append`, `prepend`, `remove`, `replace`, `before(target, …)` and
 | `authVia(resolve)` | route | Signs in the user a request's token names, for that request ([Authentication](authentication.md#api-tokens)) |
 
 The [health route](health.md) (`routing.health('/up')`) is answered before any middleware.
+
+## CORS
+
+`cors()` takes `paths` (default `/api/*`), `origins` (default `*`, any), `methods`, `headers`, `exposedHeaders`, `credentials` and `maxAge`. With `credentials: true`, name the origins: `cors({ origins: ['https://app.example.com'], credentials: true })`. Credentials with `*`, given or by default, throw when the middleware is made, because any site could then read responses made with the visitor's cookies.
+
+With a list of origins, every answer on those paths carries `Vary: Origin`, refused origins and requests without an `Origin` included, added to any `Vary` the response already has. A shared cache then keeps the answer for each origin apart.
 
 ## Coming from Laravel
 
