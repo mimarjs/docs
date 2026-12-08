@@ -51,6 +51,7 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Logging](logging.md) | Structured logs, channels, levels, redaction |
 | [Tracing](tracing.md) | Spans of every request, query and job, sent to an OpenTelemetry collector; the tracing channels |
 | [Health checks](health.md) | The health route for load balancers: checks of the database, cache, queue and Redis, your own, timeouts |
+| [Security](security.md) | Reporting a vulnerability, supported versions, the protective defaults and how to turn each off, the areas that matter and their tests, releases and the dependency audit |
 | [Authentication](authentication.md) | Signing in and out, protecting routes, "remember me", API tokens |
 | [Authorization](authorization.md) | Policies, `authorize` and `can`, 403 and 404, authorizing input |
 | [Resetting passwords](passwords.md) | Reset links by mail, without revealing who has an account |

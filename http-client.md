@@ -278,9 +278,11 @@ export async function deliverWebhook(endpoint: string, event: object) {
 A safe client:
 
 - requests `http://` and `https://` URLs only, and refuses a host written as an address that is not public, in any form (`127.1`, `0x7f.1`, `2130706433`, `[::ffff:127.0.0.1]`);
-- resolves the host once, refuses it when any of its addresses is private, loopback, link-local, multicast, reserved or a metadata address (IPv4 and IPv6, including IPv4 addresses inside IPv6 ones), and connects to the address it checked, so a DNS answer that changes in between cannot send it elsewhere;
-- checks every redirect the same way;
+- resolves the host once, refuses it when any of its addresses is private, loopback, link-local, multicast, reserved or a metadata address (IPv4 and IPv6, including IPv4 addresses inside IPv6 ones and addresses with a zone such as `fe80::1%eth0`), and the Azure platform address `168.63.129.16`, and connects to the address it checked, so a DNS answer that changes in between cannot send it elsewhere;
+- checks every redirect the same way, and closes a redirect's connection without reading its body;
 - stops reading a response larger than 10 MB: `http.safe({ maxResponseSize: '50mb' })` changes the limit.
+
+A redirect to another origin drops the `Authorization`, `Cookie` and `Proxy-Authorization` headers, as fetch does. Any other header you set, such as `X-Api-Key` or a webhook signature, goes on to the new origin, and so does the body of a 307 or 308 redirect: put a secret that belongs to one host in `Authorization`, or sign the body instead of sending a key. A redirect from `https://` to `http://` is followed, as fetch follows it.
 
 A refused request rejects with `BlockedRequestError` and is never sent:
 

@@ -40,14 +40,16 @@ Every value is escaped for the place it lands in, so text typed by a visitor can
 | Where | What happens |
 | --- | --- |
 | Element text | `<`, `>`, `&`, quotes are escaped |
-| A quoted attribute | Escaped; in `href`, `src`, `action` and the other URL attributes, a value that starts the URL must be `http`, `https`, `mailto`, `tel` or relative, or it becomes `about:invalid#unsafe` (no `javascript:` links) |
+| A quoted attribute | Escaped. In `href`, `src`, `action` and the other URL attributes, the whole value is checked, static text and values together: `href="${base}${path}"` is checked as one URL. If its scheme is not `http`, `https`, `mailto`, `tel` or `cid` (or there is none), the whole value becomes `about:invalid#unsafe` (no `javascript:` links) |
 | Inside a tag | An object of attributes: `<input ${{ name: 'email', required: true, disabled: false }}>` (`true` writes the bare name, `false` and `null` leave it out) |
-| Inside `<script>` | JSON that cannot end the script element |
-| `<title>`, `<textarea>` | Escaped as text |
+| Inside `<script>` | A complete JSON literal, quotes included, that cannot end the script element: write `const name = ${name}`, not `const name = "${name}"`, which is refused |
+| `<title>`, `<textarea>`, `<noscript>`, `<iframe>`, `<xmp>` | Escaped as text |
 
 `null`, `undefined` and `false` render nothing; arrays are joined; an `Html` value (from `html`) is inserted as it is.
 
-Some places cannot be made safe by escaping, and a value there throws an error that says what to do instead: an event handler attribute (`onclick="…"`), an unquoted attribute, an attribute name, an HTML comment, `<style>`.
+Some places cannot be made safe by escaping, and a value there throws an error that says what to do instead: an event handler attribute (`onclick="…"`), `srcdoc`, an unquoted attribute, an attribute name, a tag name (`<${tag}>`, `<h${level}>`), an HTML comment, `<!doctype …>`, `<![CDATA[ … ]]>`, `<style>`. For a tag that varies, write each tag out and choose between two templates: ``${link ? html`<a …>` : html`<button …>`}``. For `srcdoc`, serve the page at its own URL and use `src`. In `<meta http-equiv="refresh" content="0; url=${next}">`, the URL is checked like `href`.
+
+Inside `<script>`, do not put a value inside a JavaScript string, template literal or comment either: `html` cannot see those. `style="${…}"` escapes the value but does not check the CSS, and `url(…)` there can load from any host, so a value in `style` must not come from visitors.
 
 `html.raw(text)` inserts text without escaping. It is the one thing to search for in a security review.
 

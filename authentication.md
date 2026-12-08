@@ -121,17 +121,21 @@ export async function store(request: HttpRequest) {
 
 **On failure**, it throws a validation error on `email`: "These credentials do not match our records." The message is the same for an unknown address and a wrong password. The time taken is the same as well: when no user matches, a stand-in hash is checked. The form goes back with the error, and the password is never flashed back into it.
 
+An account whose stored password is not an Argon2 hash (empty, a placeholder, or a bcrypt hash imported from Laravel) cannot sign in with a password. Sign-in fails for it as for an unknown address, with the same message in the same time. The application reports it once, as `E_INVALID_HASH`, naming the user. Give such an account a new password through a reset link.
+
 **On success**, it signs the user in:
 
 - **A new session id.** A session id planted before sign-in is worth nothing after it.
 - **A rehash.** When `HASH_COST` changed since the password was stored, the password is hashed again with the new cost.
 - **"Remember me".** With `remember: true`, it sets a long-lived encrypted cookie that signs the user in again when the session has ended.
 
+One remember token serves all of a user's devices. Signing out on one device gives the user a new token, which ends "remember me" on every device; sessions already open stay signed in. The cookie is not renewed when it signs the user in. A copied cookie works for `AUTH_REMEMBER_LIFETIME` (400 days), until the user signs out or changes the password, as in Laravel.
+
 `v.password()` gives a [`Password`](hashing.md), which cannot be logged by accident. Its `min(1)` replaces the eight-character minimum that a new password needs.
 
-Throttling is not hidden in the framework. The handler counts the tries itself with [`rateLimit`](rate-limiting.md), so you can see and change the limit.
+Throttling is not hidden in the framework. The handler counts the tries itself with [`rateLimit`](rate-limiting.md), so you can see and change the limit. The example counts tries per address and IP address together. That does not slow one IP address trying one password against many addresses; add a second limit per IP address for that: ``rateLimit.hit(`login-ip:${request.ip}`, { perMinute: 30 })``.
 
-`auth.redirectIntended(handler)` sends the user back to the page they asked for before they were sent to sign in. With no such page, it uses the handler you name.
+`auth.redirectIntended(handler)` sends the user back to the page they asked for before they were sent to sign in. With no such page, it uses the handler you name. It goes only to a path on this site: a remembered value that does not start with a single `/`, such as `//other.site` or `/\other.site`, is ignored.
 
 `auth.login(user)` signs in a user you have already checked, such as one who just registered:
 
@@ -165,6 +169,8 @@ The `password()` column hashes the `Password` before the row is written. `confir
 
 - It ends the session and starts a new one, with a new CSRF token.
 - It clears the "remember me" cookie and gives the user a new remember token, so a stolen cookie stops working too.
+
+With the `cookie` [session driver](session.md#drivers) the whole session is in the cookie, so signing out cannot end a copy of it. A copy keeps the user signed in until it expires, and each request made with it renews it, so a session in use lives on. Only a password change ends it. Applications that need sign-out to end a session everywhere use `database` (the default), `file` or `redis`.
 
 ## Reading the user
 
@@ -203,7 +209,7 @@ await auth.updatePassword(user, form.password)        // a Password: hashed, sav
 await auth.logoutOtherDevices(form.currentPassword)   // checks the password, then signs out every other device
 ```
 
-The session keeps a short digest of the password hash. When the password changes, every other session and every "remember me" cookie stops working at its next request, while the browser that made the change stays signed in. `logoutOtherDevices()` throws a validation error on `password` when the password given is wrong.
+The session keeps a short digest of the password hash. When the password changes, every other session and every "remember me" cookie stops working at its next request, while the browser that made the change stays signed in. `logoutOtherDevices()` throws a validation error on `password` when the password given is wrong, and says the password is incorrect for an account whose stored password is not a hash. Changing the password, with either call, also ends the user's [password reset](passwords.md) link.
 
 ## API tokens
 
@@ -248,7 +254,7 @@ export default (route: Router) => {
 
 A client posts `{ "email", "password", "deviceName" }` to `/api/tokens`. It gets back `201 { "data": { "token": "…" } }` and sends that token with each request as `Authorization: Bearer …`. A token is `prefix.secret`, and the server never stores it. The `api_tokens` table keeps the prefix, which finds the row, and the SHA-256 of the whole token, which checks it.
 
-The handler allows five wrong passwords a minute for one address from one IP. An unknown address takes as long as a wrong password and gets the same answer. A missing, wrong or revoked token is a 401, the same as no token. Routes under `/api` answer JSON.
+The handler allows five wrong passwords a minute for one address from one IP. It checks the password with `auth.validate()`, so an unknown address, a wrong password and an account without a usable password take the same time and get the same answer. Tokens do not expire, and changing a password does not revoke them. To revoke them too, delete the user's tokens where the password changes: `await ApiToken.query().where('userId', user.id).delete()`. A missing, wrong or revoked token is a 401, the same as no token. Routes under `/api` answer JSON.
 
 `authVia(resolve)` is what `apiToken` is made of. It signs in whoever a request's token names, for that one request. You give it a function that finds the user, or returns `null`, and put it in front of `authenticate()`.
 
@@ -395,6 +401,7 @@ test('signing in', async (app) => {
 | `withAuth((auth) => …)` | `auth.session(User, { username })`, `auth.pages({ login, home, verificationNotice })`, `auth.mail({ reset, verify })` |
 | `auth.attempt(credentials, { remember })` | Signs in when the password matches; validation error otherwise |
 | `auth.login(user, { remember })` | Signs `user` in |
+| `auth.validate(credentials)` | The user when the password matches, else `null`; signs nobody in |
 | `auth.logout()` | Signs out, with a new session |
 | `auth.redirectIntended(handler, params?)` | A redirect to the page the user asked for, else to `handler` |
 | `auth.updatePassword(user, password)` | Saves a new password; other devices are signed out |
@@ -414,6 +421,7 @@ test('signing in', async (app) => {
 | `Auth::logout()` with `$request->session()->invalidate()` | `auth.logout()`, which does both |
 | `redirect()->intended(route('dashboard'))` | `auth.redirectIntended(dashboard.show)` |
 | `Auth::logoutOtherDevices($password)` | `auth.logoutOtherDevices(password)` |
+| `Auth::validate($credentials)` | `auth.validate(credentials)`, which returns the user or `null` |
 | `middleware('auth')`, `guest`, `verified` | `authenticate()`, `guest()`, `verified()` |
 | `php artisan install:api`, Sanctum personal access tokens | `npx mimar install:api`, which writes the token code into the application |
 | Breeze's controllers | Your handlers, as in the [blog example](https://github.com/mimarjs/examples/tree/main/blog) |

@@ -34,6 +34,10 @@ Static segments win over parameters, and parameters over the rest of the path, w
 
 Constrain a parameter with `.where('post', where.number)`; other constraints are `where.uuid`, `where.ulid`, `where.in('a', 'b')` and `where.matches(/…/)`. A parameter that fails its constraint means the route does not match.
 
+`request.path` is the path the router matched: repeated slashes are collapsed and percent-encoded letters, digits and `-._~` are decoded, so `//admin//users` and `/%61dmin/users` both read `/admin/users`. `request.url` keeps the path as sent. A GET or HEAD with a trailing slash is answered 308 with the same path without it, always a path on your site.
+
+Parameters arrive decoded: `/files/..%2Fsecret` gives `{name}` the value `../secret`. Never join a parameter to a folder yourself; use `route.static()` or a [storage disk](storage.md), which keep a path inside their root.
+
 ## Registering routes
 
 <!-- snippet -->
@@ -69,7 +73,7 @@ signedRoute(unsubscribe.show, { user: 7 })       // checked with validateSignatu
 temporarySignedRoute(downloads.show, '30 minutes', { file: 'report.pdf' })
 ```
 
-A model passed as a parameter gives its `id`. `npx mimar route:list` shows every route.
+A model passed as a parameter gives its `id`. `route()` refuses a parameter that is empty, `.` or `..` (for `{path...}`, any segment that is) with `E_INVALID_ROUTE_PARAMETER`, so a value cannot change which path a link points at. `npx mimar route:list` shows every route.
 
 ## Safety limits
 

@@ -52,11 +52,13 @@ Validation uses the same mechanism: `.withErrors({...})` and `.withInput()` on a
 
 | `SESSION_DRIVER` | Keeps sessions |
 | --- | --- |
-| `cookie` (default) | In the cookie itself, encrypted. Needs no storage, so it suits several servers, but a cookie holds at most 4096 bytes: a larger session fails with a message saying so. |
-| `database` | In a database table, one row per session. Sessions survive a restart and are shared by every server that uses the database. |
+| `database` (default) | In a database table, one row per session. Sessions survive a restart and are shared by every server that uses the database. |
+| `cookie` | In the cookie itself, encrypted. Needs no storage, so it suits several servers, but a cookie holds at most 4096 bytes: a larger session fails with a message saying so. Nothing is kept on the server, so signing out cannot end a copy of the cookie: it keeps working until it expires, and each request renews it. |
 | `file` | In `storage/framework/sessions`, one file per session. Sessions survive a restart. |
 | `memory` | In the process, for tests. |
 | `redis` | In [Redis](redis.md), one entry per session, which Redis removes when it expires. Shared by every server that uses that Redis. |
+
+Signing out ends a session of the `database`, `file` or `redis` driver wherever its cookie was copied. When sign-out must end a session everywhere, use one of them, not `cookie`.
 
 The `database`, `file` and `redis` drivers merge each request's changes into what is stored, so two requests of one visitor that change different keys both keep their change. A package adds a driver with `app.session().extend('dynamo', (config) => store)` from its service provider, and can check it with `testSessionDriver` from `mimarjs/testing/conformance`.
 
@@ -78,10 +80,12 @@ export default defineMigration(async () => {
 | Column | Holds |
 | --- | --- |
 | `id` | The session id, the primary key |
-| `user_id` | A nullable, indexed key of the signed-in user (not filled yet) |
+| `user_id` | The signed-in user's id when it is a whole number, written on each save; null for a guest. With it an application can list a user's sessions, or delete their rows to sign the user out everywhere. Nullable and indexed |
 | `ip_address`, `user_agent` | The client's address and the first 1000 characters of its `User-Agent`, from the last request |
 | `payload` | The session's values, as JSON |
 | `last_activity` | When the session was last used, in Unix seconds; indexed |
+
+Without the table, a request that uses the session fails with `E_NO_SESSION_TABLE`, which names the table and says to call `session.createTable()` in a migration.
 
 A session expires `SESSION_LIFETIME` after `last_activity`. The lifetime is applied when a session is read, not stored with it, so shortening `SESSION_LIFETIME` also shortens the sessions already in the table. Expired rows are deleted on about one request in fifty.
 
@@ -99,8 +103,8 @@ An unknown `SESSION_CONNECTION`, or the driver without the `redis` package, stop
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `SESSION_DRIVER` | `cookie` | See above |
-| `SESSION_LIFETIME` | `120 minutes` | How long an idle session lives |
+| `SESSION_DRIVER` | `database` | See above |
+| `SESSION_LIFETIME` | `120 minutes` | How long an idle session lives. A session in use does not expire: as in Laravel, there is no limit on its total age |
 | `SESSION_EXPIRE_ON_CLOSE` | `false` | End the session when the browser closes |
 | `SESSION_COOKIE` | `<app-name>-session` | The cookie's name |
 | `SESSION_DOMAIN`, `SESSION_PATH` | none, `/` | The cookie's scope |
@@ -122,6 +126,10 @@ return json({}).withoutCookie('theme')
 
 Cookies are `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` on https, unless the options say otherwise. `{ raw: true }` sets a cookie as it is, for one that a script or another service must read.
 
+A cookie a browser would misread or refuse is an error, `E_INVALID_COOKIE`, when the response is sent: a `path` or `domain` with `;`, a control character or a non-ASCII character; a `maxAge` that is not a whole number of seconds; `sameSite: 'none'` on a cookie that is not secure; a `__Secure-` cookie that is not secure; and a `__Host-` cookie that is not secure, has a domain, or has a path other than `/`.
+
+On https, give the session cookie the `__Host-` prefix: `SESSION_COOKIE=__Host-my-shop-session`. Browsers then refuse that cookie from a sibling subdomain, which could otherwise plant a session cookie of its own and sign the visitor in to an account it controls. The prefix needs `SESSION_SECURE_COOKIE=true`, no `SESSION_DOMAIN`, and `SESSION_PATH=/`.
+
 ## Testing
 
 <!-- snippet -->
@@ -133,6 +141,8 @@ response.assertJson({ visits: 3 }).assertSessionHas('visits', 3)
 
 `app.session()` reads the test client's current session; `withCookie(name, value)` sends an encrypted cookie, `withUnencryptedCookie` a raw one; `assertCookie`, `assertCookieMissing` and `assertCookieExpired` check what a response set.
 
+Tests keep sessions in memory: `createTestApp()` and `defineTests()` set `SESSION_DRIVER=memory`, as Laravel's `phpunit.xml` sets `array`. To test with another driver, name it in the tests' `env`.
+
 ## Coming from Laravel
 
-The same drivers, variable names and methods (`put`, `pull`, `forget`, `flash`, `regenerate`, `invalidate`), through `session` and `flash` instead of `$request->session()`. The default driver is `cookie` rather than `database`, so a new application needs no table for its sessions. `session.createTable()` in a migration makes the table that Laravel's sessions migration makes.
+The same drivers, variable names and methods (`put`, `pull`, `forget`, `flash`, `regenerate`, `invalidate`), through `session` and `flash` instead of `$request->session()`. The default driver is `database`, as in Laravel, and the starter's first migration makes its table; `session.createTable()` in a migration makes the table that Laravel's sessions migration makes.

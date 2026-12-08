@@ -86,7 +86,7 @@ export async function shipped(user: User, orderId: number) {
 }
 ```
 
-`send()` resolves once the mailer accepted the message, with the provider's id when it gives one. Every address is checked first: one that is not an email address throws `InvalidAddressError`, and nothing is sent. A mailer that fails throws `MailTransportError`, with the provider's error as its `cause`. Bcc recipients receive the message without being named in it.
+`send()` resolves once the mailer accepted the message, with the provider's id when it gives one. Every address is checked first: one that is not an email address throws `InvalidAddressError`, and nothing is sent. A domain beyond ASCII is converted (`exämple.com` is sent as `xn--exmple-cua.com`) and must then be a host name; look-alike punctuation such as a full-width comma, control characters and right-to-left marks are refused. A mailer that fails throws `MailTransportError`, with the provider's error as its `cause`. Bcc recipients receive the message without being named in it.
 
 `mail.mailer('ses').to(user)` sends one message through another mailer than `MAIL_MAILER`.
 

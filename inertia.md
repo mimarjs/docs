@@ -241,6 +241,8 @@ Each time `OrderStatusChanged.dispatch({ orderId })` broadcasts for that order, 
 
 `.on()` refuses an event that is not broadcast, and a payload its `on` gives no channel for. A live prop that listens for nothing fails the response, saying so.
 
+Build a live prop's channels from a loaded model, as `findOrFail` does above, not from a route parameter: a parameter with a character a channel name cannot have, such as a space or a colon, fails the response with a 500 while it is rendered. The event behind a live prop still sends its whole payload to every subscriber of its channel, unless `with` trims it.
+
 The page subscribes through Echo, so a private channel needs a callback in `routes/channels.ts` that lets the user in. Inertia's client does the rest:
 
 - Events that arrive together cause one request. `.throttle('5 seconds')` makes a prop wait at least that long between reloads.

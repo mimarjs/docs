@@ -53,14 +53,14 @@ The column is hidden, so a model turned into JSON never contains it. A form that
 
 A higher cost makes stolen hashes slower to crack, and signing in slower too. `low` is for tests, where every user the factories create is hashed. With `APP_ENV=production` it is a startup warning.
 
-When you change the cost, stored hashes keep working: each hash records the parameters it was made with. `auth.attempt()` hashes a user's password again with the new cost the next time they sign in. `hash.needsRehash(hashed)` tells your own code the same.
+When you change the cost, stored hashes keep working: each hash records the parameters it was made with. `auth.attempt()` hashes a user's password again with the new cost the next time they sign in. `hash.needsRehash(hashed)` tells your own code the same. `hash.check()` refuses a stored hash with parameters out of range (more than 1 GiB of memory, more than 16 passes or lanes, a salt shorter than 8 bytes or a hash shorter than 16) with `E_INVALID_HASH`, so one altered row cannot make a sign-in exhaust the server.
 
 ## Reference
 
 | Function | Does |
 | --- | --- |
 | `hash.make(password)` | A new `PasswordHash`, with a random salt |
-| `hash.check(password, hashed)` | Whether the password matches, in constant time |
+| `hash.check(password, hashed)` | Whether the password matches, in constant time. A stored value that is not an Argon2 hash (empty, a placeholder, a bcrypt hash) throws `E_INVALID_HASH` instead of answering false; `auth.attempt()` treats such an account as one without a password |
 | `hash.needsRehash(hashed)` | Whether the hash was made with another cost or algorithm |
 | `new Password(text)`, `password.expose()` | Wraps text; gives it back |
 | `Hasher` | The class behind `hash`, from the container: `app.resolve(Hasher)` |
