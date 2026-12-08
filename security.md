@@ -27,18 +27,24 @@ Every setting starts at its safe value. Each protection can be turned off where 
 | Every cookie is encrypted and bound to its name | On, `encryptCookies()` in the `web` stack | `encryptCookies({ except: ['name'] })`, or `{ raw: true }` when setting one cookie ([Session](session.md)) |
 | Cookies are `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` on https | On | The cookie's options; `SESSION_SECURE_COOKIE`, `SESSION_SAME_SITE` for the session cookie |
 | Forms from other sites are refused with 419 | On, `csrf()` in the `web` stack | `csrf({ except: ['/webhooks/*'] })` ([CSRF protection](csrf.md)) |
-| Request bodies are limited: 2 MB of body, 16 MB of uploads, 1,000 fields, 20 files, JSON 32 levels deep | On, every route | `.limits({ body: '10mb' })` on a route ([Routing](routing.md#safety-limits)) |
-| A route that takes longer than 30 seconds answers 503 and its signal aborts | On, every route | `.timeout('5 minutes')`, or `.timeout(false)` ([Routing](routing.md)) |
+| Request bodies are limited: 2 MB of body, 16 MB of uploads, 1,000 fields, 20 files, JSON 32 levels deep, in middleware, mounted handlers and `request.stream()` too; a body is refused the moment it passes a limit, and the connection closes | On, every route | `.limits({ body: '10mb' })` on a route ([Routing](routing.md#safety-limits)) |
+| A route that takes longer than 30 seconds, reading its body included, answers 503 and its signal aborts | On, every route | `.timeout('5 minutes')`, or `.timeout(false)` ([Routing](routing.md)) |
 | An input cannot be validated until it says who may send it | On | `.authorize(anyone)` ([Validation](validation.md)) |
 | A guest never reaches a policy ability; an ability that answers anything but `true` or an allowing decision denies | On | `allowGuests(ability)` ([Authorization](authorization.md)) |
 | Sign-in takes the same time and says the same thing for an unknown address and a wrong password; a reset link request does not reveal whether an account exists | On | None |
 | Passwords are hashed with Argon2id at 64 MiB and 3 passes | On | `HASH_COST` ([Hashing](hashing.md)); `low` is for tests and a startup warning in production |
-| `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, and HSTS on https | On, `securityHeaders()` in the global stack | `securityHeaders({ hsts: false, frameOptions: false })`, or remove it ([Middleware](middleware.md)) |
-| Requests for a host other than `APP_URL`'s are refused | On in production, `trustHosts()` | Replace it with your list of hosts ([Middleware](middleware.md)) |
-| `X-Forwarded-*` headers are ignored | On | `TRUSTED_PROXIES` ([Deployment](deployment.md)) |
+| `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, and HSTS on https; the first three also on the health route and on answers made before the global stack | On, `securityHeaders()` in the global stack | `securityHeaders({ hsts: false, frameOptions: false })`, or remove it ([Middleware](middleware.md)) |
+| Requests for a host other than `APP_URL`'s or its subdomains are refused | On except in `local` and `testing`, `trustHosts()` | Replace it with your list (`example.com`, `*.example.com`) ([Middleware](middleware.md#hosts)) |
+| `cors()` never allows credentials for any origin | On | A list of origins ([Middleware](middleware.md#cors)) |
+| `X-Forwarded-*` headers are ignored, and always for `app.fetch()` | On | `TRUSTED_PROXIES` ([Deployment](deployment.md)) |
+| Only the framework's errors and errors with a `render()` method show their status and message; any other error is a reported 500 | On | Extend `HttpError` ([Errors](errors.md#how-an-error-becomes-a-response)) |
 | Redirects go only to this site | On, `redirect()` and `back()` | `redirect.away(url)` for a target you chose ([Responses](responses.md)) |
 | Files from a disk are sent with `nosniff`, and a page, SVG or XML file in a sandbox | On | None ([File storage](storage.md)) |
-| Paths given to a disk never leave its root | On | None |
+| Dotfiles are not served from `public/` or `route.static()`, except under `.well-known/` | On | A route of your own ([Routing](routing.md#registering-routes)) |
+| Paths given to a disk never leave its root, and Windows device names are refused on every system | On | None |
+| `image()` takes raster images only, never SVG | On | `.image({ svg: true })` ([File uploads](uploads.md)) |
+| A stored job is at most 16 MB | On | None: pass ids ([Queues](queues.md)) |
+| A workflow's resume and webhook URLs resume only the run that made them | On | `{ run: null }` ([Workflows](workflows.md#resume-urls)) |
 | Commands that delete data ask for confirmation in production | On | `--force` ([Console commands](console.md)) |
 | The WebSocket server accepts browsers only from `APP_URL`'s host, messages up to 10,000 bytes, and a limited number of channels per connection | On | `allowedOrigins`, `maxMessageSize` and the other limits of the application in `config/reverb.ts` ([The WebSocket server](websockets.md)) |
 
@@ -55,7 +61,7 @@ The framework cannot know these:
 - Keep `APP_KEY` secret, different in each environment, and never shared between two applications. Everything encrypted or signed (cookies, sessions, signed URLs, encrypted columns) depends on it ([Encryption](encryption.md)).
 - Check a column name that comes from a request against a list before giving it to `orderBy`, `select`, `groupBy` or `where`. Names are always quoted, so they cannot inject SQL, but any column of the table could be sorted on ([Query builder](queries.md)).
 - Validate values from a JSON body to the column's type before they reach `where`.
-- Authorize what a job, a workflow or a resume URL acts on: a stored job or a URL is input like any other.
+- Authorize what a job, a workflow or a resume URL acts on: a stored job or a URL is input like any other. A resume URL can be requested again while its run waits, so give it `expires` when it goes by mail. Values set with `context.set()` travel with a job readable and unsigned; anything access depends on goes in `context.setHidden()` ([Queues](queues.md)).
 - Keep the Redis server, the queue's store and the database reachable only by the application's own processes.
 
 ## Areas and their tests
