@@ -53,7 +53,7 @@ Some places cannot be made safe by escaping, and a value there throws an error t
 
 Inside `<script>`, a value inside a JavaScript string, template literal, comment or regular expression is refused: put it in the code and join it there, `"Hello, " + ${name}`. A value in the code of a template literal's `${…}` is fine. A script whose `type` is neither JavaScript nor JSON, such as `text/x-template`, is not read as JavaScript.
 
-Inside `<svg>` and `<math>`, a value is refused in `<script>` and `<style>` (a browser reads character references there; put the value in a `data-` attribute, or the script outside the `<svg>`), next to the `]]>` of a CDATA section, in the `encoding` of `<annotation-xml>`, and in an object of attributes on `<font>`. After markup that browsers may read in more than one way there, such as an end tag without its start tag, elements closed out of order or a table, every later value in the template is refused: close each element inside `<svg>` or `<math>` with its own end tag. An `Html` value inserted inside `<svg>`, `<math>` or `<noscript>` is read again for that place, and refused where a browser would read it differently.
+Inside `<svg>` and `<math>`, a value is refused in `<script>` and `<style>` (a browser reads character references there; put the value in a `data-` attribute, or the script outside the `<svg>`), next to the `]]>` of a CDATA section, in the `encoding` of `<annotation-xml>`, and in an object of attributes on `<font>`. After markup that browsers may read in more than one way there, such as an end tag without its start tag, elements closed out of order or a table, every later value in the template is refused: close each element inside `<svg>` or `<math>` with its own end tag. So is every value after an `<svg>` or `<math>` inside a `<select>`, where browsers differ on whether it starts SVG or MathML content. An `Html` value inserted inside `<svg>`, `<math>` or `<noscript>`, or one that opens them, `<script>`, `<style>`, `<textarea>`, `<title>` or another element whose content is not markup, is read again for that place, and refused where a browser would read it differently.
 
 A browser that runs scripts ends `<noscript>` at the first `</noscript`, even inside a comment, an attribute or a `<style>`. So inside `<noscript>`, a value cannot follow `<` or `</`, and after a `</noscript` that is not in the element's text, every later value is refused.
 
@@ -91,7 +91,7 @@ route.get('/posts/{post}', posts.show).head({ og: { type: 'article' } })        
 head.merge({ title: post.title, description: post.excerpt, canonical: true })          // the handler
 ```
 
-`canonical: true` is the page's URL without its query string, on the scheme, host and port of `APP_URL`, never on the request's `Host` header.
+`canonical: true` is the page's URL without its query string, on the scheme, host and port of `APP_URL`, never on the request's `Host` header. A path in `APP_URL` is not kept, as in route URLs and the links in mail, and an `APP_URL` that is not an http or https URL fails with `E_INVALID_APP_URL`.
 
 `head.with(markup)` writes the head tags followed by `markup`, such as the tags of a page rendered on the server. A title, a meta tag of the same name or property, or a canonical link in `markup` takes the place of the one `head()` would write.
 
