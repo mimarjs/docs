@@ -286,7 +286,7 @@ The first read claims the token, as a wait does. Values that arrive while the ru
 
 The URLs point at `/_workflow/resume`, which the application answers when it has workflows, outside the `web` and `api` middleware. They are signed with `APP_KEY`, so nobody can change the token, the value or the run. `expires` is a duration from now or a `Temporal.Instant`; without it, a URL works for as long as its run owns the token. Making a URL saves nothing, so it may be made outside a step.
 
-A URL made inside a workflow, in a step or in the workflow's own code, is for that run: it resumes the run only while the run owns the token, and answers 404 after it, even when a later run waits on the same token. Last month's link cannot approve this month's request. Outside a workflow, `{ run: id }` binds a URL to a run the same way. Without it, or with `{ run: null }`, a URL is for whichever run owns the token when it is requested.
+A URL made inside a workflow, in a step or in the workflow's own code, is for that run: it resumes the run only while the run owns the token, and answers 404 after it, even when a later run waits on the same token. Last month's link cannot approve this month's request. Outside a workflow, `{ run: id }` binds a URL to a run the same way. Without it, or with `{ run: null }`, a URL is for whichever run owns the token when it is requested. A job or a mail that a step dispatches runs outside the workflow, so a URL it builds itself is not bound: build the URL in the step and pass it along, or pass `{ run: run.id }`.
 
 Mail scanners may open the links in an email. For a decision that must be the reader's own, link to a page of yours whose button posts a form, and resume the run in its handler.
 
@@ -567,7 +567,7 @@ Times are stored as milliseconds since 1970, in UTC.
 
 ### Your own store
 
-A package adds a store from its service provider. The store implements `WorkflowStore` from `mimarjs/workflow`: creating runs (once per `unique` key), claiming a run's lease only when it is free or has run out, saving a step result under the lease, giving each token one owner and keeping the values resumed for it (`wait`, `stopWaiting`, `resume`, which keeps a value given for one run only while that run owns the token, `waiting`), releasing the lease with how the advance ended, and finding and listing runs.
+A package adds a store from its service provider. The store implements `WorkflowStore` from `mimarjs/workflow`: creating runs (once per `unique` key), claiming a run's lease only when it is free or has run out, saving a step result under the lease, giving each token one owner and keeping the values resumed for it (`wait`, `stopWaiting`, `resume`, which keeps a value given for one run only while that run owns the token, `waiting`), releasing the lease with how the advance ended, and finding and listing runs. A `resume` that ignores its fourth argument, the run, lets a URL bound to one run resume another without any error; the conformance suite below checks it.
 
 <!-- snippet -->
 ```ts
