@@ -55,6 +55,8 @@ route.fallback(notFound)
 
 Each registration returns the route for per-route settings: `.middleware(…)`, `.without(factory)`, `.where(…)`, `.limits({ body: '10mb' })`, `.timeout('5 minutes' | false)`.
 
+`route.static()` and the `public/` folder serve files as they are, but never a dotfile: a path with a segment that starts with `.` (`/.env`, `/.git/config`, `/css/.cache`) is 404, whatever its spelling (`/%2eenv`). `.well-known/` is the exception, for files such as `/.well-known/security.txt`. To serve a dotfile on purpose, give it a route of its own that returns `file(path)`.
+
 `resource` registers whichever of the seven actions the object exports. The parameter is the last segment without its trailing `s`, in snake case (`photos` → `{photo}`, `blog-posts` → `{blog_post}`), or `{ parameter: 'name' }`. `npx mimar make:handler photos --resource` writes the seven handlers and prints the line to add ([Console commands](console.md#generators)).
 
 ## Links come from handlers, not names
