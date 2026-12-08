@@ -45,8 +45,8 @@ Stacks offer `append`, `prepend`, `remove`, `replace`, `before(target, …)` and
 | Middleware | Where | Does |
 | --- | --- | --- |
 | `securityHeaders()` | global | `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`; HSTS on https |
-| `trustHosts(hosts)` | global, in production | Refuses requests for hosts other than `APP_URL`'s |
-| `cors(options)` | global | Cross-origin requests to `/api/*` from any origin, preflight included |
+| `trustHosts(hosts)` | global, except in `local` and `testing` | 400 for a host that is not `APP_URL`'s or one of its subdomains ([Hosts](#hosts)) |
+| `cors(options)` | global | Cross-origin requests to `/api/*` from any origin, preflight included ([CORS](#cors)) |
 | `maintenance()` | global | 503 while `npx mimar down` is in effect ([Error handling](errors.md#maintenance-mode)) |
 | `spoofMethod()` | global | Routes a form POST with `_method` as PUT, PATCH or DELETE |
 | `encryptCookies()` | web | Decrypts incoming cookies and encrypts outgoing ones |
@@ -57,7 +57,22 @@ Stacks offer `append`, `prepend`, `remove`, `replace`, `before(target, …)` and
 | `authenticate()`, `guest()`, `verified()` | route | Signed-in users only, guests only, verified users only ([Authentication](authentication.md#protecting-routes)) |
 | `authVia(resolve)` | route | Signs in the user a request's token names, for that request ([Authentication](authentication.md#api-tokens)) |
 
-The [health route](health.md) (`routing.health('/up')`) is answered before any middleware.
+The [health route](health.md) (`routing.health('/up')`) is answered before any middleware. It, and the answers made before the global stack runs (501 for an unknown method, 400 for a malformed request line or `Host`), carry the headers `securityHeaders()` sets by default, without HSTS: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `X-Frame-Options: SAMEORIGIN`.
+
+## Hosts
+
+`trustHosts(hosts)` answers 400 to a request for a host not in its list. `example.com` is that host only; `*.example.com` is any of its subdomains, not `example.com` itself. The global stack has `trustHosts([host, '*.' + host])` for `APP_URL`'s host in every environment except `local` and `testing`, so links built from the request's host can only name your site. To serve one host and no subdomains, replace it:
+
+<!-- snippet -->
+```ts
+middleware.global.replace(trustHosts, trustHosts(['shop.example.com']))
+```
+
+## CORS
+
+`cors()` takes `paths` (default `/api/*`), `origins` (default `*`, any), `methods`, `headers`, `exposedHeaders`, `credentials` and `maxAge`. With `credentials: true`, name the origins: `cors({ origins: ['https://app.example.com'], credentials: true })`. Credentials with `*`, given or by default, throw when the middleware is made, because any site could then read responses made with the visitor's cookies.
+
+With a list of origins, every answer on those paths carries `Vary: Origin`, refused origins and requests without an `Origin` included, added to any `Vary` the response already has. A shared cache then keeps the answer for each origin apart.
 
 ## Coming from Laravel
 

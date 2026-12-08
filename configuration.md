@@ -15,7 +15,7 @@ A value can use another variable: `${NAME}` is replaced, once, by that variable 
 | `APP_KEY` | (required) | `base64:` plus 32 random bytes; `npx mimar key:generate` writes one |
 | `APP_PREVIOUS_KEYS` | empty | Old keys, still accepted for decrypting and verifying |
 | `APP_DEBUG` | `false` | Detailed error pages; refused in production unless `APP_DEBUG_FORCE=true` |
-| `APP_URL` | `http://localhost:8000` | The base for URLs made outside a request; in production, the only host served |
+| `APP_URL` | `http://localhost:8000` | The base for URLs made outside a request; except in `local` and `testing`, the only host served, with its subdomains |
 | `ASSET_URL` | unset | A prefix for built assets' URLs, such as a CDN; see [Asset bundling](vite.md) |
 | `VITE_HOT_FILE`, `VITE_BUILD_DIRECTORY` | `public/hot`, `build` | Where Vite's development server writes its URL, and the build's folder in `public/` |
 | `INERTIA_ENCRYPT_HISTORY` | `false` | Encrypt every Inertia page's history entry; see [Inertia](inertia.md#history) |

@@ -34,7 +34,7 @@ Static segments win over parameters, and parameters over the rest of the path, w
 
 Constrain a parameter with `.where('post', where.number)`; other constraints are `where.uuid`, `where.ulid`, `where.in('a', 'b')` and `where.matches(/…/)`. A parameter that fails its constraint means the route does not match.
 
-`request.path` is the path the router matched: repeated slashes are collapsed and percent-encoded letters, digits and `-._~` are decoded, so `//admin//users` and `/%61dmin/users` both read `/admin/users`. `request.url` keeps the path as sent. A GET or HEAD with a trailing slash is answered 308 with the same path without it, always a path on your site.
+`request.path` is the path the router matched: repeated slashes are collapsed and percent-encoded letters, digits and `-._~` are decoded, so `//admin//users` and `/%61dmin/users` both read `/admin/users`. Once a route has matched, it is that route's path: a segment matched through another escape reads as the route writes it (`/a%2Bb/x` reads `/a+b/x` for the route `/a+b/x`), and a POST to `/admin/` that runs the route `/admin` reads `/admin`. Parameters keep the spelling they were sent with; `request.params` has them decoded. Global middleware runs before routing, so there `request.path` has only the first of these changes. `request.url` keeps the path as sent. A GET or HEAD with a trailing slash is answered 308 with the same path without it, always a path on your site.
 
 Parameters arrive decoded: `/files/..%2Fsecret` gives `{name}` the value `../secret`. Never join a parameter to a folder yourself; use `route.static()` or a [storage disk](storage.md), which keep a path inside their root.
 
@@ -55,6 +55,8 @@ route.fallback(notFound)
 
 Each registration returns the route for per-route settings: `.middleware(…)`, `.without(factory)`, `.where(…)`, `.limits({ body: '10mb' })`, `.timeout('5 minutes' | false)`.
 
+`route.static()` and the `public/` folder serve files as they are, but never a dotfile: a path with a segment that starts with `.` (`/.env`, `/.git/config`, `/css/.cache`) is 404, whatever its spelling (`/%2eenv`). `.well-known/` is the exception, for files such as `/.well-known/security.txt`. To serve a dotfile on purpose, give it a route of its own that returns `file(path)`.
+
 `resource` registers whichever of the seven actions the object exports. The parameter is the last segment without its trailing `s`, in snake case (`photos` → `{photo}`, `blog-posts` → `{blog_post}`), or `{ parameter: 'name' }`. `npx mimar make:handler photos --resource` writes the seven handlers and prints the line to add ([Console commands](console.md#generators)).
 
 ## Links come from handlers, not names
@@ -69,11 +71,12 @@ route(posts.show, { post: 42 })                  // '/posts/42'
 route(posts.index, {}, { page: 2 })              // '/posts?page=2'
 redirectRoute(posts.show, { post })              // 303 after a POST, 302 after a GET
 url.route(posts.show, { post: 42 })              // absolute: 'https://example.com/posts/42'
+url.to('/pricing')                               // absolute: 'https://example.com/pricing'
 signedRoute(unsubscribe.show, { user: 7 })       // checked with validateSignature() or request.hasValidSignature()
 temporarySignedRoute(downloads.show, '30 minutes', { file: 'report.pdf' })
 ```
 
-A model passed as a parameter gives its `id`. `route()` refuses a parameter that is empty, `.` or `..` (for `{path...}`, any segment that is) with `E_INVALID_ROUTE_PARAMETER`, so a value cannot change which path a link points at. `npx mimar route:list` shows every route.
+A model passed as a parameter gives its `id`. `route()` refuses a parameter that is empty, `.` or `..` (for `{path...}`, any segment that is) with `E_INVALID_ROUTE_PARAMETER`, so a value cannot change which path a link points at. `url.to()` makes URLs on your site only: a URL on another site (`//evil.com`, another host or scheme) is refused with `E_EXTERNAL_URL`, so a path taken from input cannot become a link elsewhere. `npx mimar route:list` shows every route.
 
 ## Safety limits
 
