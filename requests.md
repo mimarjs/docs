@@ -35,7 +35,7 @@ export function show(request: HttpRequest<{ post: string }>) {
 
 ## Reading the body
 
-Form, JSON and multipart input is read through [validation](validation.md): `await request.validate(StorePost)` returns the typed values, and `await request.query({ page: v.number() })` reads the query string. For webhooks and proxies there are raw accessors, each limited by the route's body size:
+Form, JSON and multipart input is read through [validation](validation.md): `await request.validate(StorePost)` returns the typed values, and `await request.query({ page: v.number() })` reads the query string. For webhooks and proxies there are raw accessors, each limited by the route's body size and timeout (`stream()` fails with the 413 once the body passes the limit):
 
 <!-- snippet -->
 ```ts
