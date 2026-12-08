@@ -76,7 +76,7 @@ A browser says which page opened its connection in the `Origin` header. The serv
 REVERB_APP_ALLOWED_ORIGINS=shop.example.com,*.shop.example.com
 ```
 
-The host is matched without the scheme or port, and `*` matches any characters, dots included: `example.*` matches `example.evil.com`, so write the whole host, with `*` only at the start, as in `*.example.com`. A lone `*` accepts every origin, including clients that send none, such as pusher-js in Node. A refused connection is told `Origin not allowed` (4009) and closed.
+The host is matched without the scheme or port, and `*` matches any characters, dots included: `example.*` matches `example.evil.com`, so write the whole host, with `*` only at the start, as in `*.example.com`. `reverb:start` warns of a pattern that reaches beyond one host and its subdomains, such as `example.*`, `*example.com` or `*.com`, and starts anyway. A lone `*` accepts every origin, including clients that send none, such as pusher-js in Node. A refused connection is told `Origin not allowed` (4009) and closed.
 
 ## Channels
 
