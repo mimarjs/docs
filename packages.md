@@ -24,6 +24,42 @@ export const app = Application.configure({ basePath: `${import.meta.dirname}/..`
 
 Providers are never discovered from `node_modules`. The list in `bootstrap/app.ts` is everything that runs at startup.
 
+## Creating a package
+
+Start a package with `create-mimar-package`:
+
+```bash
+npm create mimar-package@latest mimar-billing
+```
+
+`npx create-mimar-package@latest mimar-billing` does the same, and so do `pnpm create mimar-package`, `yarn create mimar-package` and `bun create mimar-package`. The folder is the package's name on npm. A scoped name such as `@acme/mimar-billing` makes the folder `mimar-billing`.
+
+Every package gets a provider, its options function, a configuration section and a service. The command asks which of these to add:
+
+| Part | What it writes |
+| --- | --- |
+| `http` | A page with a view the application can replace, a webhook outside the web group, middleware on the web group, an error rendered as a 401, head defaults |
+| `database` | A migration and a model |
+| `definitions` | A job, an event and a listener, a command, a schedule, a workflow, a feature flag, a seeder, a tick |
+| `driver` | A cache store, tested with the conformance suite |
+| `assets` | Frontend files, served at `/vendor/billing/` |
+| `pages` | An Inertia page, and the install command that copies it into the application |
+| `health` | A check on the application's health route |
+
+For `mimar-billing` it writes `BillingServiceProvider` and `billing(options)` in `src/provider.ts`. It also writes `billingConfig`, read from `BILLING_KEY` and `BILLING_GREETING`, and a `Billing` service. Each part comes with its tests, run against a fixture application in `tests/fixture/`. The provider's name is the package's name without its scope and `mimar-` prefix, here `billing`. `--provider` chooses another. The command then installs the dependencies and makes a Git repository with a first commit.
+
+For scripts and CI, flags answer the questions: `--with http,database` (or `all`, or `none`), `--provider`, `--pm pnpm`, `--no-install`, `--no-git`, and `--no-interaction` to ask nothing. With `npm create`, flags go after `--`: `npm create mimar-package@latest mimar-billing -- --with all`. `npx create-mimar-package@latest --help` lists them all.
+
+In the package:
+
+```bash
+npm test        # the tests, against the fixture application
+npm run build   # src/ compiled to dist/, with declarations
+npm pack        # mimar-billing-0.1.0.tgz, as npm publish would make it
+```
+
+To try the package in an application, install that tarball: `npm install ../mimar-billing/mimar-billing-0.1.0.tgz`. Do not install the folder itself. npm links a folder, and the application would load the package's own copy of `mimarjs` beside its own.
+
 ## Writing a package
 
 A package's provider registers what it brings, as the application's provider does:
@@ -95,7 +131,7 @@ The application uses what the package exports: `resolve(BillingClient)` anywhere
 | Services | `app.singleton`, `app.bind`, `app.instance` | The package exports the key. A service with `close()` is closed on shutdown |
 | Routes | `app.routing().web(file)`, `.api(file)`, `.routes(file)` | Export the handlers, so the application can link to them with `route(handler)` |
 | Middleware | `app.middleware()` | Export the middleware so the application can put it on its own routes |
-| Migrations | `app.migrations().add(directory)` | They run with the application's, ordered by file name |
+| Migrations | `app.migrations().add(directory)` | They run with the application's, ordered by file name. A published package ships them compiled to `.js` |
 | Models | exported from the package | |
 | Jobs, events, listeners, commands, workflows, features, seeders, factories, ticks, schedules | `app.add(...definitions)` | Start every name with the package's (`billing.charge`, `billing:sync`) |
 | Drivers | `extend(name, factory)` on `app.cache()`, `session()`, `queue()`, `mail()`, `storage()`, `broadcast()`, `workflow()`, `feature()`, `notification()`, `log()`, `db()` | Check each with its [conformance suite](#drivers) |
@@ -268,7 +304,7 @@ The fixture holds what an application would: `routes/`, `config/` files to check
 4. Use the application's clock, logger, cache and HTTP client, so the application's tests can fake them and its traces include the package's work.
 5. Export the provider as `<Package>ServiceProvider` and give it a unique `name`. The name is also the folder its frontend files are served from.
 6. Start the names of jobs, events, commands and the rest with the package's name.
-7. Test with a fixture application, and run the conformance suite for every driver.
+7. Test with a fixture application, and run the conformance suite for every driver. `npm create mimar-package` sets up both.
 
 ## What it does not do
 
