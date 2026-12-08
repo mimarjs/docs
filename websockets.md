@@ -91,6 +91,8 @@ For a private or presence channel, Echo first posts to the application's `/broad
 
 `private-encrypted-` channels are private channels too. The server passes their events on without reading them.
 
+Only a presence channel takes `channel_data`, the member the application signed. A subscription that sends it for any other channel, signed or not, is answered with a `pusher:subscription_error` of type `InvalidChannelData`, and no subscription. Echo and pusher-js never send it there.
+
 A channel's name has letters, digits and `_ - = @ , . ;`, and at most 164 characters. A subscription to any other name is answered with a `pusher:subscription_error` of type `InvalidChannelName`. The HTTP API answers 422 for an event on such a channel, and 400 for a question about one.
 
 ### Presence channels
