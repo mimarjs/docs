@@ -85,7 +85,7 @@ A model passed as a parameter gives its `id`. `route()` refuses a parameter that
 
 A mounted handler (`route.mount()`) keeps to its route's limits too: its request's body stream fails past the body limit, and the answer is then 413 whatever the handler made of it; a body whose `Content-Length` is over the limit is refused before the handler runs. Give a mount that takes large bodies a larger limit: `route.mount('/files', tus).limits({ body: '1gb' }).timeout('1 hour')`.
 
-The timeout runs from the route's first middleware until its handler answers, so a body that arrives slowly counts against it wherever it is read: by `csrf()`, by the checks before the handler, or by the handler. A form body that `spoofMethod()` reads before routing gets the longest timeout of the routes at its path.
+The timeout runs from the route's first middleware until its handler answers, so a body that arrives slowly counts against it wherever it is read: by `csrf()`, by the checks before the handler, or by the handler. A form body that `spoofMethod()` reads before routing gets the longest timeout of the routes at its path (none if one of them has `.timeout(false)`, and the default `30s` at a path without routes for POST, PUT, PATCH or DELETE).
 
 ## Coming from Laravel
 
