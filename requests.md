@@ -49,7 +49,7 @@ A body that is too large, malformed JSON, or JSON that is nested too deeply is a
 
 A body is read by its media type, the part of `Content-Type` before `;`: JSON for `application/json` and types ending in `+json`, a form for `application/x-www-form-urlencoded` and `multipart/form-data`. Anything else is not parsed. An index in a field name may leave holes (`tags[5]` alone); all the lists of a form together hold at most `fields` items (1,000 by default), holes included, past which the answer is 413.
 
-Cookies are decrypted before the handler sees them: `request.cookie('theme')` gives the value the application set, or `undefined` if the visitor changed it ([Session](session.md#cookies)). Browsers send forms only as GET or POST, so a POST with a `_method` field or query parameter of `PUT`, `PATCH` or `DELETE` is routed as that method, and `request.method` says so.
+Cookies are decrypted before the handler sees them: `request.cookie('theme')` gives the value the application set, or `undefined` if the visitor changed it ([Session](session.md#cookies)). Browsers send forms only as GET or POST, so a POST with a `_method` field or query parameter of `PUT`, `PATCH` or `DELETE` is routed as that method, and `request.method` says so. To find the field, a form's body is read before routing, within the largest `body` limit of the routes at that path; once the route is known, its own limit holds.
 
 ## Coming from Laravel
 
