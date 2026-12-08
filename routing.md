@@ -76,7 +76,7 @@ signedRoute(unsubscribe.show, { user: 7 })       // checked with validateSignatu
 temporarySignedRoute(downloads.show, '30 minutes', { file: 'report.pdf' })
 ```
 
-A model passed as a parameter gives its `id`. `route()` refuses a parameter that is empty, `.` or `..` (for `{path...}`, any segment that is) with `E_INVALID_ROUTE_PARAMETER`, so a value cannot change which path a link points at. `url.to()` makes URLs on your site only: a URL on another site (`//evil.com`, another host or scheme) is refused with `E_EXTERNAL_URL`, so a path taken from input cannot become a link elsewhere. `npx mimar route:list` shows every route.
+A model passed as a parameter gives its `id`. `route()` refuses a parameter that is empty, `.` or `..` (for `{path...}`, any segment that is) with `E_INVALID_ROUTE_PARAMETER`, so a value cannot change which path a link points at. `url.to()` makes http and https URLs on your site only: a URL on another site (`//evil.com`, another host or scheme), or of another kind (`blob:`, `javascript:`), is refused with `E_EXTERNAL_URL`, so a path taken from input cannot become a link elsewhere. `npx mimar route:list` shows every route.
 
 ## Safety limits
 
