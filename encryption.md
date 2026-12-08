@@ -92,7 +92,7 @@ Because each value gets its own key, there is no limit on how many values one `A
 | `crypt.encryptString(text)`, `crypt.decryptString(payload)` | The same for a string |
 | `crypt.sign(text)`, `crypt.verify(text, signature)` | Signs text; checks a signature |
 | `resolve(Encrypter).forPurpose(name)` | An encrypter whose values no other purpose can read |
-| `resolve(Encrypter).isCurrent(payload)` | Whether a payload was made with the current key in the current format; one that is not can be encrypted again |
+| `resolve(Encrypter).isCurrent(payload)` | Whether a payload that already decrypted was made with the current key in the current format; one that is not can be encrypted again. It does not check the payload: decrypt it first |
 | `generateKey()` | A new key, as `key:generate` writes it |
 | `DecryptError` | A payload that was altered, or made with another key |
 | `MissingKeyError` | `APP_KEY` is not set |
