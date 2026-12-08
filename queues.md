@@ -99,6 +99,8 @@ A model is refused because the job should see the row as it is when it runs, not
 
 Each attempt runs in a scope of its own (kind `job`), like a request: the context values the dispatching code set with `context.set()` are restored, and those set with `context.setHidden()` too (they travel encrypted with `APP_KEY`). There is no signed-in user: pass the user's id in the payload.
 
+Stored jobs are not signed or encrypted as a whole. Whoever can write to the queue's store (the jobs table, the Redis list, the SQS queue) can run any job the application registers, with any payload and any plain context values. So the store must be writable by the application alone, and a job treats its payload as input: check that the ids it is given may be acted on. Context values set with `context.set()` travel readable and unsigned; only those set with `context.setHidden()` are encrypted, and so cannot be changed on the way.
+
 ## Retries and failures
 
 Throwing from `handle` ends the attempt. While attempts are left, the job goes back on its queue and runs again after its `backoff`; then it fails for good.
@@ -240,7 +242,7 @@ SQS has limits of its own, and the driver works within them:
 - A worker on one queue waits up to `SQS_WAIT` (`20s`) for a job (long polling); a worker on several queues polls them in turn.
 - A job's visibility timeout is `QUEUE_RETRY_AFTER`: SQS gives a job that was not finished within it to another worker.
 - A delay longer than SQS's 15 minutes is spent in hops. The job comes back every 15 minutes until it is due, without using an attempt.
-- A job over SQS's 256 KB limit is kept in the default cache store, and the message carries its key, so the store must be one that every process shares.
+- A job over SQS's 256 KB limit is kept in the default cache store, and the message carries its key, so the store must be one that every process shares. The driver reads only keys it wrote itself: a message that names any other key is recorded as a failed job, and that key is neither read nor removed.
 - `queue:clear` purges the queue, which removes the jobs running too, and SQS allows one purge a minute.
 - A FIFO queue (`.fifo`) runs its jobs one at a time, in order. It refuses a dispatch delay, and a retry goes to the back of the queue without its backoff.
 - `queue.size()` and `queue:monitor` show SQS's approximate counts.

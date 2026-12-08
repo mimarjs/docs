@@ -59,9 +59,9 @@ The reset form posts the token in a hidden field, the address, and the new passw
 `passwords.sendResetLink(email, edit)` builds a link to the page you pass. Its route must take the token: `/reset-password/{token}?email=ada%40example.com`. Then it looks up the user:
 
 - **No account has the address:** nothing more happens.
-- **An account has it:** the account gets a new token, which replaces any earlier one, and the mail goes out after the response has been sent.
+- **An account has it:** the account gets a new token, which replaces any earlier one; the token is stored and the mail goes out after the response has been sent.
 
-A request for an unknown address therefore takes the same time and gets the same answer as one for a known address. The form can safely say "if an account has that address".
+A request for an unknown address therefore takes the same time and gets the same answer as one for a known address. The form can safely say "if an account has that address". Changing the password another way, with `auth.updatePassword()` or `auth.logoutOtherDevices()`, ends the link too.
 
 The link starts with `APP_URL`, never with the request's `Host` header. A forged header therefore cannot point the link at another site. Set `APP_URL` to the address users reach the application at.
 

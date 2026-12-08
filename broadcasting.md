@@ -92,6 +92,8 @@ export const app = Application.configure({ basePath: `${import.meta.dirname}/..`
 
 With a channels file, the application answers `POST /broadcasting/auth` in the `web` group, so the session's user is the one asking. Without one, there is no such route.
 
+A channel name with other characters than letters, digits and `_ - = @ , . ;`, or longer than 164 characters with its prefix, is answered with 403 before any pattern sees it. The endpoint has no rate limit of its own; middleware added to the `web` group, `throttle()` included, applies to it.
+
 ### The browser
 
 `reverb:install` does this step for you. By hand: install Echo and the Pusher client, then configure Echo once, where the page's script starts:

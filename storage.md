@@ -84,7 +84,7 @@ export async function saveExport(rows: AsyncIterable<string>) {
 | `files(folder?)`, `allFiles(folder?)` | The files directly in a folder, or everywhere below it, as paths from the disk's root |
 | `directories(folder?)`, `allDirectories(folder?)` | The folders in it, or everywhere below it |
 | `makeDirectory(path)` | Makes a folder. S3 has no folders, so there it writes an empty marker. |
-| `deleteDirectory(path)` | Removes a folder and everything in it |
+| `deleteDirectory(path)` | Removes a folder and everything in it. The disk's root (`''` or `.`) is refused with `E_STORAGE_PATH`, so a folder name that comes out empty cannot empty the disk |
 
 Without a folder, these list the disk's root. Lists are sorted.
 
@@ -95,12 +95,12 @@ A path is relative to the disk's root and separates folders with `/`: `avatars/2
 | Refused | Because |
 | --- | --- |
 | `../secret`, `a/../../b` | A `..` segment |
-| `/etc/passwd`, `C:/x` | An absolute path or a drive letter |
+| `/etc/passwd`, `C:/x`, `./c:x` | An absolute path or a drive letter |
 | `a\b` | A backslash; use `/` |
 | a NUL, a line break or another control character | No file name needs one |
 | more than 1024 bytes | S3's limit |
 
-On a local disk, a symbolic link inside the disk that leads outside it is refused too, for every operation. Paths are never URL-decoded: `%2e%2e` is a folder of that name.
+On a local disk, a symbolic link inside the disk that leads outside it is refused too, for every operation. Paths are never URL-decoded: `%2e%2e` is a folder of that name. A local disk checks a path, then opens the file, in two steps: whoever can create links inside the disk's folder while the application runs could slip one in between, so keep the folder writable by the application alone.
 
 ## Serving files
 
@@ -117,7 +117,7 @@ export function show(request: HttpRequest<{ invoice: string }>) {
 }
 ```
 
-Both stream the file, answer a `Range` request with the part asked for (so video and audio can seek), and answer 404 when the file is missing. A page or an SVG from a disk is sent sandboxed (`Content-Security-Policy: sandbox`), so a file someone uploaded cannot run script as your site.
+Both stream the file, answer a `Range` request with the part asked for (so video and audio can seek), and answer 404 when the file is missing. A page, an SVG or any other XML type (`text/xml`, `application/atom+xml`…) from a disk is sent sandboxed (`Content-Security-Policy: sandbox`), so a file someone uploaded cannot run script as your site.
 
 ### Temporary URLs
 
@@ -146,7 +146,7 @@ export async function uploadUrl(_request: HttpRequest) {
 }
 ```
 
-The browser then sends `PUT url` with those headers and the file as the body. S3 refuses another content type, and the URL after it expires.
+The browser then sends `PUT url` with those headers and the file as the body. S3 refuses another content type, and the URL after it expires. The type is pinned only when you give `contentType`; without it the uploader chooses the type. S3 cannot limit the size of an upload to a presigned URL.
 
 ## Amazon S3 and compatible services
 
@@ -253,4 +253,4 @@ test('an avatar is stored on the public disk', async (app) => {
 
 ## Coming from Laravel
 
-`Storage::put()` is `storage.put()`, and `Storage::disk('s3')` is `storage.disk('s3')`. Every call that touches a file is awaited. `put` throws instead of returning false, and `get` returns `null` for a missing file instead of throwing. The public disk needs no `storage:link`: the application serves it. `$file->store('avatars', 'public')` is `file.store('avatars', { disk: 'public' })`. The local disk's temporary URLs work as Laravel's with `serve` set, and `Storage::fake()` is `storage.fake()`, with the same assertions. There are no per-file visibility settings and no `Storage::build()`.
+`Storage::put()` is `storage.put()`, and `Storage::disk('s3')` is `storage.disk('s3')`. Every call that touches a file is awaited. `put` throws instead of returning false, and `get` returns `null` for a missing file instead of throwing. The public disk needs no `storage:link`: the application serves it. `$file->store('avatars', 'public')` is `file.store('avatars', { disk: 'public' })`. The local disk's temporary URLs work as Laravel's with `serve` set, and `Storage::fake()` is `storage.fake()`, with the same assertions. There are no per-file visibility settings and no `Storage::build()`. Laravel's `Storage::deleteDirectory('')` empties the whole disk; Mimar refuses it.

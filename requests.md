@@ -21,7 +21,8 @@ export function show(request: HttpRequest<{ post: string }>) {
 
 | Member | Gives |
 | --- | --- |
-| `method`, `url`, `path`, `headers` | The request as the client sent it; scheme and host come from trusted proxies when `TRUSTED_PROXIES` is set |
+| `method`, `url`, `headers` | The request as the client sent it; scheme and host come from trusted proxies when `TRUSTED_PROXIES` is set |
+| `path` | The path the router matched: repeated slashes are collapsed and percent-encoded letters, digits and `-._~` are decoded, so `//admin//users` and `/%61dmin/users` both read `/admin/users`. `url` keeps the path as sent |
 | `params`, `param(name)`, `paramInt(name)` | Route parameters; `paramInt` answers 404 for a value that is not an integer |
 | `id` | A request id: `X-Request-Id` from a trusted proxy, or a new one |
 | `ip` | The client's address, through trusted proxies |
@@ -45,6 +46,8 @@ const stream = request.stream()
 ```
 
 A body that is too large, malformed JSON, or JSON that is nested too deeply is answered (413 or 400) before your handler runs.
+
+A body is read by its media type, the part of `Content-Type` before `;`: JSON for `application/json` and types ending in `+json`, a form for `application/x-www-form-urlencoded` and `multipart/form-data`. Anything else is not parsed. An index in a field name may leave holes (`tags[5]` alone); all the lists of a form together hold at most `fields` items (1,000 by default), holes included, past which the answer is 413.
 
 Cookies are decrypted before the handler sees them: `request.cookie('theme')` gives the value the application set, or `undefined` if the visitor changed it ([Session](session.md#cookies)). Browsers send forms only as GET or POST, so a POST with a `_method` field or query parameter of `PUT`, `PATCH` or `DELETE` is routed as that method, and `request.method` says so.
 

@@ -76,7 +76,7 @@ A browser says which page opened its connection in the `Origin` header. The serv
 REVERB_APP_ALLOWED_ORIGINS=shop.example.com,*.shop.example.com
 ```
 
-The host is matched without the scheme or port, and `*` matches any part of it. A lone `*` accepts every origin, including clients that send none, such as pusher-js in Node. A refused connection is told `Origin not allowed` (4009) and closed.
+The host is matched without the scheme or port, and `*` matches any characters, dots included: `example.*` matches `example.evil.com`, so write the whole host, with `*` only at the start, as in `*.example.com`. A lone `*` accepts every origin, including clients that send none, such as pusher-js in Node. A refused connection is told `Origin not allowed` (4009) and closed.
 
 ## Channels
 
@@ -90,6 +90,8 @@ The host is matched without the scheme or port, and `*` matches any part of it. 
 For a private or presence channel, Echo first posts to the application's `/broadcasting/auth`, which runs the callback in `routes/channels.ts` ([Authorizing channels](broadcasting.md#authorizing-channels)). The application signs its answer with `REVERB_APP_SECRET`. The server lets the browser in only with that signature, made for this connection and this channel. Any other is answered with `Connection is unauthorized` (4009), and the connection stays open.
 
 `private-encrypted-` channels are private channels too. The server passes their events on without reading them.
+
+A channel's name has letters, digits and `_ - = @ , . ;`, and at most 164 characters. A subscription to any other name is answered with a `pusher:subscription_error` of type `InvalidChannelName`. The HTTP API answers 422 for an event on such a channel, and 400 for a question about one.
 
 ### Presence channels
 
@@ -139,6 +141,7 @@ The rate limit below counts client events with every other message a browser sen
 | Variable | Default | What it limits |
 | --- | --- | --- |
 | `REVERB_APP_MAX_CONNECTIONS` | none | Connections open at once. One more is told `Application is over connection quota` (4004) and closed |
+| `REVERB_APP_MAX_SUBSCRIPTIONS` | `100` | Channels one connection is subscribed to at once. One more is answered with a `pusher:subscription_error` of type `LimitReached`, and the connection stays open |
 | `REVERB_APP_MAX_MESSAGE_SIZE` | `10000` | Bytes in one message from a browser. A larger one closes the connection with 1009 |
 | `REVERB_MAX_REQUEST_SIZE` | `64kb` | Bytes in one HTTP API request from the application. A larger one is refused with 413 |
 | `REVERB_APP_PING_INTERVAL` | `60s` | How long a connection may stay silent before the server pings it. One that stays silent as long again is told `Pong reply not received in time` (4201) and closed |
@@ -153,7 +156,7 @@ REVERB_APP_RATE_LIMIT_DECAY_SECONDS=1
 REVERB_APP_RATE_LIMIT_TERMINATE=false
 ```
 
-A connection that sends more than 60 messages in a second is told `Rate limit exceeded` (4301) for each extra one. With `REVERB_APP_RATE_LIMIT_TERMINATE=true`, it is closed instead.
+A connection that sends more than 60 messages in a second is told `Rate limit exceeded` (4301) for each extra one. With `REVERB_APP_RATE_LIMIT_TERMINATE=true`, it is closed instead. In production, turn rate limiting on: the origin check does not stop a script, which sends any `Origin` it likes.
 
 ## Several applications
 
@@ -172,6 +175,7 @@ export default defineConfig('reverb', (reverb, env) => {
         activityTimeout: env.duration('ADMIN_REVERB_ACTIVITY_TIMEOUT', '30s'),
         maxMessageSize: 10_000,
         maxConnections: 1_000,
+        maxSubscriptions: 100,
         acceptClientEventsFrom: 'members',
         rateLimiting: { enabled: false, maxAttempts: 60, decay: env.duration('ADMIN_REVERB_RATE_DECAY', '1s'), terminate: false },
     })
@@ -201,6 +205,8 @@ location /apps/ {
 
 Then set `REVERB_HOST` to the public host, `REVERB_PORT=443` and `REVERB_SCHEME=https`, for the application and for Echo's `VITE_REVERB_*` variables. `REVERB_SERVER_PATH=/reverb` moves every route under `/reverb`, for a proxy that forwards one path to the server.
 
+A signed HTTP API request can be sent again for ten minutes, as Pusher's can. Keep the application's requests to the server (`REVERB_HOST`, `REVERB_SCHEME`) on a private network or on `https`.
+
 ## Running several servers
 
 A server process holds the connections it accepts. To spread them over several processes, or several machines, let the processes share what they know through Redis:
@@ -216,7 +222,7 @@ The processes then serve as one server:
 - A presence channel counts each user once across the processes, and a cache channel replays its latest event to a subscriber on any of them.
 - The HTTP API of any process answers for all of them: the channels, their counts and users, the connections, and `terminate_connections`.
 
-They use the application's `default` [Redis connection](redis.md), from `REDIS_URL` or `REDIS_HOST`. `REVERB_SCALING_CHANNEL` names the pub/sub channel and prefixes the keys they keep. Give every process the same one, and another server sharing that Redis a different one. `reverb:start` says when it scales:
+They use the application's `default` [Redis connection](redis.md), from `REDIS_URL` or `REDIS_HOST`. `REVERB_SCALING_CHANNEL` names the pub/sub channel and prefixes the keys they keep. Give every process the same one, and another server sharing that Redis a different one. Every process trusts what it reads on that channel: anything that can publish there can send any message to the subscribers of any channel, private and presence ones included, and close any user's connections. Let only the application and the WebSocket processes reach that Redis server, and give each deployment its own `REVERB_SCALING_CHANNEL`. `reverb:start` says when it scales:
 
 ```text
 The WebSocket server listens on 0.0.0.0:8080 for 482915 with the others on the Redis channel "reverb" (Ctrl+C to stop).

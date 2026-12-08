@@ -107,6 +107,18 @@ const commented = await db
     .get()
 ```
 
+## Values from a request
+
+Column names are quoted, so a name taken from a request cannot change the statement, but it can name any column the query reaches. `orderBy(sort)` with `sort` straight from the query string accepts `password_hash` or a joined table's column, and the order of the rows then gives that column's values away. Check the name against the columns you allow before it reaches `orderBy()`, `select()`, `groupBy()`, `where()` or `sql.identifier()`:
+
+<!-- snippet -->
+```ts
+const { sort } = await request.query({ sort: v.enum(['title', 'created_at', 'votes']) })
+const posts = await db.table('posts').orderBy(sort).get()
+```
+
+Values are bound with the type JavaScript gives them. On MySQL and MariaDB a number compared with a text column is compared as a number: text that does not start with a digit reads as 0, so `where('token', 0)` matches every token that starts with a letter. PostgreSQL and SQLite compare it as text. Validated input already has its rule's type (`v.string()` refuses a number); validate any value from raw JSON, another service or a queue payload to the column's type before it reaches `where()`.
+
 ## Joins
 
 <!-- snippet -->

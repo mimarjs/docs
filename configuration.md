@@ -4,7 +4,9 @@ Every framework setting has a default and an environment variable, and the defau
 
 ## The environment
 
-`.env` sits in the application root and is not committed; `.env.example` is. Variables set in the real process environment win over `.env`.
+`.env` sits in the application root and is not committed; `.env.example` is. Variables set in the real process environment win over `.env`. A variable set to the empty string there counts as unset, and hides the `.env` value too: `docker run -e APP_KEY=` gives the default, not the file's value.
+
+A value can use another variable: `${NAME}` is replaced, once, by that variable from the process environment when it is set there, else by its value on an earlier line of the file, else by nothing. This happens in every value, quoted or not, single quotes included; write `\${` for a literal `${`, as a generated password may need (`DB_PASSWORD='p@ss\${word}'`). A value between double quotes may hold `\n` for a line break. A quote that is not closed on its line would swallow the lines after it, so the application refuses to start and names the variable. A byte-order mark at the start of the file is ignored.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

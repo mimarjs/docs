@@ -48,11 +48,13 @@ The server's environment, or a `.env` file beside `main.ts`, holds at least:
 | Variable | Value |
 | --- | --- |
 | `APP_ENV` | `production` |
-| `APP_KEY` | A key of its own, made with `npx mimar key:generate --show` and kept secret |
+| `APP_KEY` | A key of its own, made with `npx mimar key:generate --show` and kept secret. Never share one between two applications: session cookies are sealed with it for sessions in general, not for one application, so two applications sharing a key would open each other's session cookies |
 | `APP_URL` | The address users reach the application at: `https://shop.example.com` |
 | `DATABASE_URL` | `postgres://shop:secret@db.internal:5432/shop`, or stay on SQLite with the file on a disk that outlives releases |
 | `SERVER_HOST` | `0.0.0.0` in a container, so that the platform's network reaches it |
-| `TRUSTED_PROXIES` | The load balancer's addresses, so that the scheme, host and client address come from its `X-Forwarded-*` headers |
+| `TRUSTED_PROXIES` | The load balancer's addresses, so that the scheme, host and client address come from its `X-Forwarded-*` headers. With `*`, only the connecting proxy is trusted: the client address is the last `X-Forwarded-For` entry; behind more than one proxy, list their addresses. An entry that is not an IP address is never used |
+
+A `Host` or trusted `X-Forwarded-Host` header that is not a host name or address with an optional port is answered 400.
 
 `APP_DEBUG` stays `false`: with it, error pages show stack traces and configuration. The application refuses to start when the environment is incomplete or contradictory, and lists every problem at once. See [Configuration](configuration.md) for the rest.
 

@@ -23,9 +23,13 @@ A request passes when one of these holds:
 2. The browser marks it `Sec-Fetch-Site: same-origin`, which every current browser does for your own pages and which no page can forge.
 3. It carries the session's token: the `_token` form field (`csrfField()`), the `X-CSRF-TOKEN` header, or the `X-XSRF-TOKEN` header.
 
+A request the browser marks `Sec-Fetch-Site: cross-site` or `same-site` must carry the token in the `X-CSRF-TOKEN` or `X-XSRF-TOKEN` header; its body is not read. The `_token` field counts for requests without that header and for `Sec-Fetch-Site: none`.
+
 Anything else fails with 419: "CSRF token mismatch." for JSON clients, a "Page Expired" page for browsers. Put your own page in `resources/views/errors/419.ts` ([Error handling](errors.md)).
 
 For JavaScript clients the middleware sets an `XSRF-TOKEN` cookie that scripts can read. Axios and similar clients send it back as `X-XSRF-TOKEN` by themselves; otherwise send `session.token()` as `X-CSRF-TOKEN`.
+
+The check protects an origin, not an application: two applications served from one origin (under two paths of one host) pass each other's `same-origin` requests, so give each its own host. A `GET` that changes something is never checked; make it a `POST`.
 
 `session.regenerate()` on sign-in gives the session a new token, so a token seen before sign-in stops working.
 

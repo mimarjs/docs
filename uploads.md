@@ -30,7 +30,7 @@ The form needs `enctype="multipart/form-data"`.
 | `mimeType`, `extension` | The type detected from the file's first bytes, and its usual extension |
 | `name`, `clientMimeType` | What the browser claimed. Show the name to people if you like; never use either for a path or a decision. |
 | `size` | Bytes |
-| `path` | The temporary copy. It is removed after the response, whatever happened. |
+| `path` | The temporary copy, readable by the application's user only. It is removed after the response, whatever happened. If `<tmpdir>/mimar-uploads` belongs to another user or is a link, each request uses a private folder instead. |
 | `isImage()`, `dimensions()` | Whether it is an image, and its width and height |
 | `bytes()`, `stream()` | The contents |
 
@@ -49,7 +49,7 @@ A file renamed to `photo.png` is still refused by `.image()`: the check reads th
 
 ## Limits
 
-Files stream to disk as they arrive, so a large upload does not fill memory, and the request stops the moment it passes a limit. The defaults are 16 MB of files in total and 20 files per request; past either, the answer is 413. Change them for a route:
+Files stream to disk as they arrive, so a large upload does not fill memory; past a limit nothing more is kept, and the answer is 413. The defaults are 16 MB of files in total and 20 files per request. The fields of a multipart form, names and values together, count against the route's `body` limit, as an urlencoded form does; files count against `uploads`. Change them for a route:
 
 <!-- snippet -->
 ```ts

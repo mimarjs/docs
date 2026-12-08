@@ -49,6 +49,19 @@ Instead of a URL, you can set the parts. A URL wins over them.
 
 A connection whose settings cannot work (an unknown scheme, a missing driver package) stops the application at startup, with every problem listed.
 
+### TLS
+
+`DB_SSL`, or `?sslmode=` in the URL, says how the connection uses TLS:
+
+| Mode | Encrypts | Checks the certificate | Stops |
+| --- | --- | --- | --- |
+| `disable` | No | No | Nothing. Use it only for a database on this machine |
+| `prefer` | When the server offers TLS | No | Someone who can only listen. Someone who can change traffic can answer that the server has no TLS, and the connection, password included, goes on unencrypted |
+| `require` | Always | No | Someone who can only listen. Someone who can change traffic can present a certificate of their own and read everything, password included |
+| `verify-full` | Always | Yes: issued by an authority Node.js trusts, for the host name the connection uses | Someone on the network path |
+
+Use `verify-full` for any database reached over a network. `prefer`, the default for a remote host, lets a first connection work; it is not protection. Connect by the name on the certificate, not by IP address, unless the certificate lists the address. A provider that signs database certificates with its own authority (Amazon RDS, Google Cloud SQL, Azure Database) publishes that authority's certificate: start Node.js with `NODE_EXTRA_CA_CERTS=/path/to/bundle.pem` so it is trusted.
+
 ### More connections
 
 The variables above build the connection named `default`. Add others in `config/database.ts`:
@@ -123,7 +136,7 @@ const popular = await db.select(sql`select id from posts where ${sql.join(condit
 | `sql.identifier(name)` | A table or column name, quoted for the database. `'posts.id'` is qualified. |
 | `sql.list(values)` | `(?, ?, ?)`, one bound value each. An empty array throws: SQL has no empty list. |
 | `sql.join(fragments, separator?)` | The fragments joined, with a comma when no separator fragment is given |
-| `sql.raw('text')` | Text inserted as it is. Only a string literal is accepted, not a variable. |
+| `sql.raw('text')` | Text inserted as it is. TypeScript accepts only a string literal; the check is not made at run time, so from JavaScript or after a cast never pass it text built from input. |
 | `sql.empty` | Nothing, for a part that is sometimes absent |
 
 ## Values

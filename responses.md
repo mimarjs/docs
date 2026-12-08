@@ -43,6 +43,8 @@ export function ping(_request: HttpRequest) {
 | `events(items)` | Server-sent events; ends when the client leaves |
 | `file(path)`, `download(path, name?)` | A file inline or as a download |
 
+`redirect()` resolves its target the way a browser does (a `\` is a `/`; tabs, line breaks and leading spaces are dropped) and refuses one that lands on another site. It sends the resolved path, so `redirect('/a b')` sends `/a%20b`; a target on your host with another scheme is sent whole. `back()` passes over a `Referer` that would leave the site and uses the remembered page, then the fallback.
+
 Modifiers: `.status(code)`, `.header(name, value)`, `.withHeaders({...})`, `.withoutHeader(name)`, and for redirects `.withQuery({...})` and `.withFragment(name)`.
 
 On routes with a session (`routes/web.ts`): `.cookie(name, value, options?)` and `.withoutCookie(name)` ([Session](session.md#cookies)); `.with(key, value)` flashes a value for the next request; `.withErrors({ field: 'message' })` and `.withInput()` send a form back with its errors and what was typed. Returning one of these from a route without a session is an error that says how to give it one.

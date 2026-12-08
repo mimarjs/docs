@@ -288,6 +288,8 @@ The URLs point at `/_workflow/resume`, which the application answers when it has
 
 Mail scanners may open the links in an email. For a decision that must be the reader's own, link to a page of yours whose button posts a form, and resume the run in its handler.
 
+A resume URL is a bearer token: whoever holds it can resume the run, and can request it as many times as they like while the run waits. For `run.inbox()` every request is a new value, so give inbox values an identity of their own and let the workflow ignore repeats. A URL names the token, not the run, and without `expires` it has no expiry: an old URL resumes any later run that waits on the same token. Make a token used in a URL with something unique to the run, such as `expenseDecided(input.expenseId, run.id)`, and give the URL an `expires`. Signed URLs do not include the host, so two applications that share an `APP_KEY`, such as a staging copy of production, accept each other's URLs.
+
 ## Cancelling runs
 
 `workflow.cancel(id, { reason })` ends an unfinished run as `cancelled`, with the reason as its `error`. No further step starts; a step that is running finishes, and its result is not saved. The run gives up its `unique` key, its tokens and the values it kept, and [`RunCancelled`](#events) is dispatched. A cancelled [child](#child-workflows) throws in its parent. It resolves to false when the run does not exist or has ended. `npx mimar workflow:cancel` does the same from the command line.
