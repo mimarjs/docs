@@ -28,7 +28,7 @@ The form needs `enctype="multipart/form-data"`.
 | Member | Is |
 | --- | --- |
 | `mimeType`, `extension` | The type detected from the file's first bytes, and its usual extension |
-| `name`, `clientMimeType` | What the browser claimed. Show the name to people if you like; never use either for a path or a decision. |
+| `name`, `clientMimeType` | What the browser claimed. Show the name to people if you like (control characters and the characters that reorder text are removed, and it is cut to 255 characters); never use either for a path or a decision. |
 | `size` | Bytes |
 | `path` | The temporary copy, readable by the application's user only. It is removed after the response, whatever happened. If `<tmpdir>/mimar-uploads` belongs to another user or is a link, each request uses a private folder instead. |
 | `isImage()`, `dimensions()` | Whether it is an image, and its width and height |
