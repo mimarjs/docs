@@ -66,7 +66,7 @@ On routes with a session (`routes/web.ts`): `.cookie(name, value, options?)` and
 
 ## Errors as responses
 
-Throw instead of returning: `abort(404)`, `abort(403, 'Only the author can do that.')`, or any error with a `status`. API clients get JSON (`{ "message": "…" }`), browsers an HTML page, other clients plain text. A server error's message is replaced by "Server Error" unless `APP_DEBUG=true`, and it is reported. See [Error handling](errors.md).
+Throw instead of returning: `abort(404)`, `abort(403, 'Only the author can do that.')`, or an error of your own that extends `HttpError`. Any other error is a 500. API clients get JSON (`{ "message": "…" }`), browsers an HTML page, other clients plain text. A server error's message is replaced by "Server Error" unless `APP_DEBUG=true`, and it is reported. See [Error handling](errors.md).
 
 ## Coming from Laravel
 
