@@ -57,7 +57,7 @@ Stacks offer `append`, `prepend`, `remove`, `replace`, `before(target, …)` and
 | `authenticate()`, `guest()`, `verified()` | route | Signed-in users only, guests only, verified users only ([Authentication](authentication.md#protecting-routes)) |
 | `authVia(resolve)` | route | Signs in the user a request's token names, for that request ([Authentication](authentication.md#api-tokens)) |
 
-The [health route](health.md) (`routing.health('/up')`) is answered before any middleware.
+The [health route](health.md) (`routing.health('/up')`) is answered before any middleware. It, and the answers made before the global stack runs (501 for an unknown method, 400 for a malformed request line or `Host`), carry the headers `securityHeaders()` sets by default, without HSTS: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `X-Frame-Options: SAMEORIGIN`.
 
 ## Hosts
 
