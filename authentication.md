@@ -129,7 +129,7 @@ An account whose stored password is not an Argon2 hash (empty, a placeholder, or
 - **A rehash.** When `HASH_COST` changed since the password was stored, the password is hashed again with the new cost.
 - **"Remember me".** With `remember: true`, it sets a long-lived encrypted cookie that signs the user in again when the session has ended.
 
-One remember token serves all of a user's devices. Signing out on one device gives the user a new token, which ends "remember me" on every device; sessions already open stay signed in. The cookie is not renewed when it signs the user in. A copied cookie works for `AUTH_REMEMBER_LIFETIME` (400 days), until the user signs out or changes the password, as in Laravel.
+The users table keeps only the SHA-256 of the remember token, so a copy of the table signs no one in. A user has one remember token at a time. Each sign-in with `remember: true` gives the user a new one, and so does signing out: either ends "remember me" on the user's other devices, while sessions already open stay signed in. (Laravel keeps the token as it is and reuses it, so there a new sign-in leaves the other devices remembered.) The cookie is not renewed when it signs the user in. A copied cookie works for `AUTH_REMEMBER_LIFETIME` (400 days), until the user signs in with "remember me" again, signs out or changes the password.
 
 `v.password()` gives a [`Password`](hashing.md), which cannot be logged by accident. Its `min(1)` replaces the eight-character minimum that a new password needs.
 

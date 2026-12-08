@@ -21,7 +21,7 @@ A Mimar application keeps Laravel's layout. Each kind of file has one place, so 
 | `resources/` | Frontend code, styles, and [views](views.md) in `resources/views/` (error pages in `resources/views/errors/`) |
 | `lang/` | Translations, one `<locale>.json` per language |
 | `.mimar/` | Generated files, kept out of git: `routes.ts`, the browser's [typed links](inertia.md#links-in-the-browser) |
-| `public/` | Files served as they are |
+| `public/` | Files served as they are, except dotfiles ([Routing](routing.md#registering-routes)) |
 | `storage/` | Logs, uploads, sessions (`storage/framework/sessions`), caches: what the application writes |
 | `tests/` | The test suite and its setup |
 

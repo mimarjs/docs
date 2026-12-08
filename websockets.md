@@ -76,7 +76,7 @@ A browser says which page opened its connection in the `Origin` header. The serv
 REVERB_APP_ALLOWED_ORIGINS=shop.example.com,*.shop.example.com
 ```
 
-The host is matched without the scheme or port, and `*` matches any characters, dots included: `example.*` matches `example.evil.com`, so write the whole host, with `*` only at the start, as in `*.example.com`. A lone `*` accepts every origin, including clients that send none, such as pusher-js in Node. A refused connection is told `Origin not allowed` (4009) and closed.
+The host is matched without the scheme or port, and `*` matches any characters, dots included: `example.*` matches `example.evil.com`, so write the whole host, with `*` only at the start, as in `*.example.com`. `reverb:start` warns of a pattern that reaches beyond one host and its subdomains, such as `example.*`, `*example.com` or `*.com`, and starts anyway. A lone `*` accepts every origin, including clients that send none, such as pusher-js in Node. A refused connection is told `Origin not allowed` (4009) and closed.
 
 ## Channels
 
@@ -90,6 +90,8 @@ The host is matched without the scheme or port, and `*` matches any characters, 
 For a private or presence channel, Echo first posts to the application's `/broadcasting/auth`, which runs the callback in `routes/channels.ts` ([Authorizing channels](broadcasting.md#authorizing-channels)). The application signs its answer with `REVERB_APP_SECRET`. The server lets the browser in only with that signature, made for this connection and this channel. Any other is answered with `Connection is unauthorized` (4009), and the connection stays open.
 
 `private-encrypted-` channels are private channels too. The server passes their events on without reading them.
+
+Only a presence channel takes `channel_data`, the member the application signed. A subscription that sends it for any other channel, signed or not, is answered with a `pusher:subscription_error` of type `InvalidChannelData`, and no subscription. Echo and pusher-js never send it there.
 
 A channel's name has letters, digits and `_ - = @ , . ;`, and at most 164 characters. A subscription to any other name is answered with a `pusher:subscription_error` of type `InvalidChannelName`. The HTTP API answers 422 for an event on such a channel, and 400 for a question about one.
 

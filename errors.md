@@ -3,18 +3,20 @@
 Handlers throw; the framework turns what they throw into a response, in one place.
 
 ```ts
-import { abort, abortUnless } from 'mimarjs'
+import { abort, abortUnless, HttpError } from 'mimarjs'
 import { type HttpRequest, json } from 'mimarjs/http'
 
-export class CardDeclined extends Error {
-    status = 402
+export class CardDeclined extends HttpError {
+    constructor() {
+        super(402, 'The card was declined.')
+    }
 }
 
 export function show(request: HttpRequest<{ post: string }>) {
     const id = request.paramInt('post')
     abortUnless(id < 1000, 404)
     if (id === 13) abort(403, 'This post is private.')
-    if (id === 14) throw new CardDeclined('The card was declined.')
+    if (id === 14) throw new CardDeclined()
     return json({ id })
 }
 ```
@@ -23,10 +25,12 @@ export function show(request: HttpRequest<{ post: string }>) {
 
 1. If it has a `render(request)` method, its response is used.
 2. Else, if `exceptions.render(ErrorClass, fn)` matches it, that response is used.
-3. Else, if it has a `status` from 400 to 599, that status is rendered: JSON for API clients and `api` routes, an HTML page for browsers (yours, if you made one: see below), plain text otherwise.
+3. Else, if it is one of the framework's errors with a status from 400 to 599, that status is rendered: JSON for API clients and `api` routes, an HTML page for browsers (yours, if you made one: see below), plain text otherwise. The framework's errors are `HttpError` (what `abort()` throws) and every `MimarError` made with a `status`, your own subclasses included.
 4. Else it is a 500.
 
-Errors with a status of 500 or more, and errors without one, are **reported**: logged with the request's context and passed to your report hooks, once. 4xx errors are not reported.
+A `status` on any other error is not used. Errors of HTTP clients and SDKs carry the status another service answered, with a message written for you, not for the visitor: thrown from a handler, such an error is a 500 with the generic message, and it is reported. To give an error of your own a status, extend `HttpError`, as `CardDeclined` does above, or give it a `render(request)` method.
+
+Errors are **reported**: logged with the request's context and passed to your report hooks, once. A 4xx of the framework's errors, or of an error with its own `render()`, is not reported.
 
 With `APP_DEBUG=false`, which production must use, a server error never shows its message or its stack: the page, the JSON and the text all say "Server Error". A 4xx keeps its message, which you wrote for the visitor (`abort(403, 'Only the author can do that.')`).
 
@@ -59,10 +63,10 @@ With `APP_DEBUG=true` (local development only), a server error in a browser show
 | Option | Does |
 | --- | --- |
 | `--retry=60` | Sends `Retry-After: 60` |
-| `--secret=let-me-in` | Visiting `/let-me-in` sets a cookie that lets that browser use the site while it is down |
+| `--secret=let-me-in-3f9a2c71` | Visiting `/let-me-in-3f9a2c71` sets a cookie that lets that browser use the site while it is down. The secret needs at least 16 characters: letters, digits, `-` and `_` |
 | `--with-secret` | Generates the secret and prints the link |
 
-An empty `--secret` is no secret. The bypass cookie is valid for the current time down only: after `up` and a new `down`, visit the secret link again.
+A shorter secret, an empty one included, is refused and the application stays up: anyone could find it by trying paths. The bypass cookie is valid for the current time down only: after `up` and a new `down`, visit the secret link again.
 
 The flag is a file in `storage/framework/`, so every process on the server sees it. A running server reads it at most once a second, so it notices `down` and `up` within a second.
 
@@ -84,4 +88,4 @@ Record an error without failing the request with `report(error)` from `mimarjs`.
 
 ## Coming from Laravel
 
-The same four method names as `withExceptions` in Laravel 11. Application errors need no base class: any error with a `status` renders as that status.
+The same four method names as `withExceptions` in Laravel 11. An error of your own renders with its status when it extends `HttpError`, Laravel's `HttpException`, or has a `render()` method; a `status` property alone is not enough.

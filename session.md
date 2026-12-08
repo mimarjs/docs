@@ -85,7 +85,7 @@ export default defineMigration(async () => {
 | `payload` | The session's values, as JSON |
 | `last_activity` | When the session was last used, in Unix seconds; indexed |
 
-Without the table, a request that uses the session fails with `E_NO_SESSION_TABLE`, which names the table and says to call `session.createTable()` in a migration.
+Without the table, a request that uses the session fails with `E_NO_SESSION_TABLE`, and when a route uses the session (every route in `routes/web.ts` does), `serve` refuses to start, under `mimar dev` too. Both name the table and say to call `session.createTable()` in a migration. When the database cannot be reached as the server starts, the server starts anyway, and the requests and the [health route](health.md) report the database.
 
 A session expires `SESSION_LIFETIME` after `last_activity`. The lifetime is applied when a session is read, not stored with it, so shortening `SESSION_LIFETIME` also shortens the sessions already in the table. Expired rows are deleted on about one request in fifty.
 
@@ -107,15 +107,17 @@ An unknown `SESSION_CONNECTION`, or the driver without the `redis` package, stop
 | `SESSION_LIFETIME` | `120 minutes` | How long an idle session lives. A session in use does not expire: as in Laravel, there is no limit on its total age |
 | `SESSION_EXPIRE_ON_CLOSE` | `false` | End the session when the browser closes |
 | `SESSION_COOKIE` | `<app-name>-session` | The cookie's name |
-| `SESSION_DOMAIN`, `SESSION_PATH` | none, `/` | The cookie's scope |
+| `SESSION_DOMAIN`, `SESSION_PATH` | none, `/` | The cookie's scope. The path starts with `/` |
 | `SESSION_SECURE_COOKIE` | true when `APP_URL` is https | Send the cookie over https only |
 | `SESSION_SAME_SITE` | `lax` | `lax`, `strict` or `none` (which needs a secure cookie; the application refuses to start otherwise) |
 | `SESSION_CONNECTION` | the default connection | The `database` driver's database connection, or the `redis` driver's Redis connection |
 | `SESSION_TABLE` | `sessions` | The `database` driver's table |
 
+A cookie name, path or domain that a browser would misread or refuse stops the application at startup, naming the variable.
+
 ## Cookies
 
-Every cookie the application sets is encrypted and signed with `APP_KEY`. A cookie changed in the browser, or copied from another cookie, reads as absent.
+Every cookie the application sets is encrypted and signed with `APP_KEY`. A cookie changed in the browser, or copied from another cookie, reads as absent. The session cookie is sealed with the name it is set under, too: under any other name it starts a new session.
 
 <!-- snippet -->
 ```ts
@@ -126,9 +128,9 @@ return json({}).withoutCookie('theme')
 
 Cookies are `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` on https, unless the options say otherwise. `{ raw: true }` sets a cookie as it is, for one that a script or another service must read.
 
-A cookie a browser would misread or refuse is an error, `E_INVALID_COOKIE`, when the response is sent: a `path` or `domain` with `;`, a control character or a non-ASCII character; a `maxAge` that is not a whole number of seconds; `sameSite: 'none'` on a cookie that is not secure; a `__Secure-` cookie that is not secure; and a `__Host-` cookie that is not secure, has a domain, or has a path other than `/`.
+A cookie a browser would misread or refuse is an error, `E_INVALID_COOKIE`, found before the response is sent and shown as an error page like any other: a `path` that does not start with `/`; a `path` or `domain` with `;`, a control character or a non-ASCII character; a `maxAge` that is not a whole number of seconds; `sameSite: 'none'` on a cookie that is not secure; a `__Secure-` cookie that is not secure; and a `__Host-` cookie that is not secure, has a domain, or has a path other than `/`.
 
-On https, give the session cookie the `__Host-` prefix: `SESSION_COOKIE=__Host-my-shop-session`. Browsers then refuse that cookie from a sibling subdomain, which could otherwise plant a session cookie of its own and sign the visitor in to an account it controls. The prefix needs `SESSION_SECURE_COOKIE=true`, no `SESSION_DOMAIN`, and `SESSION_PATH=/`.
+On https, give the session cookie the `__Host-` prefix: `SESSION_COOKIE=__Host-my-shop-session`. Browsers then refuse that cookie from a sibling subdomain, which could otherwise plant a session cookie of its own and sign the visitor in to an account it controls. The prefix needs `SESSION_SECURE_COOKIE=true`, no `SESSION_DOMAIN`, and `SESSION_PATH=/`; the application refuses to start otherwise.
 
 ## Testing
 

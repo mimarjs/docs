@@ -90,7 +90,7 @@ Without a folder, these list the disk's root. Lists are sorted.
 
 ## Paths
 
-A path is relative to the disk's root and separates folders with `/`: `avatars/2026/me.png`. A path that could leave the root is refused with `UnsafePathError` before any disk sees it:
+A path is relative to the disk's root and separates folders with `/`: `avatars/2026/me.png`. A path that could leave the root, or a name Windows would not store as written, is refused with `UnsafePathError` before any disk sees it:
 
 | Refused | Because |
 | --- | --- |
@@ -99,6 +99,10 @@ A path is relative to the disk's root and separates folders with `/`: `avatars/2
 | `a\b` | A backslash; use `/` |
 | a NUL, a line break or another control character | No file name needs one |
 | more than 1024 bytes | S3's limit |
+| `aux.txt`, `CON`, `com1.log`, `lpt0`, `nul:` | A name Windows keeps for a device (CON, PRN, AUX, NUL, CONIN$, CONOUT$, COM0 to COM9, LPT0 to LPT9), in any case, alone or followed by an extension or a colon |
+| `draft.`, `notes /a.txt` | A name ending in a dot or a space, which Windows drops |
+
+The last two are refused on every system, not only on Windows, so an application behaves the same on every host.
 
 On a local disk, a symbolic link inside the disk that leads outside it is refused too, for every operation. Paths are never URL-decoded: `%2e%2e` is a folder of that name. A local disk checks a path, then opens the file, in two steps: whoever can create links inside the disk's folder while the application runs could slip one in between, so keep the folder writable by the application alone.
 

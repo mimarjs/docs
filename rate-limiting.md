@@ -37,6 +37,10 @@ A limit is a token bucket: it refills steadily, so `perMinute: 60` allows a burs
 
 Each route has its own counter; routes with the same `name` share one.
 
+An IPv6 client counts by its /64, the block of addresses one subscriber is given, so sending from another of its addresses does not start a new count. An IPv4 address counts as itself, also when it arrives written as IPv6: IPv4-mapped (`::ffff:203.0.113.9`), or from a NAT64 gateway (`64:ff9b::203.0.113.9`), so the IPv4 clients behind one gateway are not counted together.
+
+A key you return is only as good as what it is read from. `x-api-key` in the example above is a fair key once something earlier in the stack has checked it, such as middleware that refuses keys it does not know; unchecked, a caller who sends a new value with every request gets a new count every time. A key from the authenticated client, such as `'user'` with [API tokens](authentication.md#api-tokens), cannot be changed that way.
+
 ## Limiting anything
 
 <!-- snippet -->

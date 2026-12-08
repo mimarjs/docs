@@ -275,20 +275,22 @@ The first read claims the token, as a wait does. Values that arrive while the ru
 
 ### Resume URLs
 
-`workflow.resumeUrl(token, value, { expires })` gives a signed URL that resumes the token with the value when it is requested, with GET or POST: the links of the email above. `workflow.webhookUrl(token, { expires })` gives one that resumes the token with the JSON body POSTed to it, for a service that calls back when it is done; a request without a body resumes it with null.
+`workflow.resumeUrl(token, value, { expires, run })` gives a signed URL that resumes the token with the value when it is requested, with GET or POST: the links of the email above. `workflow.webhookUrl(token, { expires, run })` gives one that resumes the token with the JSON body POSTed to it, for a service that calls back when it is done; a request without a body resumes it with null.
 
 | Response | When |
 | --- | --- |
 | `202` | The value was delivered or kept: `{ "resumed": "delivered" }` |
-| `404` | No unfinished run owns the token, such as after the run went on |
+| `404` | The run the URL is for no longer owns the token, such as after it went on; for a URL with no run, no unfinished run owns it |
 | `403` | The URL was changed, or has expired |
 | `400` | A webhook's body is not JSON |
 
-The URLs point at `/_workflow/resume`, which the application answers when it has workflows, outside the `web` and `api` middleware. They are signed with `APP_KEY`, so nobody can change the token or the value. `expires` is a duration from now or a `Temporal.Instant`; without it, a URL works for as long as a run owns its token. Making a URL saves nothing, so it may be made outside a step.
+The URLs point at `/_workflow/resume`, which the application answers when it has workflows, outside the `web` and `api` middleware. They are signed with `APP_KEY`, so nobody can change the token, the value or the run. `expires` is a duration from now or a `Temporal.Instant`; without it, a URL works for as long as its run owns the token. Making a URL saves nothing, so it may be made outside a step.
+
+A URL made inside a workflow, in a step or in the workflow's own code, is for that run: it resumes the run only while the run owns the token, and answers 404 after it, even when a later run waits on the same token. Last month's link cannot approve this month's request. Outside a workflow, `{ run: id }` binds a URL to a run the same way. Without it, or with `{ run: null }`, a URL is for whichever run owns the token when it is requested. A job or a mail that a step dispatches runs outside the workflow, so a URL it builds itself is not bound: build the URL in the step and pass it along, or pass `{ run: run.id }`.
 
 Mail scanners may open the links in an email. For a decision that must be the reader's own, link to a page of yours whose button posts a form, and resume the run in its handler.
 
-A resume URL is a bearer token: whoever holds it can resume the run, and can request it as many times as they like while the run waits. For `run.inbox()` every request is a new value, so give inbox values an identity of their own and let the workflow ignore repeats. A URL names the token, not the run, and without `expires` it has no expiry: an old URL resumes any later run that waits on the same token. Make a token used in a URL with something unique to the run, such as `expenseDecided(input.expenseId, run.id)`, and give the URL an `expires`. Signed URLs do not include the host, so two applications that share an `APP_KEY`, such as a staging copy of production, accept each other's URLs.
+A resume URL is a bearer token: whoever holds it can resume its run, and can request it as many times as they like while the run waits. For `run.waitFor()` the extra values are only kept, but for `run.inbox()` every request is a new value, so give inbox values an identity of their own and let the workflow ignore repeats. A URL with no run names only the token, and without `expires` it has no expiry: it resumes any later run that waits on the same token. Make URLs inside the workflow, or pass `run`, and give them an `expires`. Signed URLs do not include the host, so two applications that share an `APP_KEY`, such as a staging copy of production, accept each other's URLs.
 
 ## Cancelling runs
 
@@ -565,7 +567,7 @@ Times are stored as milliseconds since 1970, in UTC.
 
 ### Your own store
 
-A package adds a store from its service provider. The store implements `WorkflowStore` from `mimarjs/workflow`: creating runs (once per `unique` key), claiming a run's lease only when it is free or has run out, saving a step result under the lease, giving each token one owner and keeping the values resumed for it (`wait`, `stopWaiting`, `resume`, `waiting`), releasing the lease with how the advance ended, and finding and listing runs.
+A package adds a store from its service provider. The store implements `WorkflowStore` from `mimarjs/workflow`: creating runs (once per `unique` key), claiming a run's lease only when it is free or has run out, saving a step result under the lease, giving each token one owner and keeping the values resumed for it (`wait`, `stopWaiting`, `resume`, which keeps a value given for one run only while that run owns the token, `waiting`), releasing the lease with how the advance ended, and finding and listing runs. A `resume` that ignores its fourth argument, the run, lets a URL bound to one run resume another without any error; the conformance suite below checks it.
 
 <!-- snippet -->
 ```ts

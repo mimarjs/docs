@@ -25,7 +25,7 @@ npx mimar migrate --force
 npx mimar queue:restart  # workers finish their jobs, stop, and their supervisor starts them on the new code
 ```
 
-Then restart the web processes. Each stops gracefully, so a rolling restart serves every request.
+Then restart the web processes. Each stops gracefully, so a rolling restart serves every request. Migrate before the web processes start: with `SESSION_DRIVER=database` and web routes, `serve` refuses to start while the database says the sessions table is missing.
 
 ## Optimization
 
@@ -48,11 +48,11 @@ The server's environment, or a `.env` file beside `main.ts`, holds at least:
 | Variable | Value |
 | --- | --- |
 | `APP_ENV` | `production` |
-| `APP_KEY` | A key of its own, made with `npx mimar key:generate --show` and kept secret. Never share one between two applications: session cookies are sealed with it for sessions in general, not for one application, so two applications sharing a key would open each other's session cookies |
-| `APP_URL` | The address users reach the application at: `https://shop.example.com` |
+| `APP_KEY` | A key of its own, made with `npx mimar key:generate --show` and kept secret. Never share one between two applications: each would read the other's cookies of the same name, signed links and encrypted values |
+| `APP_URL` | The address users reach the application at: `https://shop.example.com`. A request for another host, other than its subdomains, is answered 400 ([Middleware](middleware.md#hosts)) |
 | `DATABASE_URL` | `postgres://shop:secret@db.internal:5432/shop`, or stay on SQLite with the file on a disk that outlives releases |
 | `SERVER_HOST` | `0.0.0.0` in a container, so that the platform's network reaches it |
-| `TRUSTED_PROXIES` | The load balancer's addresses, so that the scheme, host and client address come from its `X-Forwarded-*` headers. With `*`, only the connecting proxy is trusted: the client address is the last `X-Forwarded-For` entry; behind more than one proxy, list their addresses. An entry that is not an IP address is never used |
+| `TRUSTED_PROXIES` | The load balancer's addresses, so that the scheme, host and client address come from its `X-Forwarded-*` headers. With `*`, only the connecting proxy is trusted: the client address is the last `X-Forwarded-For` entry; behind more than one proxy, list their addresses. An entry that is not an IP address is never used. A request handed to `app.fetch()` comes with no peer address: it reads as `127.0.0.1`, and its forwarded headers are never believed |
 
 A `Host` or trusted `X-Forwarded-Host` header that is not a host name or address with an optional port is answered 400.
 
