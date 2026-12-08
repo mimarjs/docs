@@ -126,7 +126,7 @@ return json({}).withoutCookie('theme')
 
 Cookies are `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` on https, unless the options say otherwise. `{ raw: true }` sets a cookie as it is, for one that a script or another service must read.
 
-A cookie a browser would misread or refuse is an error, `E_INVALID_COOKIE`, when the response is sent: a `path` or `domain` with `;`, a control character or a non-ASCII character; a `maxAge` that is not a whole number of seconds; `sameSite: 'none'` on a cookie that is not secure; a `__Secure-` cookie that is not secure; and a `__Host-` cookie that is not secure, has a domain, or has a path other than `/`.
+A cookie a browser would misread or refuse is an error, `E_INVALID_COOKIE`, found before the response is sent and shown as an error page like any other: a `path` that does not start with `/`; a `path` or `domain` with `;`, a control character or a non-ASCII character; a `maxAge` that is not a whole number of seconds; `sameSite: 'none'` on a cookie that is not secure; a `__Secure-` cookie that is not secure; and a `__Host-` cookie that is not secure, has a domain, or has a path other than `/`.
 
 On https, give the session cookie the `__Host-` prefix: `SESSION_COOKIE=__Host-my-shop-session`. Browsers then refuse that cookie from a sibling subdomain, which could otherwise plant a session cookie of its own and sign the visitor in to an account it controls. The prefix needs `SESSION_SECURE_COOKIE=true`, no `SESSION_DOMAIN`, and `SESSION_PATH=/`.
 
