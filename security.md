@@ -23,7 +23,7 @@ Every setting starts at its safe value. Each protection can be turned off where 
 
 | Protection | Default | To turn it off or loosen it |
 | --- | --- | --- |
-| Values in `html` templates are escaped for where they land; event handlers, `srcdoc`, tag names, unquoted attributes and comments refuse values; a URL attribute's whole value must be an http, https, mailto, tel or relative URL | On | `html.raw(text)` for one value ([Views](views.md)) |
+| Values in `html` templates are escaped for where they land; event handlers, `srcdoc`, tag names, unquoted attributes and comments refuse values; a URL attribute's whole value must be an http, https, mailto, tel or relative URL; inside `<script>` a value is data in the code, never inside a string, comment or regular expression; SVG, MathML and `<noscript>` content is read as a browser reads it, and values in an SVG or MathML `<script>` or `<style>` are refused | On | `html.raw(text)` for one value ([Views](views.md)) |
 | Every cookie is encrypted and bound to its name | On, `encryptCookies()` in the `web` stack | `encryptCookies({ except: ['name'] })`, or `{ raw: true }` when setting one cookie ([Session](session.md)) |
 | Cookies are `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` on https | On | The cookie's options; `SESSION_SECURE_COOKIE`, `SESSION_SAME_SITE` for the session cookie |
 | Forms from other sites are refused with 419 | On, `csrf()` in the `web` stack | `csrf({ except: ['/webhooks/*'] })` ([CSRF protection](csrf.md)) |
@@ -81,7 +81,7 @@ Each area below parses what a client sends, decides who may do what, or keeps a 
 | Encryption | `src/crypt/` | `tests/crypt/` |
 | Password hashing | `src/hash/` | `tests/hash/` |
 | SQL generation and database TLS | `src/db/` | `tests/db/`, `tests/db/tls.test.ts`, the query builder conformance suite on SQLite, PostgreSQL and MySQL |
-| HTML output | `src/view/html.ts`, `head.ts` | `tests/view/`, `tests/view/fuzz.test.ts` |
+| HTML output | `src/view/html.ts`, `reader.ts`, `javascript.ts`, `head.ts` | `tests/view/`, `tests/view/fuzz.test.ts` |
 | Mail headers | `src/mail/` | `tests/mail/` |
 | Storage paths and MIME types | `src/storage/` | `tests/storage/`, `tests/storage/mime.test.ts`, `tests/storage/fuzz.test.ts` |
 | `.env` files | `src/env/` | `tests/env/`, `tests/env/fuzz.test.ts` |
