@@ -37,6 +37,8 @@ A limit is a token bucket: it refills steadily, so `perMinute: 60` allows a burs
 
 Each route has its own counter; routes with the same `name` share one.
 
+An IPv6 client counts by its /64, the block of addresses one subscriber is given, so sending from another of its addresses does not start a new count. An IPv4 address counts as itself, also when it arrives written as IPv6 (`::ffff:203.0.113.9`).
+
 ## Limiting anything
 
 <!-- snippet -->
