@@ -31,7 +31,7 @@ The form needs `enctype="multipart/form-data"`.
 | `name`, `clientMimeType` | What the browser claimed. Show the name to people if you like (control characters and the characters that reorder text are removed, and it is cut to 255 characters); never use either for a path or a decision. |
 | `size` | Bytes |
 | `path` | The temporary copy, readable by the application's user only. It is removed after the response, whatever happened. If `<tmpdir>/mimar-uploads` belongs to another user or is a link, each request uses a private folder instead. |
-| `isImage()`, `dimensions()` | Whether it is an image, and its width and height |
+| `isImage()`, `dimensions()` | Whether it is an image that cannot run script (SVG counts only with `isImage({ svg: true })`), and its width and height |
 | `bytes()`, `stream()` | The contents |
 
 ## Rules
@@ -42,10 +42,11 @@ The form needs `enctype="multipart/form-data"`.
 | `.maxSize('2mb')` | The largest file |
 | `.mimes('application/pdf', 'image/*')` | The detected type |
 | `.extensions('pdf', 'txt')` | The detected type's extension (not the file name's) |
-| `.image()` | JPEG, PNG, GIF, WebP, AVIF, HEIC, BMP or SVG |
+| `.image()` | JPEG, PNG, GIF, WebP, AVIF, HEIC or HEIF, BMP or ICO |
+| `.image({ svg: true })` | Those, and SVG |
 | `.dimensions({ minWidth, maxWidth, minHeight, maxHeight, width, height })` | An image's size |
 
-A file renamed to `photo.png` is still refused by `.image()`: the check reads the bytes.
+A file renamed to `photo.png` is still refused by `.image()`: the check reads the bytes. SVG is left out unless you ask for it, because an SVG is a document that runs script when it is opened on its own: an avatar on the `public` disk, served by your web server or a bucket from your domain, could run script as your site. Take SVG only for files you serve from another domain or as downloads.
 
 ## Limits
 
@@ -70,4 +71,4 @@ await app.post('/avatar', { multipart: { avatar: fakeFile.text('notes.txt', 'hel
 
 ## Coming from Laravel
 
-The same rules (`image`, `mimes`, `extensions`, `max` as `maxSize`, `dimensions`), but types always come from the file's contents, as Laravel's `mimes` does, and `$file->store('avatars', 'public')` is `file.store('avatars', { disk: 'public' })`.
+The same rules (`image`, `mimes`, `extensions`, `max` as `maxSize`, `dimensions`; `image` leaves SVG out unless asked, as Laravel's does since version 12, and `image:allow_svg` is `.image({ svg: true })`), but types always come from the file's contents, as Laravel's `mimes` does, and `$file->store('avatars', 'public')` is `file.store('avatars', { disk: 'public' })`.
