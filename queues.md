@@ -145,7 +145,7 @@ await SyncAccount.dispatch({ accountId: 7 })   // the job's id
 await SyncAccount.dispatch({ accountId: 7 })   // null: one is already queued
 ```
 
-A unique job takes a [cache lock](cache.md#locks) when it is dispatched, and frees it when it is done or fails for good; `uniqueFor` is how long the lock lasts if its worker dies. The lock is in the default cache store, so the store must be one that every process sees (`file`, `database`, `redis`) for jobs dispatched from several processes.
+A unique job takes a [cache lock](cache.md#locks) when it is dispatched, and frees it when it is done or fails for good; `uniqueFor` is how long the lock lasts if its worker dies. The worker works the lock's key out again from the job's `uniqueBy` and payload, so a job frees only its own lock. After a deploy that changes `uniqueBy`, the locks of jobs queued before it no longer match, and expire after `uniqueFor`. The lock is in the default cache store, so the store must be one that every process sees (`file`, `database`, `redis`) for jobs dispatched from several processes.
 
 ## Chains
 
