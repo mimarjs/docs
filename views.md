@@ -42,7 +42,7 @@ Every value is escaped for the place it lands in, so text typed by a visitor can
 | Element text | `<`, `>`, `&`, quotes are escaped |
 | A quoted attribute | Escaped. In `href`, `src`, `action` and the other URL attributes, the whole value is checked, static text and values together: `href="${base}${path}"` is checked as one URL. If its scheme is not `http`, `https`, `mailto`, `tel` or `cid` (or there is none), the whole value becomes `about:invalid#unsafe` (no `javascript:` links) |
 | Inside a tag | An object of attributes: `<input ${{ name: 'email', required: true, disabled: false }}>` (`true` writes the bare name, `false` and `null` leave it out) |
-| Inside `<script>` | A complete JSON literal, quotes included, that cannot end the script element: write `const name = ${name}`, not `const name = "${name}"`, which is refused |
+| Inside `<script>` | A complete JSON literal, quotes included, that cannot end the script element (`<`, `>`, `&`, `'`, `` ` ``, `$` and `/` are written as escapes): write `const name = ${name}`, not `const name = "${name}"`, which is refused |
 | `<title>`, `<textarea>`, `<iframe>`, `<xmp>` | Escaped as text |
 | `<noscript>` | Read as markup, as a browser that runs no scripts reads it: each value is escaped and checked for the place it lands in |
 | Inside `<svg>` and `<math>` | Read as browsers read SVG and MathML, where `<style>`, `<title>` and the like hold markup and `<![CDATA[ … ]]>` holds text. A value is escaped and checked as in HTML. In `<animate>`, `<set>`, `<animateMotion>` and `<animateTransform>`, `to`, `from` and `by` are checked as URLs, and so is each item of `values` |
@@ -51,7 +51,7 @@ Every value is escaped for the place it lands in, so text typed by a visitor can
 
 Some places cannot be made safe by escaping, and a value there throws an error that says what to do instead: an event handler attribute (`onclick="…"`), `srcdoc`, an unquoted attribute, an attribute name, a tag name (`<${tag}>`, `<h${level}>`), an HTML comment, `<!doctype …>`, `<![CDATA[ … ]]>` outside `<svg>` and `<math>`, `<style>`. For a tag that varies, write each tag out and choose between two templates: ``${link ? html`<a …>` : html`<button …>`}``. For `srcdoc`, serve the page at its own URL and use `src`. In `<meta http-equiv="refresh" content="0; url=${next}">`, the URL is checked like `href`.
 
-Inside `<script>`, do not put a value inside a JavaScript string, template literal or comment either: `html` cannot see those.
+Inside `<script>`, a value inside a JavaScript string, template literal, comment or regular expression is refused: put it in the code and join it there, `"Hello, " + ${name}`. A value in the code of a template literal's `${…}` is fine. A script whose `type` is neither JavaScript nor JSON, such as `text/x-template`, is not read as JavaScript.
 
 Inside `<svg>` and `<math>`, a value is refused in `<script>` and `<style>` (a browser reads character references there; put the value in a `data-` attribute, or the script outside the `<svg>`), next to the `]]>` of a CDATA section, in the `encoding` of `<annotation-xml>`, and in an object of attributes on `<font>`. After markup that browsers may read in more than one way there, such as an end tag without its start tag, elements closed out of order or a table, every later value in the template is refused: close each element inside `<svg>` or `<math>` with its own end tag. An `Html` value inserted inside `<svg>`, `<math>` or `<noscript>` is read again for that place, and refused where a browser would read it differently.
 
