@@ -115,7 +115,7 @@ An unknown `SESSION_CONNECTION`, or the driver without the `redis` package, stop
 
 ## Cookies
 
-Every cookie the application sets is encrypted and signed with `APP_KEY`. A cookie changed in the browser, or copied from another cookie, reads as absent.
+Every cookie the application sets is encrypted and signed with `APP_KEY`. A cookie changed in the browser, or copied from another cookie, reads as absent. The session cookie is sealed with the name it is set under, too: under any other name it starts a new session.
 
 <!-- snippet -->
 ```ts
