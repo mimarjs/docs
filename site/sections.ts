@@ -46,6 +46,7 @@ export const sections: readonly Section[] = [
             'feature-flags',
             'broadcasting',
             'websockets',
+            'packages',
         ],
     },
     { title: 'Security', guides: ['security', 'authentication', 'authorization', 'verification', 'encryption', 'hashing', 'passwords'] },

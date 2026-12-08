@@ -103,6 +103,8 @@ npm install pg
 
 Without it the application does not start, and says which command to run. Each connection opens its pool on its first query, so an application that never queries never connects.
 
+A package adds a driver from its service provider with `app.db().extend('libsql', () => libsqlDriver())`, and a connection with `driver: 'libsql'` then uses it. `testDatabaseDriver` from `mimarjs/testing/conformance` runs the tests the built-in drivers pass against it.
+
 A SQLite file database runs in WAL mode with one connection that writes and a few read-only ones, foreign keys on, and a 5 second wait when the database is busy. `:memory:` is one connection.
 
 ## Running SQL

@@ -335,6 +335,25 @@ export const AblyProvider = defineProvider({
 
 A connection in `config/broadcasting.ts` with `driver: 'ably'` then uses it, and `context.config` holds that connection's settings. The message carries the channels' full names, the event's name, the data and the socket to leave out. A driver without `authorize` answers the auth endpoint with `{}` once the callback lets the user in. `maxData` sets the size limit checked at dispatch. A driver registered under a built-in name, such as `reverb`, replaces it.
 
+Check it with the conformance suite, which runs the `pusher` and `log` drivers through the same tests. The harness gives the suite your driver and what the service received, read from a local emulator of the service or a recording server:
+
+<!-- snippet -->
+```ts
+import { testBroadcastDriver } from 'mimarjs/testing/conformance'
+
+testBroadcastDriver('ably', async () => {
+    const service = await startAblyEmulator()
+    return {
+        driver: ablyDriver({ key: service.key, url: service.url }),
+        received: () => service.messages(), // [{ channel, event, data, socket }], one per channel
+        accepts: (auth, socketId, channel) => service.accepts(auth, socketId, channel),
+        close: () => service.stop(),
+    }
+})
+```
+
+It checks that each channel receives the event and its data once, that the socket to leave out reaches the service, that broadcasts keep their order and that `maxData`, when set, is a positive whole number of bytes. With `authorize` and `accepts`, it checks that the service accepts the signature for that socket and channel only, and a presence member's data as signed. A driver that calls the [HTTP client](http-client.md) adds `run: (work) => app.scope(work)` to publish inside an application.
+
 ## Testing
 
 Tests use the `null` connection, so nothing is sent. To check what would be, fake broadcasting:

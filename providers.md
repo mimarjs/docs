@@ -1,6 +1,6 @@
 # Service providers
 
-A service provider is where an application, or a package, registers what it brings: container bindings, routes, middleware, commands, log channels and startup checks. The application's own provider is `app/providers/app-service-provider.ts`.
+A service provider is where an application, or a [package](packages.md), registers what it brings: container bindings, routes, middleware, commands, drivers and startup checks. The application's own provider is `app/providers/app-service-provider.ts`.
 
 ```ts
 import { defineProvider } from 'mimarjs'
@@ -41,13 +41,16 @@ They run phase by phase across all providers: every `config`, then every `regist
 | `app.singleton`, `app.bind`, `app.instance` | services |
 | `app.config` | the configuration, to decide what to register |
 | `app.routing()`, `app.middleware()`, `app.exceptions()` | the objects `withRouting`, `withMiddleware` and `withExceptions` receive |
-| `app.add(...definitions)` | commands and ticks kept outside the convention folders |
-| `app.log().extend(name, factory)` | a log channel |
+| `app.add(...definitions)` | commands, jobs, events, listeners, workflows, features, seeders, factories, ticks and schedules kept outside the convention folders |
+| `app.cache().extend(name, factory)`, and the same on `session()`, `queue()`, `mail()`, `storage()`, `broadcast()`, `workflow()`, `feature()`, `notification()`, `log()` and `db()` | a driver ([Packages](packages.md#drivers)) |
+| `app.migrations().add(directory)` | migrations that run with the application's, ordered by file name |
+| `app.head().defaults(data)` | the [head tags](views.md#head-tags) every page starts from |
+| `app.routing().assets(directory)` | built frontend files, served at `/vendor/<provider name>/` ([Packages](packages.md#frontend-files)) |
 | `app.routing().health(path, checks)` | [health checks](health.md#checks) for the health route |
 | `app.about(section, values)` | a section of `mimar about` ([below](#a-section-of-about)) |
 | `app.optimizes({ optimize, clear, key })` | commands that `mimar optimize` and `mimar optimize:clear` run ([below](#optimizing)) |
 
-A later registration of the same key replaces the earlier one, so the application's provider, listed last, can replace a package's binding.
+A later registration of the same key replaces the earlier one, so the application's provider, listed last, can replace a package's binding, driver, command or error renderer. Two jobs, events or other definitions of one name stop startup instead ([Packages](packages.md#order-and-precedence)).
 
 ## A section of about
 

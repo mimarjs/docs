@@ -1,0 +1,283 @@
+# Packages
+
+A package brings an application something it would otherwise write itself: a billing portal, a search engine, a cache store for another service. It is an ordinary npm package that depends on `mimarjs` and exports a [service provider](providers.md), the same kind of object as the application's own `AppServiceProvider`. Packages have no API of their own.
+
+## Installing a package
+
+It takes two steps. Install it:
+
+```bash
+npm install mimar-billing
+```
+
+Then list its provider in `bootstrap/app.ts`, before your own:
+
+<!-- snippet -->
+```ts
+import { BillingServiceProvider } from 'mimar-billing'
+
+export const app = Application.configure({ basePath: `${import.meta.dirname}/..` })
+    // …
+    .withProviders([BillingServiceProvider, AppServiceProvider])
+    .create()
+```
+
+Providers are never discovered from `node_modules`. The list in `bootstrap/app.ts` is everything that runs at startup.
+
+## Writing a package
+
+A package's provider registers what it brings, as the application's provider does:
+
+```ts
+import { config, defineConfig, defineProvider } from 'mimarjs'
+import { defineCommand } from 'mimarjs/console'
+import { type HttpRequest, json } from 'mimarjs/http'
+import { defineSchedule } from 'mimarjs/schedule'
+
+export const billingConfig = defineConfig((env) => ({
+    key: env.string('BILLING_KEY', ''),
+    currency: env.enum('BILLING_CURRENCY', ['usd', 'eur'], 'usd'),
+}))
+
+export class BillingClient {
+    readonly key: string
+
+    constructor(key: string) {
+        this.key = key
+    }
+}
+
+export async function portal(_request: HttpRequest) {
+    return json({ currency: config(billingConfig).currency })
+}
+
+export const syncInvoices = defineCommand({
+    name: 'billing:sync',
+    description: 'Fetch the invoices the gateway has made.',
+    run: ({ io }) => io.line('Synced.'),
+})
+
+export const billingSchedule = defineSchedule((schedule) => {
+    schedule.command(syncInvoices).daily()
+})
+
+export const BillingServiceProvider = defineProvider({
+    name: 'billing',
+
+    config(settings) {
+        settings.add(billingConfig)
+    },
+
+    register(app) {
+        app.singleton(BillingClient, () => new BillingClient(config(billingConfig).key))
+        app.routing().web((route) => {
+            route.get('/billing/portal', portal)
+        })
+        app.migrations().add(new URL('../database/migrations', import.meta.url))
+        app.add(syncInvoices, billingSchedule)
+    },
+
+    boot(app) {
+        if (app.config.app.environment === 'production' && app.resolve(BillingClient).key === '') {
+            throw new Error('BILLING_KEY is missing.')
+        }
+    },
+})
+```
+
+The application uses what the package exports: `resolve(BillingClient)` anywhere, `route(portal)` for a link, `config(billingConfig)` for its settings.
+
+## What a provider can contribute
+
+| Contribution | How | Notes |
+| --- | --- | --- |
+| A configuration section | `config.add(section)` in `config`, with a section made by `defineConfig` | Read with `config(section)`. A default for a framework section is set on `config` directly, and the application's `config/` files still win |
+| Services | `app.singleton`, `app.bind`, `app.instance` | The package exports the key. A service with `close()` is closed on shutdown |
+| Routes | `app.routing().web(file)`, `.api(file)`, `.routes(file)` | Export the handlers, so the application can link to them with `route(handler)` |
+| Middleware | `app.middleware()` | Export the middleware so the application can put it on its own routes |
+| Migrations | `app.migrations().add(directory)` | They run with the application's, ordered by file name |
+| Models | exported from the package | |
+| Jobs, events, listeners, commands, workflows, features, seeders, factories, ticks, schedules | `app.add(...definitions)` | Start every name with the package's (`billing.charge`, `billing:sync`) |
+| Drivers | `extend(name, factory)` on `app.cache()`, `session()`, `queue()`, `mail()`, `storage()`, `broadcast()`, `workflow()`, `feature()`, `notification()`, `log()`, `db()` | Check each with its [conformance suite](#drivers) |
+| Error rendering | `app.exceptions()` | Render the package's errors with the right status |
+| Head defaults | `app.head().defaults(data)` | |
+| Views and mail | exported functions | The application passes its own through the provider's [options](#options) |
+| Frontend files | `app.routing().assets(directory)` | Served at `/vendor/<name>/`, [below](#frontend-files) |
+| Inertia pages | an install command the application runs once | [Below](#pages-the-application-copies) |
+| Health checks | `app.routing().health(path, checks)` | Added to the application's [health route](health.md) |
+| A section of `mimar about`, optimize commands | `app.about()`, `app.optimizes()` | [Service providers](providers.md#a-section-of-about) |
+
+A provider cannot choose the session guard or replace the HTTP kernel.
+
+## Order and precedence
+
+Each phase runs for every provider in the listed order: every `config`, then every `register`, then the application's `withRouting`, `withMiddleware` and `withExceptions`, then every `boot`. The application's `config/` files run after every provider's `config`.
+
+What is registered later wins, so with the application's provider listed last, the application has the last word:
+
+| What | When two register it |
+| --- | --- |
+| A binding, a driver | The later one replaces the earlier |
+| A command | The later one replaces the earlier, and the schedule runs the replacement |
+| An error renderer for one class | The later one replaces the earlier |
+| A job, event, listener, workflow, feature, seeder, factory or tick of one name | Startup stops, and the message names both providers |
+| A route of one method and path | Startup stops, as for any route conflict |
+| Two providers of one name | Startup stops |
+
+An error thrown by `register` or `boot` stops startup, and the message names the provider. `npx mimar about` lists a package's definitions as `app.add() in the "billing" provider`.
+
+## Options
+
+A package that lets the application choose something exports a function that returns its provider:
+
+```ts
+import { defineProvider, type Provider } from 'mimarjs'
+import { view } from 'mimarjs/http'
+import { type Html, html } from 'mimarjs/view'
+
+export type InvoiceView = (invoice: { number: string }) => Html
+
+const invoiceView: InvoiceView = (invoice) => html`<h1>Invoice ${invoice.number}</h1>`
+
+export interface BillingOptions {
+    /** The view invoices are rendered with. */
+    invoiceView?: InvoiceView
+}
+
+export function billing(options: BillingOptions = {}): Provider {
+    const render = options.invoiceView ?? invoiceView
+    return defineProvider({
+        name: 'billing',
+        register(app) {
+            app.routing().web((route) => {
+                route.get('/billing/invoice', () => view(render, { number: 'INV-1' }))
+            })
+        },
+    })
+}
+
+export const BillingServiceProvider = billing()
+```
+
+The application lists `billing({ invoiceView: myInvoice })`. Options are for choices made in code. Secrets and values that change between environments stay in the environment, read by the package's configuration section.
+
+## Frontend files
+
+A package with built CSS, JavaScript or images serves them from its provider:
+
+<!-- snippet -->
+```ts
+app.routing().assets(new URL('../dist', import.meta.url))
+```
+
+The files are served at `/vendor/<provider name>/`, so `dist/portal.css` is `/vendor/billing/portal.css`. The application needs no build step for them. Link to one with `vendorAsset`:
+
+<!-- snippet -->
+```ts
+import { vendorAsset } from 'mimarjs/routing'
+
+html`<link rel="stylesheet" href="${vendorAsset('billing', 'portal.css')}" />`
+```
+
+The link carries a hash of the file's content: `/vendor/billing/portal.css?id=3f2a9c1e8b7d6a54`. A request with that hash is cached by browsers for a year. Without it, the file is cached for an hour. Links point at `ASSET_URL` when it is set. With `APP_DEBUG` on, the file is hashed again for every link, so a rebuilt file gets a new link.
+
+To change one of a package's files, the application puts its own at the same path under `public/vendor/billing/`. It is served, and linked, in place of the package's.
+
+Files and folders whose names start with a dot are not served, and neither is any path that leads out of the folder. Startup stops when the folder does not exist, when `assets()` is called outside a provider (the application's own files go in `public/`), or when the provider's name cannot be part of a URL. `vendorAsset` throws for a name that serves no files and for a file that is not there, so a typo is found on the first page that uses it.
+
+## Pages the application copies
+
+Inertia pages are part of the application's interface, which the application changes and builds itself. A package ships their sources, and a command copies them into the application once:
+
+```ts
+import { defineInstallCommand } from 'mimarjs'
+
+export const installBilling = defineInstallCommand({
+    name: 'billing:install',
+    description: 'Copy the billing pages into resources/js/pages/billing.',
+    files: [{ from: new URL('../pages', import.meta.url), to: 'resources/js/pages/billing' }],
+    next: 'Link to the portal with route(portal).',
+})
+```
+
+The provider adds it with `app.add(installBilling)`, and the application runs it:
+
+```bash
+npx mimar billing:install
+```
+
+Each `from` is a file or a folder of the package, and `to` is a path in the application. The command lists each file it writes, then prints `next`. If any file is already there, it writes nothing and names them; `--force` replaces them. Files whose names start with a dot are not copied. From then on the pages belong to the application: upgrading the package does not change them.
+
+## Drivers
+
+A package that adds a driver registers it with `extend` on the registry, then checks it with the same tests the framework's own drivers pass. The suites are in `mimarjs/testing/conformance`:
+
+| Registry | Suite |
+| --- | --- |
+| `app.cache()` | `testCacheStore(name, factory, options)` ([Cache](cache.md)) |
+| `app.session()` | `testSessionDriver(name, factory, options)` ([Session](session.md)) |
+| `app.queue()` | `testQueueDriver(name, factory, options)` ([Queues](queues.md)) |
+| `app.mail()` | `testMailTransport(name, setup, options)` ([Mail](mail.md)) |
+| `app.storage()` | `testDiskDriver(name, factory, options)` ([File storage](storage.md)) |
+| `app.feature()` | `testFeatureStore(name, factory, options)` ([Feature flags](feature-flags.md)) |
+| `app.workflow()` | `testWorkflowStore(name, factory, options)` ([Workflows](workflows.md)) |
+| `app.broadcast()` | `testBroadcastDriver(name, setup)` ([Broadcasting](broadcasting.md#your-own-driver)) |
+| `app.db()` | `testDatabaseDriver(name, { connection, driver })` |
+
+A cache store, for example:
+
+<!-- snippet -->
+```ts
+import { testCacheStore } from 'mimarjs/testing/conformance'
+import { dynamoCacheStore } from '../src/index.ts'
+
+testCacheStore('dynamo', dynamoCacheStore, { shared: true })
+```
+
+A driver registered under a built-in name, such as `redis`, replaces the built-in one. Log channels and notification channels have no suite: a log channel writes lines, and a notification channel sends what its own service accepts.
+
+## Testing a package
+
+Test the package the way an application uses it: a small fixture application in the package's tests that lists its provider.
+
+<!-- snippet -->
+```ts
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { Application } from 'mimarjs'
+import { createTestApp } from 'mimarjs/testing'
+import { BillingServiceProvider } from '../src/index.ts'
+
+const setup = Application.configure({ basePath: `${import.meta.dirname}/fixture` }).withProviders([BillingServiceProvider])
+
+test('the portal answers', async () => {
+    const app = await createTestApp(setup.create(), { env: { BILLING_KEY: 'test' } })
+    const response = await app.get('/billing/portal')
+    response.assertOk()
+    assert.equal(response.json().currency, 'usd')
+})
+```
+
+The fixture holds what an application would: `routes/`, `config/` files to check that they beat the package's defaults, and migrations to check that the package's interleave with them. Everything in [Testing](testing.md) works on it.
+
+## Rules for package authors
+
+1. Publish compiled `.js` files with `.d.ts` declarations, as ES modules only: Node does not strip types inside `node_modules`. Make `mimarjs` a peer dependency.
+2. Keep no state in module variables. Keep it on a service in the container, so two applications in one process, as in tests, do not share it.
+3. Read the environment only in a `defineConfig` section.
+4. Use the application's clock, logger, cache and HTTP client, so the application's tests can fake them and its traces include the package's work.
+5. Export the provider as `<Package>ServiceProvider` and give it a unique `name`. The name is also the folder its frontend files are served from.
+6. Start the names of jobs, events, commands and the rest with the package's name.
+7. Test with a fixture application, and run the conformance suite for every driver.
+
+## What it does not do
+
+- No discovery of providers from `package.json`: an application lists each provider.
+- No `vendor:publish`. Configuration is changed in a `config/` file, behaviour by registering again in the application's provider, views through options, and pages through an install command.
+- Packages cannot add validation messages in other languages or password defaults through the provider yet. A package exports its own rules, built with `check()`, for the application's inputs.
+- No building of frontend files: a package serves files it built before publishing.
+- No conformance suite for log channels or notification channels.
+
+## Coming from Laravel
+
+A package's `ServiceProvider` is a `defineProvider` object, listed by hand where Laravel discovers it from `composer.json`. `mergeConfigFrom()` is `config.add(section)`, and `publishes()` for configuration has no counterpart: the application changes values in its `config/` files. `loadRoutesFrom()` is `app.routing().web(file)`, `loadMigrationsFrom()` is `app.migrations().add(directory)`, and `$this->commands([...])` is `app.add(...)`, which also takes jobs, events, listeners and the rest. `publishes()` for public assets becomes `app.routing().assets()`: the files are served from the package, and `vendorAsset()` is `asset('vendor/billing/…')` with a hash. `loadViewsFrom()` has no counterpart, since views are functions the package exports. Pages that Laravel starter kits copy are copied by an install command.
