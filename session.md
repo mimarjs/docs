@@ -85,7 +85,7 @@ export default defineMigration(async () => {
 | `payload` | The session's values, as JSON |
 | `last_activity` | When the session was last used, in Unix seconds; indexed |
 
-Without the table, a request that uses the session fails with `E_NO_SESSION_TABLE`, which names the table and says to call `session.createTable()` in a migration.
+Without the table, a request that uses the session fails with `E_NO_SESSION_TABLE`, and when a route uses the session (every route in `routes/web.ts` does), `serve` refuses to start, under `mimar dev` too. Both name the table and say to call `session.createTable()` in a migration. When the database cannot be reached as the server starts, the server starts anyway, and the requests and the [health route](health.md) report the database.
 
 A session expires `SESSION_LIFETIME` after `last_activity`. The lifetime is applied when a session is read, not stored with it, so shortening `SESSION_LIFETIME` also shortens the sessions already in the table. Expired rows are deleted on about one request in fifty.
 

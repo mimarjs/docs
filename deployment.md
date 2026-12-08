@@ -25,7 +25,7 @@ npx mimar migrate --force
 npx mimar queue:restart  # workers finish their jobs, stop, and their supervisor starts them on the new code
 ```
 
-Then restart the web processes. Each stops gracefully, so a rolling restart serves every request.
+Then restart the web processes. Each stops gracefully, so a rolling restart serves every request. Migrate before the web processes start: with `SESSION_DRIVER=database` and web routes, `serve` refuses to start while the database says the sessions table is missing.
 
 ## Optimization
 
