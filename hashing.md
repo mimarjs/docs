@@ -60,7 +60,7 @@ When you change the cost, stored hashes keep working: each hash records the para
 | Function | Does |
 | --- | --- |
 | `hash.make(password)` | A new `PasswordHash`, with a random salt |
-| `hash.check(password, hashed)` | Whether the password matches, in constant time. A stored value that is not an Argon2 hash (empty, a placeholder, a bcrypt hash) throws `E_INVALID_HASH` instead of answering false; `auth.attempt()` treats such an account as one without a password |
+| `hash.check(password, hashed)` | Whether the password matches, in constant time. A stored value that is not an Argon2 hash (empty, a placeholder, a bcrypt hash) throws `E_INVALID_HASH` instead of answering false; `auth.attempt()` treats such an account as one without a password. A `null` hash, a user who has no password, is false after the same work |
 | `hash.needsRehash(hashed)` | Whether the hash was made with another cost or algorithm |
 | `new Password(text)`, `password.expose()` | Wraps text; gives it back |
 | `Hasher` | The class behind `hash`, from the container: `app.resolve(Hasher)` |

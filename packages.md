@@ -134,7 +134,7 @@ The application uses what the package exports: `resolve(BillingClient)` anywhere
 | Migrations | `app.migrations().add(directory)` | They run with the application's, ordered by file name. A published package ships them compiled to `.js` |
 | Models | exported from the package | |
 | Jobs, events, listeners, commands, workflows, features, seeders, factories, ticks, schedules | `app.add(...definitions)` | Start every name with the package's (`billing.charge`, `billing:sync`) |
-| Drivers | `extend(name, factory)` on `app.cache()`, `session()`, `queue()`, `mail()`, `storage()`, `broadcast()`, `workflow()`, `feature()`, `notification()`, `log()`, `db()` | Check each with its [conformance suite](#drivers) |
+| Drivers | `extend(name, factory)` on `app.cache()`, `session()`, `queue()`, `mail()`, `storage()`, `broadcast()`, `workflow()`, `feature()`, `notification()`, `log()`, `db()`; social login providers on `app.socialite()` | Check each with its [conformance suite](#drivers); a social login provider is tested against its provider's answers ([Social login](socialite.md#adding-a-provider)) |
 | Error rendering | `app.exceptions()` | Render the package's errors with the right status |
 | Head defaults | `app.head().defaults(data)` | |
 | Views and mail | exported functions | The application passes its own through the provider's [options](#options) |

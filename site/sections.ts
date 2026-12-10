@@ -49,7 +49,10 @@ export const sections: readonly Section[] = [
             'packages',
         ],
     },
-    { title: 'Security', guides: ['security', 'authentication', 'authorization', 'verification', 'encryption', 'hashing', 'passwords'] },
+    {
+        title: 'Security',
+        guides: ['security', 'authentication', 'authorization', 'verification', 'encryption', 'hashing', 'passwords', 'socialite'],
+    },
     { title: 'Database', guides: ['database', 'queries', 'pagination', 'migrations', 'seeding', 'redis'] },
     { title: 'Models', guides: ['models', 'relationships', 'factories'] },
     { title: 'Testing', guides: ['testing', 'database-testing'] },
