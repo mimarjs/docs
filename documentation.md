@@ -57,7 +57,7 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Authorization](authorization.md) | Policies, `authorize` and `can`, 403 and 404, authorizing input |
 | [Resetting passwords](passwords.md) | Reset links by mail, without revealing who has an account |
 | [Email verification](verification.md) | Signed links, `verified()`, resending |
-| [Social login](socialite.md) | Sign-in with GitHub, Google, Microsoft or any OpenID Connect provider; state, PKCE and ID tokens checked |
+| [Social login](socialite.md) | Sign-in with GitHub, Google, Microsoft, Facebook or any OpenID Connect provider; state, PKCE and ID tokens checked |
 | [Hashing](hashing.md) | `Password`, `hash`, password columns, the cost presets |
 | [Encryption](encryption.md) | `crypt`, encrypted columns, signing, `APP_KEY` and rotating it |
 | [Testing](testing.md) | One application per test, requests, assertions, time |

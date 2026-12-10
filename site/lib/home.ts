@@ -44,7 +44,7 @@ export const featureGroups = [
             { title: 'Authorization', text: 'Policies that say who may do what, and why not.', guide: 'authorization' },
             { title: 'Email verification', text: 'Signed links, and routes only verified users reach.', guide: 'verification' },
             { title: 'Password reset', text: 'Reset links by mail that never reveal an account.', guide: 'passwords' },
-            { title: 'Social login', text: 'Sign-in with GitHub, Google and Microsoft, checked end to end.', guide: 'socialite' },
+            { title: 'Social login', text: 'Sign-in with GitHub, Google, Microsoft and Facebook, checked end to end.', guide: 'socialite' },
         ],
     },
     {
