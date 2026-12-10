@@ -2,7 +2,7 @@
 
 Inertia builds pages from React components while routing, handlers, validation and authentication stay on the server. A handler returns `inertia.render('Posts/Show', { post })` instead of HTML. The first visit gets an HTML page that carries the component's name and props. After that, the Inertia client makes the visits itself and gets the next page's props as JSON. The browser never reloads the document, and there is no API to write.
 
-Mimar speaks the Inertia protocol to the official client adapters. The guide uses React; Vue and Svelte read the same responses.
+Mimar speaks the Inertia protocol to the official client adapters. The guide uses React; Vue and Svelte read the same responses, and the [Vue and Svelte starter kits](starter-kits.md#the-vue-and-svelte-starter-kits) set them up.
 
 ## Setting up
 
@@ -249,7 +249,7 @@ The page subscribes through Echo, so a private channel needs a callback in `rout
 - A tab in the background reloads when it is shown again.
 - After a dropped connection comes back, every live prop reloads, so an event missed meanwhile leaves nothing stale.
 
-Give the client Echo once, in `createInertiaApp()`. `npx mimar reverb:install` adds these lines:
+Give the client Echo once, in `createInertiaApp()`. `npx mimar reverb:install` adds these lines, with `@inertiajs/vue3/echo` or `@inertiajs/svelte/echo` in a Vue or Svelte application:
 
 <!-- snippet -->
 ```tsx
@@ -296,6 +296,8 @@ Change a prop in the handler, and every page that reads it fails to type-check. 
 A prop that is a function has the type of its result. `inertia.defer()` and `inertia.optional()` props are optional keys, since the first response does not have them; the other kinds have their value's type. A handler that also redirects is fine: only what it renders counts. A page that two handlers render takes the union, `PageProps<typeof create | typeof edit>`.
 
 The shared props come from the middleware's `share`, once `Register` names the middleware (see [Setting up](#setting-up)). A page's own prop of the same name wins, and `errors` is always there. `SharedProps` alone types a layout that reads them with `usePage<SharedProps>()`. A dotted prop name (`'auth.user.can'`) reaches the page, but the type does not show it.
+
+A Svelte page types its props the same way: `let { post }: PageProps<typeof show> = $props()`. Vue's compiler needs each prop's name when it compiles the page and cannot work them out of `PageProps`, so a Vue page names its props and types each from it: `type Props = PageProps<typeof show>`, then `defineProps<{ post: Props['post'] }>()`. `vue-tsc` and `svelte-check` check them against the handler as `tsc` checks a React page.
 
 ## Links in the browser
 

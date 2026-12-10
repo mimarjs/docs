@@ -113,7 +113,7 @@ Echo asks once per private or presence channel a page joins, and again after eac
 
 ### The browser
 
-`reverb:install` does this step for you. By hand: install Echo and the Pusher client, then configure Echo once, where the page's script starts:
+`reverb:install` does this step for you. By hand: install Echo and the Pusher client, then configure Echo once, where the page's script starts. With Vue or Svelte, the package is `@laravel/echo-vue` or `@laravel/echo-svelte`, with the same `configureEcho()`:
 
 ```bash
 npm install @laravel/echo-react pusher-js
@@ -133,7 +133,7 @@ configureEcho({
 })
 ```
 
-Vite gives the page the `.env` variables that start with `VITE_`, so add `VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"` and the others. For [live props](inertia.md#live-props), `reverb:install` also gives Echo to Inertia: `live: echo()` in `createInertiaApp()`, from `@inertiajs/react/echo`. [Laravel's broadcasting guide](https://laravel.com/docs/broadcasting#client-side-installation) covers Echo itself: Vue, plain JavaScript and Pusher Channels.
+Vite gives the page the `.env` variables that start with `VITE_`, so add `VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"` and the others. For [live props](inertia.md#live-props), `reverb:install` also gives Echo to Inertia: `live: echo()` in `createInertiaApp()`, from `@inertiajs/react/echo` (`@inertiajs/vue3/echo`, `@inertiajs/svelte/echo`). [Laravel's broadcasting guide](https://laravel.com/docs/broadcasting#client-side-installation) covers Echo itself: its hooks and composables, plain JavaScript and Pusher Channels.
 
 ## Broadcasting events
 

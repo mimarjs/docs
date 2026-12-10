@@ -1,6 +1,6 @@
 # Installation
 
-Mimar is a web framework for Node.js, written in TypeScript. It gives you one way to build a complete application: routing and validation, models and migrations on SQLite, PostgreSQL, MySQL or MariaDB, authentication, React pages through Inertia, console commands and tests, a cache, queues, events and scheduled tasks. File storage and sending mail arrive in later releases.
+Mimar is a web framework for Node.js, written in TypeScript. It gives you one way to build a complete application: routing and validation, models and migrations on SQLite, PostgreSQL, MySQL or MariaDB, authentication, React, Vue or Svelte pages through Inertia, console commands and tests, a cache, queues, events and scheduled tasks. File storage and sending mail arrive in later releases.
 
 > Mimar is in alpha: every release is 0.0.x, and any release may change an API. The [upgrade guide](upgrade.md) says what changed in each.
 
@@ -37,12 +37,13 @@ The first question is the starter kit:
 
 - **None**, the default, is the base application: Inertia, React, Vite and Tailwind CSS with a welcome page and an error page, the `users` table and model, and no sign-in pages.
 - **React** is the React starter kit: the base application with registration, sign-in, email verification, password reset, a dashboard and settings.
+- **Vue** and **Svelte** are the same kit with its pages in Vue or Svelte. The server is the React kit's, file for file.
 
-[Starter kits](starter-kits.md) describes what each gives you. Either one takes `npx mimar install:api` for an API with bearer tokens.
+[Starter kits](starter-kits.md) describes what each gives you. Each one takes `npx mimar install:api` for an API with bearer tokens.
 
 ### Unattended
 
-For scripts and CI, flags answer the questions: `--starter react`, `--db pgsql`, `--pm pnpm`, `--no-git`, `--no-install`, `--no-migrate`, and `--no-interaction` to ask nothing. They follow the folder: `npx create-mimar@latest my-app --db pgsql`, and `npx create-mimar@latest --help` lists them all. With `npm create`, flags go after `--`: `npm create mimar@latest my-app -- --db pgsql`.
+For scripts and CI, flags answer the questions: `--starter react` (or `vue`, `svelte`, `none`), `--db pgsql`, `--pm pnpm`, `--no-git`, `--no-install`, `--no-migrate`, and `--no-interaction` to ask nothing. They follow the folder: `npx create-mimar@latest my-app --db pgsql`, and `npx create-mimar@latest --help` lists them all. With `npm create`, flags go after `--`: `npm create mimar@latest my-app -- --db pgsql`.
 
 ## Running it
 
@@ -98,4 +99,4 @@ The processes it starts have `MIMAR_DEV=1` in their environment.
 
 ## Coming from Laravel
 
-The skeleton has the folders you know (`app/`, `bootstrap/`, `config/`, `routes/`, `database/`, `resources/`, `storage/`, `tests/`), in lower case. `npx create-mimar@latest` is `laravel new`, and like the Laravel installer it asks for a starter kit and the database and runs the first migrations. None, the default without a prompt, is `laravel/laravel` with Inertia and React already set up, and React is `laravel/react-starter-kit` (see [starter kits](starter-kits.md)). `npx mimar` plays the part of `php artisan`. `npm run dev` is `composer run dev`. It runs the server, a queue worker and Vite as Laravel's does, and the WebSocket server too when broadcasts go through it, and it restarts the server and the worker when their code changes, since a Node process keeps its code loaded: the worker plays the part of `queue:listen`.
+The skeleton has the folders you know (`app/`, `bootstrap/`, `config/`, `routes/`, `database/`, `resources/`, `storage/`, `tests/`), in lower case. `npx create-mimar@latest` is `laravel new`, and like the Laravel installer it asks for a starter kit and the database and runs the first migrations. None, the default without a prompt, is `laravel/laravel` with Inertia and React already set up, and React, Vue and Svelte are `laravel/react-starter-kit`, `laravel/vue-starter-kit` and `laravel/svelte-starter-kit` (see [starter kits](starter-kits.md)). `npx mimar` plays the part of `php artisan`. `npm run dev` is `composer run dev`. It runs the server, a queue worker and Vite as Laravel's does, and the WebSocket server too when broadcasts go through it, and it restarts the server and the worker when their code changes, since a Node process keeps its code loaded: the worker plays the part of `queue:listen`.
