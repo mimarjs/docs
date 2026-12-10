@@ -147,4 +147,4 @@ Tests keep sessions in memory: `createTestApp()` and `defineTests()` set `SESSIO
 
 ## Coming from Laravel
 
-The same drivers, variable names and methods (`put`, `pull`, `forget`, `flash`, `regenerate`, `invalidate`), through `session` and `flash` instead of `$request->session()`. The default driver is `database`, as in Laravel, and the starter's first migration makes its table; `session.createTable()` in a migration makes the table that Laravel's sessions migration makes.
+The same drivers, variable names and methods (`put`, `pull`, `forget`, `flash`, `regenerate`, `invalidate`), through `session` and `flash` instead of `$request->session()`. The default driver is `database`, as in Laravel, and a new application's first migration makes its table; `session.createTable()` in a migration makes the table that Laravel's sessions migration makes.

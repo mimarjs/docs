@@ -53,7 +53,7 @@ Some protections are not on by default, because they would get in the way of wha
 
 - **URLs your users give you.** `http.get()` calls any address, follows redirects anywhere and reads any size of answer. For a webhook URL, an avatar URL or a page to preview, use `http.safe()`, which refuses private and cloud metadata addresses, checks every redirect and limits the answer ([HTTP client](http-client.md#urls-your-users-give-you)).
 - **Rate limits.** Add `throttle()` to sign-in, password-reset and other routes that a script could try many times ([Rate limiting](rate-limiting.md)). The WebSocket server's rate limit is off until you turn it on.
-- **A server-side session.** The starter keeps sessions in the database (`SESSION_DRIVER=database`), so signing out ends the session wherever its cookie was copied. With the `cookie` driver the whole session lives in the cookie: a copy keeps working after sign-out until it expires ([Session](session.md)).
+- **A server-side session.** A new application keeps sessions in the database (`SESSION_DRIVER=database`), so signing out ends the session wherever its cookie was copied. With the `cookie` driver the whole session lives in the cookie: a copy keeps working after sign-out until it expires ([Session](session.md)).
 
 ## What the application must do
 

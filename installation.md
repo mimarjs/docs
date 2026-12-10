@@ -17,9 +17,9 @@ A new application is one command:
 npx create-mimar@latest my-app
 ```
 
-`npm create mimar@latest my-app` does the same. So do `pnpm create mimar my-app`, `yarn create mimar my-app` and `bun create mimar my-app`, which install the application with that package manager. The installer asks which database the application uses, then:
+`npm create mimar@latest my-app` does the same. So do `pnpm create mimar my-app`, `yarn create mimar my-app` and `bun create mimar my-app`, which install the application with that package manager. The installer asks which starter kit and which database the application uses, then:
 
-- downloads the latest release of the starter, [mimarjs/mimar](https://github.com/mimarjs/mimar), into `my-app`;
+- downloads the latest release of the base application, [mimarjs/mimar](https://github.com/mimarjs/mimar), or of the starter kit you chose, into `my-app`;
 - writes `.env` with the application's name (`My App`), a new `APP_KEY` and the database: SQLite in `database/database.sqlite`, or a `DATABASE_URL` for PostgreSQL, MySQL or MariaDB on this machine (see [database](database.md));
 - installs the dependencies and runs the migrations (for a database server, if you say so: the database must exist);
 - makes a Git repository with a first commit, unless the folder is inside one already.
@@ -31,7 +31,18 @@ cd my-app
 npm run dev
 ```
 
-For scripts and CI, flags answer the questions: `--db pgsql`, `--pm pnpm`, `--no-git`, `--no-install`, `--no-migrate`, and `--no-interaction` to ask nothing. They follow the folder: `npx create-mimar@latest my-app --db pgsql`, and `npx create-mimar@latest --help` lists them all. With `npm create`, flags go after `--`: `npm create mimar@latest my-app -- --db pgsql`.
+### Starter kits
+
+The first question is the starter kit:
+
+- **None**, the default, is the base application: Inertia, React, Vite and Tailwind CSS with a welcome page and an error page, the `users` table and model, and no sign-in pages.
+- **React** is the React starter kit: the base application with registration, sign-in, email verification, password reset, a dashboard and settings.
+
+[Starter kits](starter-kits.md) describes what each gives you. Either one takes `npx mimar install:api` for an API with bearer tokens.
+
+### Unattended
+
+For scripts and CI, flags answer the questions: `--starter react`, `--db pgsql`, `--pm pnpm`, `--no-git`, `--no-install`, `--no-migrate`, and `--no-interaction` to ask nothing. They follow the folder: `npx create-mimar@latest my-app --db pgsql`, and `npx create-mimar@latest --help` lists them all. With `npm create`, flags go after `--`: `npm create mimar@latest my-app -- --db pgsql`.
 
 ## Running it
 
@@ -87,4 +98,4 @@ The processes it starts have `MIMAR_DEV=1` in their environment.
 
 ## Coming from Laravel
 
-The skeleton has the folders you know (`app/`, `bootstrap/`, `config/`, `routes/`, `database/`, `resources/`, `storage/`, `tests/`), in lower case. `npx create-mimar@latest` is `laravel new`, and like the Laravel installer it asks for the database and runs the first migrations; there is no starter-kit choice yet, since React is the only starter. `npx mimar` plays the part of `php artisan`. `npm run dev` is `composer run dev`. It runs the server, a queue worker and Vite as Laravel's does, and the WebSocket server too when broadcasts go through it, and it restarts the server and the worker when their code changes, since a Node process keeps its code loaded: the worker plays the part of `queue:listen`.
+The skeleton has the folders you know (`app/`, `bootstrap/`, `config/`, `routes/`, `database/`, `resources/`, `storage/`, `tests/`), in lower case. `npx create-mimar@latest` is `laravel new`, and like the Laravel installer it asks for a starter kit and the database and runs the first migrations. None, the default without a prompt, is `laravel/laravel` with Inertia and React already set up, and React is `laravel/react-starter-kit` (see [starter kits](starter-kits.md)). `npx mimar` plays the part of `php artisan`. `npm run dev` is `composer run dev`. It runs the server, a queue worker and Vite as Laravel's does, and the WebSocket server too when broadcasts go through it, and it restarts the server and the worker when their code changes, since a Node process keeps its code loaded: the worker plays the part of `queue:listen`.
