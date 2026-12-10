@@ -1,6 +1,6 @@
 # Social login
 
-Users can sign in with an account they already have at GitHub, Google, Microsoft or Facebook. `socialite.driver('github').redirect()` sends the browser to the provider. When the user approves, the provider sends them back to your callback route, where `socialite.driver('github').user()` checks the answer and returns who the user is. Your handler then finds or creates the user and signs them in with [`auth.login()`](authentication.md).
+Users can sign in with an account they already have at GitHub, Google, Microsoft, Facebook, X, LinkedIn, GitLab, Bitbucket or Slack. `socialite.driver('github').redirect()` sends the browser to the provider. When the user approves, the provider sends them back to your callback route, where `socialite.driver('github').user()` checks the answer and returns who the user is. Your handler then finds or creates the user and signs them in with [`auth.login()`](authentication.md).
 
 Other providers are added in a few lines: any OpenID Connect provider from its issuer, and any OAuth 2.0 provider from its URLs.
 
@@ -19,6 +19,11 @@ GITHUB_CLIENT_SECRET=1f4d3c…
 | `google` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud console: APIs & Services, Credentials |
 | `microsoft` | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT` | Microsoft Entra admin center: App registrations |
 | `facebook` | `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` | Meta for Developers: My Apps, with the Facebook Login product (the app ID and app secret) |
+| `x` | `X_CLIENT_ID`, `X_CLIENT_SECRET` | X Developer Portal: your app's User authentication settings, as a Web App (the OAuth 2.0 client ID and secret) |
+| `linkedin-openid` | `LINKEDIN_OPENID_CLIENT_ID`, `LINKEDIN_OPENID_CLIENT_SECRET` | LinkedIn Developers: My apps, with the Sign In with LinkedIn using OpenID Connect product |
+| `gitlab` | `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET`, `GITLAB_HOST` | GitLab: User settings, Applications, with the `openid`, `profile` and `email` scopes |
+| `bitbucket` | `BITBUCKET_CLIENT_ID`, `BITBUCKET_CLIENT_SECRET` | Bitbucket: Workspace settings, OAuth consumers, with the Account: Email permission (the key and secret) |
+| `slack-openid` | `SLACK_OPENID_CLIENT_ID`, `SLACK_OPENID_CLIENT_SECRET` | Slack API: Your Apps, with the `openid`, `profile` and `email` user scopes |
 
 A provider without a client ID is not set up. Its routes answer 404, and the log says which variables to set.
 
@@ -130,9 +135,9 @@ Link an existing user only by `verifiedEmail()`. `email` is whatever address the
 `user()` throws unless every check passes:
 
 - **The state.** `redirect()` puts a random state in the session and in the authorization URL. The callback must bring back the same one, and it is used once. A sign-in started in another browser, a replayed callback, or a forged one is an `InvalidStateError`, 403: "This sign-in has expired or was started elsewhere. Please try again." Starting a new sign-in with the same provider replaces the old one.
-- **PKCE.** The token exchange sends the verifier of the challenge `redirect()` sent, so a code stolen from the callback URL is worthless in another sign-in. Facebook is the exception: Meta documents PKCE only for an OpenID Connect flow that it marks as still in testing, so Facebook's sign-in relies on the state alone.
+- **PKCE.** The token exchange sends the verifier of the challenge `redirect()` sent, so a code stolen from the callback URL is worthless in another sign-in. Facebook, LinkedIn and Bitbucket are the exceptions: they document no PKCE for their sign-in (Meta only for an OpenID Connect flow it marks as still in testing), so theirs relies on the state alone.
 - **The redirect URI.** The exchange sends the callback URL that `redirect()` used, which the provider compares with the one it approved.
-- **The ID token,** for OpenID Connect providers (Google, Microsoft, and those added with `socialite.oidc()`): its issuer, its audience (your client ID, and its `azp` when it has one), its expiry, with a minute's leeway, the nonce `redirect()` sent, and a subject. The token comes straight from the provider's token endpoint over TLS, so, as OpenID Connect allows, its signature is not checked.
+- **The ID token,** for OpenID Connect providers (Google, Microsoft, GitLab, Slack, and those added with `socialite.oidc()`): its issuer, its audience (your client ID, and its `azp` when it has one), its expiry, with a minute's leeway, the nonce `redirect()` sent, and a subject. The token comes straight from the provider's token endpoint over TLS, so, as OpenID Connect allows, its signature is not checked.
 - **The size and time of the provider's answers.** Each answer may be at most 1 MB, and each request takes at most 15 seconds.
 
 A user who declines at the provider comes back with an error, and `user()` throws `AccessDeniedError`, 403: "The sign-in was cancelled." The state is checked first, so a decline that belongs to another sign-in is an invalid state. Any other failure is a `ProviderError`, 502, whose message says what the provider did. It is reported, and in production the user sees "Server Error".
@@ -142,7 +147,7 @@ A user who declines at the provider comes back with an error, and `user()` throw
 | Property | Is |
 | --- | --- |
 | `id` | The user's ID at the provider, as a string |
-| `nickname` | GitHub's login; `null` for the other built-in providers |
+| `nickname` | The username at GitHub, X, GitLab and Bitbucket; `null` for the other built-in providers |
 | `name` | The display name, or `null` |
 | `email` | The address the provider shows, verified or not, or `null` |
 | `verifiedEmail()` | `email` when the provider verified it, else `null` |
@@ -158,6 +163,8 @@ GitHub's address comes from its emails API: the primary address, verified when G
 
 Facebook's Graph API does not say whether it verified the address, so a Facebook user's `verifiedEmail()` is always `null`, and the handler above turns away a new Facebook user. To accept them, either let a signed-in user connect Facebook from their settings page, which links the account to that user, or ask the new user for an address and [verify it](verification.md) before you create the account. The user comes from Graph API v27.0. Its reads carry an `appsecret_proof`, so the app setting "Require App Secret" can stay on.
 
+X gives an address only with the `users.email` scope, which the app must be allowed in its X settings; it is X's confirmed address, so it is verified. LinkedIn, GitLab and Slack verify the address when their `email_verified` claim is true. Bitbucket's is the primary address from its emails API, verified when Bitbucket says it is confirmed.
+
 ## Scopes and parameters
 
 <!-- snippet -->
@@ -172,7 +179,7 @@ Each call returns a new driver, so a configured one can be kept in a variable. `
 
 `stateless()` keeps nothing in the session: no state, no PKCE, no nonce. Use it only on a route without a session, such as an API route that a mobile application's web view opens, and only where the callback protects itself in another way. The ID token is still checked. A sign-in that keeps state on a route without a session is refused with a message that says so.
 
-The default scopes are `user:email` for GitHub, `email` for Facebook, and `openid profile email` for Google and Microsoft.
+The default scopes are `user:email` for GitHub, `email` for Facebook and Bitbucket, `users.read tweet.read` for X, and `openid profile email` for the others. X requires PKCE, so it cannot be used `stateless()`.
 
 ## Configuration
 
@@ -183,9 +190,9 @@ import { defineConfig } from 'mimarjs'
 
 export default defineConfig('services', (services, env) => {
     services.github.redirect = '/login/github/callback'
-    services.gitlab = {
-        clientId: env.string('GITLAB_CLIENT_ID') || null,
-        clientSecret: env.string('GITLAB_CLIENT_SECRET') || null,
+    services.discord = {
+        clientId: env.string('DISCORD_CLIENT_ID') || null,
+        clientSecret: env.string('DISCORD_CLIENT_SECRET') || null,
         redirect: null,
     }
 })
@@ -197,6 +204,7 @@ export default defineConfig('services', (services, env) => {
 | `<PROVIDER>_CLIENT_SECRET` | none | The client secret |
 | `<PROVIDER>_REDIRECT_URI` | `/auth/<provider>/callback` | The callback: a path, or a URL on the site |
 | `MICROSOFT_TENANT` | `common` | `common`, `organizations`, `consumers`, or your tenant's ID or domain |
+| `GITLAB_HOST` | `https://gitlab.com` | A self-managed GitLab instance: `https://gitlab.example.com` |
 
 With `MICROSOFT_TENANT` set to a tenant ID, tokens from any other tenant are refused.
 
@@ -209,9 +217,11 @@ import { defineProvider } from 'mimarjs'
 import { socialite } from 'mimarjs/socialite'
 
 export default defineProvider({
-    name: 'gitlab-login',
+    name: 'keycloak-login',
     register(app) {
-        app.socialite().extend('gitlab', () => socialite.oidc({ issuer: 'https://gitlab.com', label: 'GitLab' }))
+        app.socialite().extend('keycloak', () =>
+            socialite.oidc({ issuer: 'https://sso.example.com/realms/main', label: 'Keycloak' }),
+        )
     },
 })
 ```
@@ -252,7 +262,7 @@ export default defineProvider({
 })
 ```
 
-Set `emailVerified` only from a field in which the provider says the user owns the address. A provider that refuses PKCE takes `pkce: false`: the state still ties the callback to the browser, but a code stolen from a callback URL could then be used in another sign-in. Its client is `services.discord`, which you add in `config/services.ts` as above. A [package](packages.md) adds providers the same way, from its own service provider.
+Set `emailVerified` only from a field in which the provider says the user owns the address. A provider that refuses PKCE takes `pkce: false`: the state still ties the callback to the browser, but a code stolen from a callback URL could then be used in another sign-in. A provider whose token endpoint takes the client in an `Authorization: Basic` header, as X's and Bitbucket's do, takes `basicAuth: true`. Its client is `services.discord`, which you add in `config/services.ts` as above. A [package](packages.md) adds providers the same way, from its own service provider.
 
 ## Testing
 
@@ -303,7 +313,7 @@ A faked provider needs no client ID. Faked users have the token `fake-token` unl
 | SocialiteProviders packages | `app.socialite().extend()` with `socialite.oidc()` or `socialite.oauth2()` |
 | `$user->getId()`, `getEmail()`… | `user.id`, `user.email`… |
 
-`user.id` is always a string, so it compares with a string column. `verifiedEmail()` has no Laravel counterpart: use it, not `email`, to link accounts. Mimar sends PKCE with every provider but Facebook, checks OpenID Connect ID tokens and their nonce, and keeps the callback on your site. Microsoft is built in, where Laravel needs a community provider; X, LinkedIn, GitLab, Bitbucket and Slack are not built in yet. LinkedIn, GitLab and Slack sign in with OpenID Connect, so `socialite.oidc()` adds each in a line.
+`user.id` is always a string, so it compares with a string column. `verifiedEmail()` has no Laravel counterpart: use it, not `email`, to link accounts. Mimar sends PKCE with every provider that documents it, checks OpenID Connect ID tokens and their nonce, and keeps the callback on your site. Laravel's providers are built in under the same names, and Microsoft too, where Laravel needs a community provider; `GITLAB_HOST` is Laravel's `host`. Laravel's older `linkedin` and `slack` drivers are not: LinkedIn and Slack replaced that sign-in with `linkedin-openid` and `slack-openid`, and Slack bot tokens are not a sign-in.
 
 ## What it does not do
 
