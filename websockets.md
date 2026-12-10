@@ -19,11 +19,11 @@ It serves public, private and presence channels, cache channels, and the client 
 `npx mimar reverb:install` sets an application up for the server:
 
 - It writes the server's credentials and address into `.env`, with the `VITE_REVERB_*` variables Echo reads, and sets `BROADCAST_CONNECTION=reverb`.
-- It adds Echo (`@laravel/echo-react`), pusher-js and `ws` to `package.json`. Run `npm install` after it.
-- It configures Echo in `resources/js/app.tsx`, and gives it to Inertia for [live props](inertia.md#live-props): `live: echo()` in `createInertiaApp()`.
+- It adds Echo (`@laravel/echo-react`, `@laravel/echo-vue` or `@laravel/echo-svelte`, for the application's pages), pusher-js and `ws` to `package.json`. Run `npm install` after it.
+- It configures Echo in the page script, `resources/js/app.tsx` (`app.ts` with Vue or Svelte), and gives it to Inertia for [live props](inertia.md#live-props): `live: echo()` in `createInertiaApp()`.
 - It creates `routes/channels.ts`, where [channels are authorized](broadcasting.md#authorizing-channels), and mounts it in `bootstrap/app.ts`.
 
-It keeps the variables `.env` already has and the setup the files already have, so a second run changes nothing. Where `bootstrap/app.ts` or `resources/js/app.tsx` does not read as a new application has it, the command prints the lines to add instead of editing the file.
+It keeps the variables `.env` already has and the setup the files already have, so a second run changes nothing. Where `bootstrap/app.ts` or the page script does not read as a new application has it, the command prints the lines to add instead of editing the file.
 
 The server and the application read the same `REVERB_APP_*` credentials from `.env`. The application signs what it publishes with the secret, and the server checks the signature:
 

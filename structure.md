@@ -60,6 +60,8 @@ my-app/
 
 The [React starter kit](starter-kits.md#the-react-starter-kit) adds the handlers in `app/http/handlers/auth/` and `settings/`, `dashboard.ts`, `app/http/inputs/email.ts`, the pages in `resources/js/pages/Auth/` and `Settings/` and `Dashboard.tsx`, `resources/js/layouts/`, more components, and a test for each flow.
 
+The [Vue and Svelte kits](starter-kits.md#the-vue-and-svelte-starter-kits) add the same server files, and the same pages, layouts and components as `.vue` or `.svelte` files (`resources/js/pages/Auth/Login.vue`, `resources/js/components/TextField.svelte`). Their entry points are `resources/js/app.ts` and `ssr.ts`, and `pages.ts` finds the pages by that extension.
+
 ## Importing your own files
 
 The framework is imported by subpath (`mimarjs/http`, `mimarjs/routing`). Your own files are imported the same way, from `app/`: the application's `package.json` is named `app` and maps its folders, so Node and TypeScript resolve `app/…` to the application itself.

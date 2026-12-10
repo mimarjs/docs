@@ -97,7 +97,7 @@ Names can be typed in any case: `make:handler BlogPosts` writes `blog-posts.ts`,
 
 `install:api` adds bearer tokens for the users. It writes the `ApiToken` model and its migration, the middleware, `routes/api.ts` with the routes that issue, use and revoke a token, and their tests. Unlike a generator, it also mounts `routes/api.ts` in `bootstrap/app.ts`. See [API tokens](authentication.md#api-tokens).
 
-`reverb:install` sets the application up to broadcast through [the WebSocket server](websockets.md#setting-up): the server's credentials in `.env`, Echo, pusher-js and `ws` in `package.json`, Echo configured in `resources/js/app.tsx`, and `routes/channels.ts` mounted in `bootstrap/app.ts`.
+`reverb:install` sets the application up to broadcast through [the WebSocket server](websockets.md#setting-up): the server's credentials in `.env`, Echo, pusher-js and `ws` in `package.json`, Echo configured in the page script (`resources/js/app.tsx`, or `app.ts` with Vue or Svelte), and `routes/channels.ts` mounted in `bootstrap/app.ts`.
 
 ## Coming from Laravel
 
