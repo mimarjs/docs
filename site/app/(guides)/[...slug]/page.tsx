@@ -60,10 +60,12 @@ export async function generateMetadata(props: PageProps<'/[...slug]'>): Promise<
     const page = source.getPage(params.slug)
     if (!page) notFound()
     const card = socialCards[page.slugs.join('/')]
-    if (card === undefined) return { title: page.data.title }
+    const description = page.data.description
+    if (card === undefined) return { title: page.data.title, description }
     const image = { url: `${basePath}/social/${card.image}`, width: 2400, height: 1260, alt: card.alt }
     return {
         title: page.data.title,
+        description,
         metadataBase: new URL(siteOrigin),
         openGraph: { title: `${page.data.title} | Mimar`, images: [image] },
         twitter: { card: 'summary_large_image', images: [image] },

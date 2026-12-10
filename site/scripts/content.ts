@@ -1,6 +1,6 @@
 // Builds the site's content from the guides at the root of this repository, which stay plain Markdown for the copy in
-// the mimarjs package and for `mimar docs`: each guide gets its title as front matter (from its first heading), loses the
-// `<!-- snippet -->` markers the framework's sample check reads, has its links to other guides turned into site paths,
+// the mimarjs package and for `mimar docs`: each guide gets its title as front matter (from its first heading), loses its
+// HTML comments (the hidden setup the framework's sample check reads), has its links to other guides turned into site paths,
 // and goes into a folder per sidebar section. The folders are in parentheses, so they do not appear in the URLs.
 // A guide shows an image the site serves from public/ by its published URL, which works on GitHub and in the package's
 // copy as well; here that URL becomes a site path, and the site's image component puts the base path in front of it.
@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path'
 import { siteOrigin } from '../lib/shared.ts'
 import { index, sections } from '../sections.ts'
+import { withoutComments } from './markdown.ts'
 
 const repository = join(import.meta.dirname, '..', '..')
 const content = join(import.meta.dirname, '..', '.content')
@@ -22,6 +23,14 @@ const guides = readdirSync(repository)
 const known = new Set(guides)
 const problems: string[] = []
 
+/** What each guide covers, from its row in the guide that lists them, as plain text: its description in llms.txt and search. */
+const covers = new Map(
+    [...readFileSync(join(repository, `${index}.md`), 'utf8').matchAll(/^\| \[[^\]]+\]\(([\w-]+)\.md\) \| (.+) \|$/gm)].map((row) => [
+        row[1]!,
+        row[2]!.replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'),
+    ]),
+)
+
 const listed = sections.flatMap((section) => section.guides)
 for (const guide of guides) {
     if (guide !== index && !listed.includes(guide)) problems.push(`${guide}.md is in no section of site/sections.ts`)
@@ -32,9 +41,7 @@ for (const guide of listed) {
 }
 
 function convert(guide: string): string {
-    const lines = readFileSync(join(repository, `${guide}.md`), 'utf8')
-        .replace(/\r\n/g, '\n')
-        .split('\n')
+    const lines = withoutComments(readFileSync(join(repository, `${guide}.md`), 'utf8').replace(/\r\n/g, '\n')).split('\n')
     const heading = lines.findIndex((line) => line.startsWith('# '))
     if (heading === -1) {
         problems.push(`${guide}.md has no "# " title`)
@@ -42,7 +49,7 @@ function convert(guide: string): string {
     }
     const title = lines[heading]!.slice(2).trim()
     const body = lines
-        .filter((line, number) => number !== heading && !/^<!--.*-->$/.test(line.trim()))
+        .filter((_, number) => number !== heading)
         .join('\n')
         .replace(/\]\(([\w-]+)\.md(#[^)]*)?\)/g, (link, target: string, anchor = '') => {
             if (!known.has(target)) {
@@ -60,7 +67,9 @@ function convert(guide: string): string {
             }
             return `![${alt}](/${file})`
         })
-    return `---\ntitle: ${JSON.stringify(title)}\n---\n${body.replace(/^\n+/, '\n')}`
+    const description = covers.get(guide)
+    const front = description === undefined ? '' : `description: ${JSON.stringify(description)}\n`
+    return `---\ntitle: ${JSON.stringify(title)}\n${front}---\n${body.replace(/^\n+/, '\n')}`
 }
 
 const folder = (title: string) => `(${title.toLowerCase().replaceAll(' ', '-')})`

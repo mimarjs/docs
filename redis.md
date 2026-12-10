@@ -1,6 +1,6 @@
 # Redis
 
-Redis is an in-memory store that every process of an application can share. The `redis` [cache](cache.md) store and the `redis` [session](session.md#the-redis-driver) driver keep their entries there, and `redis.connection()` gives you the client itself for anything else: counters, sets, sorted sets, streams.
+Redis is an in-memory store that every process of an application can share. The `redis` [cache](cache.md) store, the `redis` [session](session.md#the-redis-driver) driver and the `redis` [queue](queues.md#redis) driver keep their entries there, [WebSocket servers](websockets.md) scale through it, and `redis.connection()` gives you the client itself for anything else: counters, sets, sorted sets, streams.
 
 Install the client first. It is an optional peer of Mimar, so applications that do not use Redis do not download it:
 
@@ -24,7 +24,7 @@ export async function visit(_request: HttpRequest) {
 
 | Name | Database | Used by |
 | --- | --- | --- |
-| `default` | `REDIS_DB` (0) | `redis.connection()` and the `redis` session driver |
+| `default` | `REDIS_DB` (0) | `redis.connection()`, the `redis` session driver, the `redis` queue driver (`REDIS_QUEUE_CONNECTION`) and WebSocket scaling |
 | `cache` | `REDIS_CACHE_DB` (1) | `redis.connection('cache')` and the `redis` cache store |
 
 Both connect to the same server. The cache has a database of its own, so emptying one never empties the other.
@@ -69,7 +69,21 @@ Tests that need Redis use a real server, such as one in Docker. Point them at it
 - No cluster or Sentinel connections yet.
 - No key prefix of its own.
 - No publish and subscribe helpers; use a second client from node-redis's `duplicate()` for subscriptions.
-- No Redis queues yet.
+
+## Reference
+
+From `mimarjs/redis`:
+
+| Name | What it does |
+| --- | --- |
+| `redis.connection(name?)` | The node-redis client of a connection: `default` unless named |
+| `RedisManager` | The class behind `redis`, resolved from the container: `connection(name?)`, `names()`, `installed()` and `close()`. Applications call `redis`; a test or a package that makes its own manager passes it the `redis` configuration and the application's base path. |
+| `MissingRedisPackageError` | Thrown when a connection is used and the `redis` package is not installed; the message gives the `npm install redis` command |
+| `UnknownRedisConnectionError` | Thrown for a connection name that is not configured; the message lists the ones that are |
+
+| Type | Describes |
+| --- | --- |
+| `RedisClient` | A node-redis client, the type `redis.connection()` returns: `function count(client: RedisClient)` |
 
 ## Coming from Laravel
 

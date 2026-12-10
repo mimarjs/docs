@@ -63,7 +63,9 @@ The options belong to the definition, not to the queued job: a deploy that chang
 
 ## Dispatching
 
-<!-- snippet -->
+<!-- setup
+import { PublishPost } from 'app/jobs/publish-post'
+-->
 ```ts
 await PublishPost.dispatch({ postId: 1 })                                  // the job's id
 await PublishPost.dispatch({ postId: 1 }).delay('10 minutes')              // not before 10 minutes from now
@@ -79,7 +81,11 @@ A job the application has not registered (not in `app/jobs/`, not added with `ap
 
 `PublishPost.with({ postId: 1 })` pairs a job with its payload, checked as a dispatch is, without dispatching it. [Chains](#chains), [batches](#batches) and `queue.bulk()` take these pairs. `queue.bulk()` queues many jobs in one write per queue, and gives their ids:
 
-<!-- snippet -->
+<!-- setup
+import { queue } from 'mimarjs/queue'
+import { PublishPost } from 'app/jobs/publish-post'
+declare const posts: { id: number }[]
+-->
 ```ts
 const ids = await queue.bulk(posts.map((post) => PublishPost.with({ postId: post.id })))
 ```
@@ -107,14 +113,20 @@ Stored jobs are not signed or encrypted as a whole. Whoever can write to the que
 
 Throwing from `handle` ends the attempt. While attempts are left, the job goes back on its queue and runs again after its `backoff`; then it fails for good.
 
-<!-- snippet -->
+<!-- setup
+import { defineJob } from 'mimarjs/queue'
+export const Fetch = defineJob({
+    name: 'pages.fetch',
+/* sample */
+})
+-->
 ```ts
 async handle(payload: { url: string }, job) {
     const response = await fetch(payload.url, { signal: job.signal })
     if (response.status === 429) return job.release('1 minute')   // again later: an attempt, not an error
     if (response.status === 410) return job.fail(new Error('Gone')) // fails for good now, without retries
-    ...
-}
+    // …
+},
 ```
 
 A job fails for good when its attempts run out, when it has thrown `maxExceptions` errors, when `retryUntil` has passed, or when it calls `job.fail()`. Then its `failed` hook runs once, and it is recorded in the `failed_jobs` table with its payload and the error, for `queue:failed` and `queue:retry`. Every error is also [reported](errors.md).
@@ -132,12 +144,15 @@ When the job blocks the event loop itself, with a tight CPU loop, no timer can r
 
 ## Unique jobs
 
-<!-- snippet -->
 ```ts
+import { defineJob } from 'mimarjs/queue'
+
 export const SyncAccount = defineJob({
     name: 'accounts.sync',
     uniqueFor: '1 hour',
-    async handle(payload: { accountId: number }) { … },
+    async handle(payload: { accountId: number }) {
+        // …
+    },
     uniqueBy: (payload) => payload.accountId,
 })
 
@@ -151,7 +166,17 @@ A unique job takes a [cache lock](cache.md#locks) when it is dispatched, and fre
 
 A chain runs jobs one after another, each queued once the one before it is done:
 
-<!-- snippet -->
+<!-- setup
+import { defineJob, queue } from 'mimarjs/queue'
+function makeJob<P>(name: string) {
+    return defineJob({ name, async handle(payload: P) { void payload } })
+}
+const TranscodeVideo = makeJob<{ videoId: number }>('videos.transcode')
+const PublishVideo = makeJob<{ videoId: number }>('videos.publish')
+const NotifySubscribers = makeJob<{ videoId: number }>('videos.notify')
+const ReportFailedVideo = makeJob<{ videoId: number }>('videos.report-failed')
+declare const videoId: number
+-->
 ```ts
 await queue
     .chain([TranscodeVideo.with({ videoId }), PublishVideo.with({ videoId }), NotifySubscribers.with({ videoId })])
@@ -167,7 +192,18 @@ On the `sync` connection the chain runs at once. A failure runs the `catch` job,
 
 A batch runs jobs side by side and keeps count of them. Use it for work split into many pieces, like the rows of an import:
 
-<!-- snippet -->
+<!-- setup
+import { defineJob, queue } from 'mimarjs/queue'
+function makeJob<P>(name: string) {
+    return defineJob({ name, async handle(payload: P) { void payload } })
+}
+const ImportRow = makeJob<{ importId: number, row: Record<string, string> }>('imports.row')
+const ImportDone = makeJob<{ importId: number }>('imports.done')
+const ImportFailed = makeJob<{ importId: number }>('imports.failed')
+const CleanUpImport = makeJob<{ importId: number }>('imports.clean-up')
+declare const importId: number
+declare const rows: Record<string, string>[]
+-->
 ```ts
 const batch = await queue
     .batch(rows.map((row) => ImportRow.with({ importId, row })))
@@ -281,7 +317,9 @@ A worker is one process running up to `--concurrency` jobs at once, as async tas
 | `npx mimar queue:pause [queue]`, `queue:continue [queue]` | Stops workers taking jobs from a queue, and lets them again. Dispatching to a paused queue still works. |
 | `npx mimar queue:monitor [queues] [--json]` | How many jobs each queue holds, and whether it is paused; `connection:queue` names another connection |
 
-`queue:flush` and `queue:clear` ask before running in production; `--force` runs them without asking. The same operations are on the `queue` helper: `queue.size(name?)`, `queue.clear(name?)`, `queue.pause(name?)`, `queue.resume(name?)`, `queue.restart()`, `queue.failed()` and `queue.retry(id)`.
+`queue:flush` and `queue:clear` ask before running in production; `--force` runs them without asking. The same operations are on the `queue` helper: `queue.size(name?)`, `queue.clear(name?)`, `queue.pause(name?)`, `queue.resume(name?)`, `queue.isPaused(name?)`, `queue.restart()`, `queue.failed()` and `queue.retry(id)`. The ones that take a queue name take a connection after it: `queue.size('high', 'redis')`.
+
+`queue.failed()` gives the `FailedJobStore` the commands use. Its `all()` lists the failed jobs, most recent first, each a `FailedJob` with `id`, `connection`, `queue`, `name`, the stored `envelope`, the `exception` text and `failedAt`; `find(id)` reads one; `forget(id)`, `flush()` and `prune(before)` delete records.
 
 ## Job middleware
 
@@ -309,7 +347,7 @@ export const SyncInvoices = defineJob({
 | --- | --- |
 | `withoutOverlapping(key?, { releaseAfter, expireAfter })` | Runs one job of its kind at a time, per key when given. A job that finds another running is released for `releaseAfter` (`0s`). The lock frees itself after `expireAfter` (`1 hour`) if its worker dies. |
 | `rateLimited(key, limit)` | Runs at most `limit` jobs on `key` (`{ perMinute: 60 }`, as in [rate limiting](rate-limiting.md)); a job over it is released until an attempt is free |
-| `throttlesExceptions(max, period)` | After `max` errors within `period`, as when the service the job calls is down, releases the job until the period ends instead of running it. A success forgets the errors. |
+| `throttlesExceptions(max, period, { key })` | After `max` errors within `period` (counted per job, or per `key` when given), as when the service the job calls is down, releases the job until the period ends instead of running it. A success forgets the errors. |
 
 A released attempt counts against `tries`, so a job with middleware like this needs enough `tries`, or a `retryUntil`. Each keeps its state in the default cache store, so it holds across workers when the store is shared.
 
@@ -341,14 +379,22 @@ These each stop the application at startup, saying what to change: an unknown `Q
 
 A package adds a driver from its service provider. The driver implements `QueueDriver` from `mimarjs/queue`: it stores, reserves, acknowledges and releases jobs; the worker owns retries, backoff, timeouts, chains, batches and failure records. A worker with nothing running asks `pop(queues, count, { wait, signal })` to wait for a job when the driver can, and aborts `signal` when it stops. The context gives the driver the application's `config`, `clock`, `redis(name)` connections and `cache()`.
 
-<!-- snippet -->
+<!-- setup
+import type { Registrar } from 'mimarjs'
+import type { QueueDriver, QueueDriverContext } from 'mimarjs/queue'
+declare const RabbitQueueDriver: new (config: QueueDriverContext['config'], clock: QueueDriverContext['clock']) => QueueDriver
+declare const app: Registrar
+-->
 ```ts
 app.queue().extend('rabbitmq', (context) => new RabbitQueueDriver(context.config, context.clock))
 ```
 
 Check it with the conformance suite. The suite runs the same tests against the `database` driver on SQLite, PostgreSQL and MySQL, eight workers reserving at once among them, and against the `redis` and `sqs` drivers:
 
-<!-- snippet -->
+<!-- setup
+import type { QueueDriver, QueueDriverContext } from 'mimarjs/queue'
+declare const RabbitQueueDriver: new (config: QueueDriverContext['config'], clock: QueueDriverContext['clock']) => QueueDriver
+-->
 ```ts
 import { testQueueDriver } from 'mimarjs/testing/conformance'
 
@@ -359,11 +405,10 @@ testQueueDriver('rabbitmq', (context) => new RabbitQueueDriver(context.config, c
 
 Every attempt is traced on the diagnostics channel `mimar:queue.job`, with the connection, queue, job name, id, attempt and the trace it was dispatched in (`traceparent`), and once it ends, its outcome: `done`, `released`, `failed`, `fail`, `timed-out` or `hung`, with `failure` when it failed. With [tracing](tracing.md) on, the attempt is a span in the trace that dispatched the job.
 
-<!-- snippet -->
 ```ts
-import diagnostics from 'node:diagnostics_channel'
+import { queueJobChannel } from 'mimarjs/queue'
 
-diagnostics.tracingChannel('mimar:queue.job').subscribe({
+queueJobChannel.subscribe({
     asyncEnd: (event) => console.log(event.name, event.attempt, event.outcome),
 })
 ```
@@ -372,7 +417,6 @@ diagnostics.tracingChannel('mimar:queue.job').subscribe({
 
 Tests run on the `sync` connection, so a feature test that dispatches a job runs it, and most tests need nothing more. To check what was dispatched without running it, fake the queue:
 
-<!-- snippet -->
 ```ts
 import { queue } from 'mimarjs/queue'
 import { PublishPost } from 'app/jobs/publish-post'
@@ -390,7 +434,15 @@ test('publishing queues the job', async (app) => {
 
 Chains and batches are caught whole, without queuing their jobs:
 
-<!-- snippet -->
+<!-- setup
+import { defineJob, queue } from 'mimarjs/queue'
+function makeJob<P>(name: string) {
+    return defineJob({ name, async handle(payload: P) { void payload } })
+}
+const TranscodeVideo = makeJob<{ videoId: number }>('videos.transcode')
+const PublishVideo = makeJob<{ videoId: number }>('videos.publish')
+const queued = queue.fake()
+-->
 ```ts
 queued.assertChained([TranscodeVideo, PublishVideo.with({ videoId: 1 })])  // a job, or a job with its payload
 queued.assertBatched((batch) => batch.name === 'import' && batch.jobs.length === 3)
@@ -405,6 +457,76 @@ To test the worker itself, set `QUEUE_CONNECTION=database` in the test's environ
 - No queue events (`JobProcessing`, `JobFailed`…) to listen to; the diagnostics channel above is the way to watch jobs.
 - No closures as jobs, nor as a batch's callbacks: a job is a definition with a name, so a worker can find it.
 - No dashboard like Horizon. `queue:monitor --json` gives the sizes to a monitoring tool.
+
+## Reference
+
+From `mimarjs/queue`:
+
+| Name | What it does |
+| --- | --- |
+| `defineJob(options)` | Defines a job; see [Defining jobs](#defining-jobs) |
+| `queue` | The helper for everything outside a job's own `dispatch`: `chain`, `batch`, `bulk`, `findBatch`, `fake`, `createTables`, and the operations in [Commands](#commands) |
+| `rateLimited(key, limit)`, `throttlesExceptions(max, period)`, `withoutOverlapping(key?)` | The job middleware; see [Job middleware](#job-middleware) |
+| `Batch` | A batch as it stood when `queue.findBatch()` or `dispatch()` read it; see [Batches](#batches) |
+| `PendingDispatch` | What `Job.dispatch()` returns: `delay()`, `onQueue()`, `onConnection()` and `beforeCommit()`, and awaiting it gives the job's id (or `null` for a unique job already queued) |
+| `PendingChain`, `PendingBatch` | What `queue.chain()` and `queue.batch()` return, until `dispatch()` |
+| `QueueFake` | What `queue.fake()` returns; see [Testing](#testing) |
+| `FailedJobStore` | The record of failed jobs that `queue.failed()` returns |
+| `isJob(value)` | Whether a value is a job made by `defineJob` |
+| `backoffAfter(job, attempt)` | The wait in milliseconds before the retry that follows attempt number `attempt` of `job` |
+| `describeError(error)` | The text recorded for a failed job's error: its stack, or its message |
+| `queueJobChannel` | The diagnostics channel that traces every job attempt; see [Watching jobs](#watching-jobs) |
+| `JobTimeoutError` | The error `job.signal` aborts with at the timeout, and the one recorded for an attempt that timed out or hung |
+| `JobFailedError` | The error recorded when a job calls `job.fail()` without one |
+| `MaxAttemptsExceededError` | Recorded for a job that came back with no attempts left, because an earlier attempt ended without a result (its worker died) |
+| `RetryUntilPassedError` | Recorded for a job whose `retryUntil` has passed |
+| `UnknownJobError` | Recorded for a job that no worker could run, because its name is not registered; see [Retries and failures](#retries-and-failures) |
+| `InvalidJobError` | Thrown by `defineJob` when its options cannot work, such as `tries` of zero |
+| `JobPayloadError` | Thrown at dispatch when a payload is not plain data; see [Payloads](#payloads) |
+| `JobTooLargeError` | Thrown at dispatch when a job would be stored larger than 16 MB |
+| `UnregisteredJobError` | Thrown at dispatch when the application does not know the job |
+| `UnknownQueueConnectionError` | Thrown when a dispatch or command names a connection that is not configured |
+| `UnreadableJobError` | Thrown when a stored job cannot be read: it was not written by the framework, or was changed |
+| `createQueueTables()` | What `queue.createTables()` runs |
+| `jobColumns(table)`, `failedJobColumns(table)`, `jobBatchColumns(table)` | The columns of the three tables, for a migration that makes them itself instead of calling `queue.createTables()` |
+| `QueueManager`, `QueueWorker` | The application's queue manager, and a worker for one connection. `queue:work` and `app.work()` use them: `new QueueWorker(manager, options).run()` works until a stop and gives a `WorkerResult`. An application rarely builds either. |
+| `JobDispatcher` | The class the queue manager extends, registered in the container. The framework uses it; an application rarely needs it. |
+| `BatchStore` | The `job_batches` table, behind `queue.batch()` and `queue.findBatch()`. The framework uses it. |
+| `DatabaseQueueDriver`, `RedisQueueDriver`, `SqsQueueDriver`, `NullQueueDriver` | The built-in drivers. `QUEUE_CONNECTION` picks one; build one yourself only to test a driver, or to wrap one in a driver of your own. |
+| `SqsError` | What the `sqs` driver throws when SQS answers with an error. Its `awsCode` is SQS's name for it, such as `QueueDoesNotExist`. |
+| `encodeEnvelope(envelope)`, `decodeEnvelope(text)` | Write and read the stored form of a job. For a driver package that needs to look inside a stored job; the framework does this for you. |
+
+From a driver's side, a `QueueDriver` is given `ReservedJob`s and the text of an `Envelope`; the types below describe them.
+
+| Type | Describes |
+| --- | --- |
+| `JobOptions<P>` | The options `defineJob` takes |
+| `JobDefinition<P>` | A job: its options, with `dispatch`, `dispatchSync` and `with`. `AnyJob` is a job of any payload. |
+| `JobContext` | The second argument of `handle`: `id`, `name`, `attempt`, `maxTries`, `queue`, `connection`, `batchId`, `signal`, `release()` and `fail()` |
+| `JobMiddleware<P>` | A function `(job, next, payload) => Promise<void>` that runs around `handle` |
+| `JobCall<P>` | A job paired with its payload by `Job.with(payload)`. `AnyJobCall` is a pair for any job. |
+| `JobPayload<J>` | The payload type of a job: `JobPayload<typeof PublishPost>` |
+| `PayloadArgs<P>` | The arguments of `dispatch` and `with`: the payload, which may be left out when the job takes none |
+| `DispatchOptions` | Where and when a dispatch goes: `delay`, `queue`, `connection` and `beforeCommit`. The framework builds it from the chained calls. |
+| `WithoutOverlappingOptions` | The options of `withoutOverlapping`: `releaseAfter` and `expireAfter` |
+| `ThrottlesExceptionsOptions<P>` | The options of `throttlesExceptions`: `key` |
+| `BatchSpec`, `ChainSpec` | A batch or a chain as `queue.batch()` and `queue.chain()` build it, before it is sent. For code that replaces the queue manager. |
+| `BatchOptions`, `BatchUpdate` | A batch's stored callbacks and settings, and which callbacks a job's end calls for. The framework uses them. |
+| `DispatchedJob<P>`, `DispatchedChain`, `DispatchedBatch` | What `QueueFake` caught: `queued.jobs`, `queued.chains` and `queued.batches` |
+| `FailedJob` | One record of `queue.failed().all()` |
+| `QueueJobEvent` | The event of the diagnostics channel: `connection`, `queue`, `name`, `id`, `attempt`, `traceparent`, and once the attempt ends, `outcome` and `failure` |
+| `AttemptOutcome` | How an attempt ended: `done`, `released`, `failed`, `fail`, `timed-out` or `hung`, each with its `kind`. `QueueJobEvent`'s `outcome` is the `kind`. |
+| `WorkerOptions` | What `QueueWorker` and `app.work()` take: `connection`, `queues`, `concurrency`, `sleep` and `maxTime` in milliseconds, `maxJobs`, `stopWhenEmpty`, `shutdownTimeout`, `signal`, `log`, `exit` and `watchdog` |
+| `WorkerResult`, `WorkerStop` | How a worker ended: `processed` jobs and the `stop`, one of `signal`, `restart`, `max-jobs`, `max-time`, `empty` or `hung` |
+| `QueueDriverFactory` | A function from a `QueueDriverContext` to a `QueueDriver`: what `app.queue().extend()` takes |
+| `QueueDriverContext` | What a driver's factory receives: `name`, `config`, `clock`, `retryAfter`, and the application's `database`, `redis` and `cache` |
+| `PopOptions` | The options of a driver's `pop`: `wait` and `signal` |
+| `ReservedJob` | A job a driver gave a worker: `id`, `queue`, the `envelope` text and the `attempts` so far |
+| `Envelope` | A stored job, decoded: its `id`, `name`, `payload`, the context and trace it was dispatched in, its options when it was dispatched, and what follows it (`chain`, `batch`) |
+| `StoredCall`, `StoredChain` | A job to dispatch later as stored (a batch's callback, the rest of a chain) and the rest of a chain itself |
+| `QueueManagerOptions` | What `new QueueManager()` takes. For a package that builds its own application. |
+| `RestoredJob` | A stored job read back by the queue manager: its envelope and the context values it had |
+| `DatabaseQueueDriverOptions`, `RedisQueueDriverOptions`, `SqsQueueDriverOptions` | What the built-in drivers' constructors take: for `database`, a `connection` function, `table`, `clock` and `retryAfter`; for `redis`, a `client` function, a key `prefix`, `clock`, `retryAfter` and `blockFor`; for `sqs`, `prefix`, `suffix`, `region`, `credentials`, `clock`, `retryAfter`, `wait`, `cache` and `fetch` |
 
 ## Coming from Laravel
 

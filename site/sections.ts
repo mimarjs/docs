@@ -6,8 +6,11 @@ export interface Section {
 }
 
 export const sections: readonly Section[] = [
-    { title: 'Prologue', guides: ['upgrade'] },
-    { title: 'Getting Started', guides: ['installation', 'configuration', 'structure', 'starter-kits', 'deployment', 'performance'] },
+    { title: 'Prologue', guides: ['upgrade', 'coming-from-laravel', 'coming-from-express', 'coming-from-nestjs'] },
+    {
+        title: 'Getting Started',
+        guides: ['installation', 'tutorial', 'configuration', 'structure', 'starter-kits', 'deployment', 'performance'],
+    },
     { title: 'Architecture Concepts', guides: ['lifecycle', 'container', 'providers'] },
     {
         title: 'The Basics',
@@ -32,6 +35,8 @@ export const sections: readonly Section[] = [
         title: 'Digging Deeper',
         guides: [
             'console',
+            'context',
+            'helpers',
             'cache',
             'queues',
             'events',

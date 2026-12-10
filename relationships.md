@@ -64,11 +64,25 @@ Relationships are declared in `relations()`, which returns a map of them. The fr
 
 Name the keys when they differ:
 
-<!-- snippet -->
+<!-- setup
+import { belongsTo, belongsToMany, column, hasMany, Model } from 'mimarjs/model'
+
+class User extends Model('users', { id: column.id() }) {}
+class Post extends Model('posts', { id: column.id(), writtenBy: column.foreignId() }) {}
+class Role extends Model('roles', { id: column.id() }) {}
+
+class Account extends Model('accounts', { id: column.id(), writtenBy: column.foreignId() }) {
+    override relations() {
+        return {
+/* sample */
+        }
+    }
+}
+-->
 ```ts
-author: belongsTo(() => User, { foreignKey: 'writtenBy', ownerKey: 'id' })
-posts: hasMany(() => Post, { foreignKey: 'writtenBy', localKey: 'id' })
-roles: belongsToMany(() => Role, { pivot: { table: 'role_user', foreignKey: 'user_id', relatedKey: 'role_id' } })
+author: belongsTo(() => User, { foreignKey: 'writtenBy', ownerKey: 'id' }),
+posts: hasMany(() => Post, { foreignKey: 'writtenBy', localKey: 'id' }),
+roles: belongsToMany(() => Role, { pivot: { table: 'role_user', foreignKey: 'user_id', relatedKey: 'role_id' } }),
 ```
 
 Keys on models (`foreignKey`, `ownerKey`, `localKey`) are property names; keys of a join table are column names, because a join table has no model. When a key is missing from its model, the application refuses to start and says which key to declare or name.
@@ -77,19 +91,41 @@ Keys on models (`foreignKey`, `ownerKey`, `localKey`) are property names; keys o
 
 `hasOne` can pick one row of many:
 
-<!-- snippet -->
+<!-- setup
+import { column, hasOne, Model } from 'mimarjs/model'
+import { Order } from 'app/models/blog'
+
+class User extends Model('users', { id: column.id() }) {
+    override relations() {
+        return {
+/* sample */
+        }
+    }
+}
+-->
 ```ts
-latestOrder: hasOne(() => Order, { ofMany: 'latest' })        // or 'oldest'
-largestOrder: hasOne(() => Order, { ofMany: { max: 'total' } }) // or { min: 'total' }
+latestOrder: hasOne(() => Order, { ofMany: 'latest' }),          // or 'oldest'
+largestOrder: hasOne(() => Order, { ofMany: { max: 'total' } }), // or { min: 'total' }
 ```
 
 ### Scoped relationships
 
 `scope` narrows a relationship's rows wherever it is used:
 
-<!-- snippet -->
+<!-- setup
+import { column, hasMany, Model } from 'mimarjs/model'
+import { Comment } from 'app/models/blog'
+
+class Post extends Model('posts', { id: column.id() }) {
+    override relations() {
+        return {
+/* sample */
+        }
+    }
+}
+-->
 ```ts
-approvedComments: hasMany(() => Comment, { scope: (comments) => comments.where('approved', true) })
+approvedComments: hasMany(() => Comment, { scope: (comments) => comments.where('approved', true) }),
 ```
 
 ### Through other relationships
@@ -135,7 +171,12 @@ for (const post of posts) console.info(post.title, post.user.name, post.comments
 
 Loading after the fact:
 
-<!-- snippet -->
+<!-- setup
+import { Post } from 'app/models/blog'
+
+declare const post: Post
+declare const posts: Post[]
+-->
 ```ts
 const loaded = await post.load('comments', 'tags')     // one row; returns it, typed with them
 const many = await Post.loadMany(posts, 'user')        // rows already read, one query per relationship
@@ -147,7 +188,9 @@ const many = await Post.loadMany(posts, 'user')        // rows already read, one
 
 Reading a relationship that was not loaded is a compile error: `post.user` on a plain `Post` does not compile. A function that needs one says so in its parameter type:
 
-<!-- snippet -->
+<!-- setup
+import { Post } from 'app/models/blog'
+-->
 ```ts
 import type { Loaded } from 'mimarjs/model'
 
@@ -166,7 +209,12 @@ In production the property is `undefined`. This is how an N+1 query is caught be
 
 ## Querying by relationships
 
-<!-- snippet -->
+<!-- setup
+import { Comment, Post, User } from 'app/models/blog'
+
+declare const post: Post
+declare const user: User
+-->
 ```ts
 Post.query().has('comments')                                        // posts with at least one comment
 Post.query().has('comments', '>=', 3)
@@ -182,7 +230,9 @@ Each has an `or` form: `orHas`, `orWhereHas`, `orDoesntHave`, `orWhereDoesntHave
 
 ### Counting related rows
 
-<!-- snippet -->
+<!-- setup
+import { Post, User } from 'app/models/blog'
+-->
 ```ts
 const posts = await Post.query().withCount('comments').withExists('tags').get()
 posts[0]?.commentsCount        // number
@@ -197,7 +247,12 @@ The computed column is named after the relationship and is part of the row type.
 
 `post.related('comments')` is a query of the post's comments, with the writes its kind allows:
 
-<!-- snippet -->
+<!-- setup
+import { Post, User } from 'app/models/blog'
+
+declare const post: Post
+declare const user: User
+-->
 ```ts
 const recent = await post.related('comments').latest('id').limit(5).get()
 const comment = await post.related('comments').create({ userId: user.id, body: 'Nice post.' })   // sets postId
@@ -210,7 +265,11 @@ const count = await user.related('posts').count()
 
 A `belongsToMany` writes its join table:
 
-<!-- snippet -->
+<!-- setup
+import { Post } from 'app/models/blog'
+
+declare const post: Post
+-->
 ```ts
 await post.related('tags').attach([1, 2])                            // keys or rows
 await post.related('tags').detach([2])                               // returns how many were unlinked; detach() unlinks all
@@ -220,10 +279,39 @@ await post.related('tags').toggle([3, 4])                            // { attach
 
 `sync()` and `toggle()` run in one transaction. Columns of the join table beyond the two keys are declared, then written and read through `pivot`:
 
-<!-- snippet -->
-```ts
-roles: belongsToMany(() => Role, { pivot: { columns: ['expires_at'], timestamps: true } })
+<!-- setup
+import { belongsToMany, column, Model } from 'mimarjs/model'
+import { Role } from 'app/models/blog'
 
+class User extends Model('users', { id: column.id() }) {
+    override relations() {
+        return {
+/* sample */
+        }
+    }
+}
+
+declare const user: User
+-->
+```ts
+roles: belongsToMany(() => Role, { pivot: { columns: ['expires_at'], timestamps: true } }),
+```
+
+Then, on a user with that relationship:
+
+<!-- setup
+import { belongsToMany, column, Model } from 'mimarjs/model'
+import { Role } from 'app/models/blog'
+
+class User extends Model('users', { id: column.id() }) {
+    override relations() {
+        return { roles: belongsToMany(() => Role, { pivot: { columns: ['expires_at'], timestamps: true } }) }
+    }
+}
+
+declare const user: User
+-->
+```ts
 await user.related('roles').attach([1], { expires_at: '2027-01-01' })
 await user.related('roles').sync(new Map([[1, { expires_at: null }]]))   // each row with its own values
 const roles = await user.related('roles').get()
@@ -245,6 +333,24 @@ roles[0]?.pivot.expires_at
 | `Loaded<Post, 'user'>` | The type of a row with relationships loaded |
 
 `UnknownRelationError` names the relationships a model has when a name is misspelt at run time; `RelationNotLoadedError` is the lazy-loading error above.
+
+From `mimarjs/model`, beyond the calls above:
+
+| Name | What it does |
+| --- | --- |
+| `RelationQuery` | The class of `post.related('comments')`: a model query of one row's related rows, with `create`, `attach`, `detach`, `sync` and `toggle` |
+| `isRelation(value)` | Whether a value is a relationship declaration |
+| `relationKeys(model, name, relation, related)` | The keys a relationship uses, once resolved: the foreign and local keys, or the join table's. For a tool that describes models; `model:show` prints the same. |
+
+| Type | Describes |
+| --- | --- |
+| `Relation`, `RelationKind` | Any relationship declaration, and its kind: `'belongsTo'`, `'hasOne'`, `'hasMany'`, `'belongsToMany'`, `'hasManyThrough'`, `'hasOneThrough'` |
+| `BelongsTo`, `HasOne`, `HasMany`, `BelongsToMany`, `HasManyThrough`, `HasOneThrough` | What each declaration function returns. `BelongsToMany` carries the join table's columns, for `pivot`. |
+| `BelongsToOptions`, `HasOptions`, `HasOneOptions`, `BelongsToManyOptions`, `PivotOptions` | The options each declaration takes: `foreignKey`, `ownerKey`, `localKey`, `ofMany`, `scope` and the `pivot` of a join table (`table`, `foreignKey`, `relatedKey`, `columns`, `timestamps`) |
+| `ModelRef` | What a declaration accepts as the related model: anything with a table. Written to keep two models that point at each other from becoming a circular type; you pass `() => User`. |
+| `RelatedKey` | A related row's key, as `attach()` and its siblings take and report it: a number, string or bigint |
+| `SyncChanges`, `ToggleChanges` | What `sync()` returns (`attached`, `detached`, `updated`) and what `toggle()` returns (`attached`, `detached`) |
+| `RelationKeys`, `BelongsToKeys`, `HasKeys`, `BelongsToManyKeys`, `ThroughKeys` | The resolved keys of a relationship, by kind, as `relationKeys()` returns them. `belongsTo` and `has*` keys are properties; a join table's are column names. |
 
 ## Coming from Laravel
 

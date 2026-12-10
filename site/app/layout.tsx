@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { IBM_Plex_Mono, Instrument_Sans } from 'next/font/google'
 import { Providers } from '@/components/providers'
+import { summary } from '@/lib/shared'
 import './global.css'
 
 // Laravel's documentation sets its text in Timeless Sans, a commercial face; Instrument Sans, which laravel.com also
@@ -10,7 +11,7 @@ const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variabl
 
 export const metadata: Metadata = {
     title: { template: '%s | Mimar', default: 'Mimar: a web framework for Node.js, written in TypeScript' },
-    description: 'Mimar is a batteries-included web framework for Node.js, written in TypeScript and inspired by Laravel.',
+    description: summary,
 }
 
 export default function Layout({ children }: LayoutProps<'/'>) {

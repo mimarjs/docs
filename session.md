@@ -39,7 +39,15 @@ Values are JSON: strings, numbers, booleans, arrays and plain objects. Keep a re
 
 A flashed value lives for this request and the next one: the message shown once after a redirect.
 
-<!-- snippet -->
+<!-- setup
+import { redirect } from 'mimarjs/http'
+import { route } from 'mimarjs/routing'
+import { flash } from 'mimarjs/session'
+import * as posts from 'app/http/handlers/posts'
+export function publish() {
+/* sample */
+}
+-->
 ```ts
 return redirect(route(posts.index)).with('status', 'Post published.')   // or flash.put('status', '…')
 flash.get('status')                                                     // on the next request
@@ -119,7 +127,13 @@ A cookie name, path or domain that a browser would misread or refuse stops the a
 
 Every cookie the application sets is encrypted and signed with `APP_KEY`. A cookie changed in the browser, or copied from another cookie, reads as absent. The session cookie is sealed with the name it is set under, too: under any other name it starts a new session.
 
-<!-- snippet -->
+<!-- setup
+import { type HttpRequest, json, redirect } from 'mimarjs/http'
+declare const request: HttpRequest
+export function handler() {
+/* sample */
+}
+-->
 ```ts
 return redirect('/').cookie('theme', 'dark', { maxAge: 60 * 60 * 24 * 365 })     // seconds
 request.cookie('theme')                                   // 'dark'
@@ -134,7 +148,13 @@ On https, give the session cookie the `__Host-` prefix: `SESSION_COOKIE=__Host-m
 
 ## Testing
 
-<!-- snippet -->
+<!-- setup
+import type { TestApplication } from 'mimarjs/testing'
+declare const app: TestApplication
+async function test() {
+/* sample */
+}
+-->
 ```ts
 const response = await app.withSession({ visits: 2 }).get('/')
 response.assertJson({ visits: 3 }).assertSessionHas('visits', 3)
@@ -144,6 +164,65 @@ response.assertJson({ visits: 3 }).assertSessionHas('visits', 3)
 `app.session()` reads the test client's current session; `withCookie(name, value)` sends an encrypted cookie, `withUnencryptedCookie` a raw one; `assertCookie`, `assertCookieMissing` and `assertCookieExpired` check what a response set.
 
 Tests keep sessions in memory: `createTestApp()` and `defineTests()` set `SESSION_DRIVER=memory`, as Laravel's `phpunit.xml` sets `array`. To test with another driver, name it in the tests' `env`.
+
+## Writing a driver
+
+A package adds a driver by giving the manager a store. A store reads, writes and destroys a session by its id; one shared by several processes also implements `lock()`, so saves of one visitor wait for each other, and a store that can find expired sessions implements `prune()`.
+
+```ts
+import type { SessionData, SessionStore, SessionStoreContext } from 'mimarjs/session'
+
+const sessions = new Map<string, { data: SessionData; expiresAt: Temporal.Instant }>()
+
+class MapSessionStore implements SessionStore {
+    async read(id: string): Promise<SessionData | null> {
+        const found = sessions.get(id)
+        return found === undefined || Temporal.Instant.compare(found.expiresAt, Temporal.Now.instant()) <= 0 ? null : found.data
+    }
+
+    async write(id: string, data: SessionData, expiresAt: Temporal.Instant): Promise<void> {
+        sessions.set(id, { data, expiresAt })
+    }
+
+    async destroy(id: string): Promise<void> {
+        sessions.delete(id)
+    }
+}
+
+export const factory = (context: SessionStoreContext) => new MapSessionStore()
+```
+
+The factory receives the session configuration, the application's base path and its clock. Register it with `app.session().extend('map', factory)` and set `SESSION_DRIVER=map`.
+
+## Reference
+
+From `mimarjs/session`:
+
+| Name | What it does |
+| --- | --- |
+| `MemorySessionStore` | The `memory` driver's store. For tests. |
+| `FileSessionStore` | The `file` driver's store: one file per session in a folder. |
+| `DatabaseSessionStore` | The `database` driver's store. The framework builds it from the settings; make one yourself only in a test of your own. |
+| `CacheSessionStore` | The store behind the `redis` driver: it keeps sessions in a cache. The framework builds it. |
+| `createSessionTable()` | What `session.createTable()` calls: makes the sessions table in a migration. |
+| `sessionColumns(table)` | Adds the sessions table's columns to a blueprint, for an application that makes the table itself, for example to add a column of its own. |
+| `SessionManager` | Builds the session store from the settings, loads and saves each request's session, and holds the drivers added with `extend()`. The framework uses it; an application rarely needs it. |
+| `Session` | The session object that `session.current()` returns, with the methods shown above. |
+| `sessionSlot` | The session of the current request, set by the `startSession` middleware. `session` reads it. |
+| `newSessionId()` | A new session id. For a driver package or a test. |
+| `sessionIdPattern` | The format of a session id: 40 characters. Anything else in a cookie is ignored and replaced. |
+| `userSessionKey` | The key (`_auth`) where authentication keeps the signed-in user, as `{ id, password }`. Read it only to understand what a stored session holds. |
+| `cookieLimit` | 4096, the most bytes a browser keeps for a cookie's name and value: the limit of the `cookie` driver. |
+| `SessionTooLargeError` | Thrown when a session stored in its cookie no longer fits in one. |
+
+| Type | Describes |
+| --- | --- |
+| `SessionStore` | A place to keep sessions: `read`, `write`, `destroy`, and optionally `lock` and `prune`. Implement it to add a driver. |
+| `SessionStoreFactory` | A function that makes a store from a `SessionStoreContext`: what `app.session().extend()` takes. |
+| `SessionStoreContext` | What a driver's factory receives: the session configuration, the base path and the clock. |
+| `SessionData` | The values of a session: an object of JSON values. |
+| `SessionChanges` | What saving a session writes: all of it, or only the keys set and removed during the request. For a driver package that merges. |
+| `DatabaseSessionStoreOptions` | The options of `DatabaseSessionStore`: connection, table, lifetime and clock. |
 
 ## Coming from Laravel
 

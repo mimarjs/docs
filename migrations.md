@@ -60,7 +60,11 @@ Columns are `NOT NULL` unless you call `.nullable()`.
 
 ### Column modifiers
 
-<!-- snippet -->
+<!-- setup
+import type { Blueprint } from 'mimarjs/schema'
+import { sql } from 'mimarjs/db'
+declare const table: Blueprint
+-->
 ```ts
 table.string('nickname').nullable()
 table.integer('votes').default(0)
@@ -75,7 +79,11 @@ table.string('middle_name').nullable().after('first_name')   // MySQL only; else
 
 ### Indexes
 
-<!-- snippet -->
+<!-- setup
+import type { Blueprint } from 'mimarjs/schema'
+import { sql } from 'mimarjs/db'
+declare const table: Blueprint
+-->
 ```ts
 table.index(['user_id', 'published_at'])
 table.unique(['team_id', 'email'])
@@ -87,7 +95,11 @@ An index is named after its table and columns (`posts_user_id_published_at_index
 
 ### Foreign keys
 
-<!-- snippet -->
+<!-- setup
+import type { Blueprint } from 'mimarjs/schema'
+import { sql } from 'mimarjs/db'
+declare const table: Blueprint
+-->
 ```ts
 table.foreignId('user_id').constrained()                       // references users.id
 table.foreignId('author_id').constrained('users').nullOnDelete()
@@ -178,14 +190,59 @@ PostgreSQL dumps need `pg_dump` and `psql` on your `PATH`, MySQL and MariaDB dum
 
 A package ships its migrations in a folder and registers it from its service provider:
 
-<!-- snippet -->
 ```ts
-register(app) {
-    app.migrations().add(new URL('../database/migrations', import.meta.url))
-}
+import { defineProvider } from 'mimarjs'
+
+export const BillingProvider = defineProvider({
+    name: 'billing',
+    register(app) {
+        app.migrations().add(new URL('../database/migrations', import.meta.url))
+    },
+})
 ```
 
 They run with the application's, ordered by name.
+
+## Reference
+
+From `mimarjs/schema`:
+
+| Name | What it does |
+| --- | --- |
+| `defineMigration(run, options?)` | Makes a migration: the default export of a file in `database/migrations/` |
+| `schema` | The calls of [Creating tables](#creating-tables), [Changing tables](#changing-tables) and [Other schema calls](#other-schema-calls) |
+| `Blueprint` | The `table` the callbacks of `schema.create()` and `schema.alter()` receive: every column and index method in this guide |
+| `ColumnDefinition` | One column. `string()`, `integer()` and the others return it, and its modifiers (`nullable()`, `default()`, `unique()`, …) return it again, so they chain |
+| `ForeignIdColumnDefinition` | What `foreignId()`, `foreignUuid()` and `foreignUlid()` return: a column with `constrained()` |
+| `ForeignKeyDefinition` | What `constrained()` and `foreign()` return: `references()`, `on()` and the delete and update actions |
+| `SchemaDefinitionError` | A definition the builder cannot use: a bad name, a missing argument, a modifier in the wrong place |
+| `isMigration(value)` | Whether a value is a migration `defineMigration()` made |
+
+| Type | Describes |
+| --- | --- |
+| `Migration`, `MigrationOptions` | A migration, and the options of `defineMigration()` (`transaction`, from [Transactions and failures](#transactions-and-failures)) |
+| `TableInfo`, `ColumnInfo`, `IndexInfo`, `ForeignKeyInfo` | What `schema.tables()`, `columns()`, `indexes()` and `foreignKeys()` return, in the database's own terms: a column's `type` is `varchar(255)`, its `default` is SQL text |
+| `DefaultValue`, `ColumnDefault` | What `default()` takes (a value, or an expression as `` sql`…` ``), and how a column stores it |
+| `ForeignKeyAction` | `cascade`, `restrict`, `set null` or `no action`: what a foreign key does when the row it points at is deleted or changed |
+
+### For drivers and the framework
+
+An application does not need these. They are for a package that supports another database, and for the framework's own migrator.
+
+| Name | What it does |
+| --- | --- |
+| `SchemaBuilder` | The class behind `schema` and `schema.connection()`, bound to one connection. `toSql(table, define)` returns the statements a `create()` would run, without running them. |
+| `schemaGrammarFor(connection)` | The schema grammar for a connection's database |
+| `SchemaGrammar` | The class a database's schema grammar extends: it writes `create table`, `alter table` and the statements that read the schema |
+| `SqliteSchemaGrammar`, `PgsqlSchemaGrammar`, `MysqlSchemaGrammar`, `MariadbSchemaGrammar` | The schema grammars of the built-in databases |
+| `ForeignKeyViolationError` | SQLite rebuilt a table, and rows now point at nothing; nothing was changed. The message names the rows. |
+| `indexName(table, suffix, columns)` | The name the builder gives an index: `posts_user_id_published_at_index` |
+| `splitTopLevel(text, separator)`, `withoutComments(text)` | Split SQL text at a separator outside quotes, comments and parentheses, and strip its comments. The framework uses them to load a [schema dump](#schema-dumps) one statement at a time. |
+
+| Type | Describes |
+| --- | --- |
+| `SchemaPlan`, `SchemaCommand` | What a callback asked for, as plain data (`table.plan()`): the table and its changes in order |
+| `ColumnSpec`, `ColumnType`, `IndexSpec`, `IndexKind`, `ForeignKeySpec` | One column, index or foreign key as plain data, which a grammar turns into SQL |
 
 ## Coming from Laravel
 

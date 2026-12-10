@@ -224,7 +224,6 @@ Each operation is published on the `mimar:storage.operation` tracing channel, wi
 
 `storage.fake(name?)` replaces a disk (the default one unless you name it) with an empty one in memory for the rest of the test. The code under test reads and writes as usual, and nothing touches the real folder or bucket. A fake's temporary URLs, even for `s3`, are URLs of your application that the test can read with `app.get()`; a fake gives no upload URLs.
 
-<!-- snippet -->
 ```ts
 import { fakeFile } from 'mimarjs/testing'
 import { storage } from 'mimarjs/storage'
@@ -254,6 +253,33 @@ test('an avatar is stored on the public disk', async (app) => {
 - Responses do not answer `If-Modified-Since` or `ETag` with 304, and answer a request for several ranges with the whole file.
 - A local disk cannot give an upload URL; only S3 can.
 - S3 requests are not retried. A failed request rejects with `StorageError`, which names the disk, the file and S3's error code.
+
+## Reference
+
+From `mimarjs/storage`:
+
+| Name | What it does |
+| --- | --- |
+| `storage` | The default disk, with `storage.disk(name)`, `storage.fake()` and the methods of every disk |
+| `Disk` | A disk, as `storage.disk('public')` returns it: all the calls in this guide. An application does not construct one. |
+| `LocalDisk`, `S3Disk`, `MemoryDisk` | For a driver package or a test: the drivers behind the `local`, `s3` and `memory` disks. `new LocalDisk({ root })` gives a driver for a folder, to hand to `new Disk(…)` in your own code. |
+| `FakeDisk` | The in-memory disk `storage.fake()` returns, with the assertions of [Testing](#testing) |
+| `StorageManager` | The framework uses it: it holds an application's disks and drivers. A provider registers a driver with `app.storage().extend()`, not through the manager. |
+| `DiskUploadedFileStore` | The framework uses it: it makes `file.store()` of an uploaded file write to a disk |
+| `UnknownDiskError` | Thrown when `storage.disk()` is given a name `config/storage.ts` does not list |
+| `parseRange(header, size)` | For a driver package or a handler of your own: reads a `Range` header into `{ start, end }`, `'unsatisfiable'`, or `null` for the whole file. `response()` and `download()` use it. |
+| `mimeTypeOf(path)` | The content type for a path's extension, `application/octet-stream` when unknown |
+| `filePath(path)`, `directoryPath(path)`, `joinPath(directory, name)` | Check a path as the disks do and return it tidied (`.` segments and repeated slashes dropped). They throw `UnsafePathError` for the paths in [Paths](#paths); for a driver package, which receives checked paths and rarely needs them. |
+| `storageOperationChannel` | The tracing channel of [Watching storage](#watching-storage), as a value |
+
+| Type | Describes |
+| --- | --- |
+| `DiskOptions`, `LocalDiskOptions`, `S3DiskOptions` | What the constructors of `Disk`, `LocalDisk` and `S3Disk` take |
+| `StorageManagerOptions` | What `StorageManager` is built from: the framework does it |
+| `FileContents` | What `put()` accepts: text, bytes, a `Blob` or a stream |
+| `PutOptions` | The options of `put()`, `putFile()` and the other writes: `contentType` |
+| `FileResponseOptions` | The options of `response()`: `download` and `headers` |
+| `StorageOperationEvent` | What the tracing channel publishes: `disk`, `operation` and `path` |
 
 ## Coming from Laravel
 

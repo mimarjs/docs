@@ -50,7 +50,9 @@ That writes `database/factories/post.ts`, exporting `posts`.
 
 ## Making rows
 
-<!-- snippet -->
+<!-- setup
+import { posts } from 'app/database/factories/post'
+-->
 ```ts
 const post = await posts.create()                                     // one row
 const many = await posts.count(3).create()                            // an array of three
@@ -61,7 +63,9 @@ const values = posts.make()                                           // the val
 
 Each method returns a new factory, so a variant can be kept and reused:
 
-<!-- snippet -->
+<!-- setup
+import { posts } from 'app/database/factories/post'
+-->
 ```ts
 export const drafts = posts.state({ publishedAt: null })
 export const recent = posts.state((fake) => ({ publishedAt: fake.past('7 days') }))
@@ -71,7 +75,10 @@ export const recent = posts.state((fake) => ({ publishedAt: fake.past('7 days') 
 
 ### Sequences
 
-<!-- snippet -->
+<!-- setup
+import { posts } from 'app/database/factories/post'
+import { users } from 'app/database/factories/user'
+-->
 ```ts
 await posts.count(4).sequence((index) => ({ title: `Chapter ${index + 1}` })).create()
 await users.count(4).sequence({ name: 'Ada' }, { name: 'Grace' }).create()      // Ada, Grace, Ada, Grace
@@ -87,7 +94,12 @@ await users.count(4).sequence({ name: 'Ada' }, { name: 'Grace' }).create()      
 | `attach('tags', tags.count(2), pivot?)` | Two tags linked to each row through a `belongsToMany`; or given rows |
 | `recycle(rows)` | Uses these rows as the parents of every `belongsTo` to their model, here and in the factories this one uses |
 
-<!-- snippet -->
+<!-- setup
+import { comments } from 'app/database/factories/comment'
+import { posts } from 'app/database/factories/post'
+import { tags } from 'app/database/factories/tag'
+import { users } from 'app/database/factories/user'
+-->
 ```ts
 const author = await users.create({ name: 'Ada' })
 await posts.for('user', author).has('comments', comments.count(3)).attach('tags', tags.count(2)).count(5).create()
@@ -128,7 +140,11 @@ One generator serves a whole seeding run, or a whole test. It starts from a rand
 
 ## In tests
 
-<!-- snippet -->
+<!-- setup
+import { posts } from 'app/database/factories/post'
+import { users } from 'app/database/factories/user'
+import { test } from 'app/tests/setup'
+-->
 ```ts
 test('an author sees their drafts', async (app) => {
     const author = await app.create(users)
@@ -138,6 +154,46 @@ test('an author sees their drafts', async (app) => {
 ```
 
 `app.create(factory, overrides?)` and `app.createMany(factory, n, overrides?)` are shorthand for `factory.create()` and `factory.count(n).create()`. See [Database testing](database-testing.md).
+
+### Fake values outside a factory
+
+`currentFaker()` returns the generator of the current run: the one a seeding run or a test shares (seeded with `FAKER_SEED`), or a new one when there is no application. Use it where a factory's `fake` is not at hand, such as in a seeder. `new Faker(seed)` makes a generator of your own, which gives the same values for the same seed:
+
+```ts
+import { currentFaker, Faker } from 'mimarjs/factory'
+import { Tag } from 'app/models/blog'
+
+const fake = currentFaker()
+await Tag.create({ name: fake.word() })
+
+const same = new Faker(42).sentence(3) === new Faker(42).sentence(3)   // true
+```
+
+## Reference
+
+From `mimarjs/factory`:
+
+| Name | What it does |
+| --- | --- |
+| `defineFactory(Model, (fake) => values)` | Makes a model's factory; export it from `database/factories/` to register it |
+| `currentFaker()` | The generator of the current run, as above |
+| `Faker` | The generator class: every method in [Fake values](#fake-values), seeded with `new Faker(seed)`; `fake.seed` is the seed in use |
+| `isFactory(value)` | Whether a value is a factory |
+| `isRootFactory(value)` | Whether a value is a factory made by `defineFactory()` itself, not a variant of one made by `state()` or `count()`. Only these register for their model. |
+| `FactoryRegistry` | The factories an application registered, one per model: `for(model)` finds one, `all()` lists them with the file each came from. The framework fills it when the application starts. |
+| `FactoryError` | Thrown for a factory that cannot be built or used as written, such as a `belongsTo` parent that nothing provides (the error shown above) |
+| `FakeExhaustedError` | Thrown by `fake.unique` when no unused value is left |
+
+| Type | Describes |
+| --- | --- |
+| `Factory<Model, Many>` | A model's factory; `Many` is true after `count()`, so `create()` then returns an array |
+| `AnyFactory` | Any factory, for a function that takes one without knowing its model |
+| `FactoryValues<Model>` | What a definition returns: the values `create()` needs, without the foreign keys of `belongsTo` relationships |
+| `FactoryOverrides<Model>` | Values over the definition's: what `state()`, `sequence()`, `make()` and `create()` take |
+| `UniqueFaker` | What `fake.unique` offers: `name`, `firstName`, `lastName`, `email`, `username`, `word`, `slug`, `url`, `company`, `phone`, `number`, `pick`, `uuid` and `ulid` |
+| `Within` | How far `past()` and `future()` reach: a duration (`'30 days'`) or years (`'1 year'`, counted as 365 days) |
+
+Seeders have their own [guide](seeding.md#reference).
 
 ## Coming from Laravel
 

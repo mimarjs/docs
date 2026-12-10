@@ -20,9 +20,8 @@ export async function index(_request: HttpRequest) {
 
 The page comes from the request's `?page=`: `/posts?page=3` reads rows 41 to 60. A missing page, or one that is not a whole number of at least 1, reads page 1. The response is:
 
-<!-- snippet -->
 ```ts
-{
+const response = {
     data: [ /* the posts */ ],
     currentPage: 3, perPage: 20, total: 134, lastPage: 7, from: 41, to: 60,
     path: '/posts',
@@ -53,7 +52,9 @@ Pagination is on model and relationship queries: `Post.query()`, `user.related('
 
 `cursorPaginate()` does not count rows or skip them with an offset. It remembers where the page ended, by the values of the ordering columns, and continues from there. Rows added or removed while someone pages do not shift the pages, and a deep page is as fast as the first.
 
-<!-- snippet -->
+<!-- setup
+import { Post } from 'app/models/blog'
+-->
 ```ts
 const posts = await Post.query().orderByDesc('createdAt').cursorPaginate(20)
 // { data, perPage, path, nextCursor, prevCursor, nextPageUrl: '/posts?cursor=eyJ…', prevPageUrl }
@@ -101,7 +102,11 @@ An array value becomes `key[]` parameters. Outside a request, as in a command or
 
 ## Working with a page
 
-<!-- snippet -->
+<!-- setup
+import { Post } from 'app/models/blog'
+
+const posts = await Post.query().latest().paginate(20)
+-->
 ```ts
 for (const post of posts) console.info(post.title)            // a paginator is iterable
 const cards = posts.map((post) => ({ id: post.id, title: post.title }))   // the same page, rows changed
@@ -123,6 +128,31 @@ posts.url(5)                                                   // '/posts?page=5
 | `map`, iteration, `hasMorePages()`, `onFirstPage()`, `isEmpty()` | yes | yes | yes |
 | `hasPages()`, `onLastPage()` | yes | | |
 | `url(page)` | yes | yes | |
+
+`PageOptions` and `CursorOptions` are the option types of the three calls, as in the table above; the application's own function that wraps a list can take them:
+
+```ts
+import type { PageOptions, Paginator } from 'mimarjs/model'
+import { Post } from 'app/models/blog'
+
+export function listPosts(perPage: number, options?: PageOptions): Promise<Paginator<Post>> {
+    return Post.query().latest().paginate(perPage, options)
+}
+```
+
+From `mimarjs/model`:
+
+| Type | Describes |
+| --- | --- |
+| `Paginator<T>`, `SimplePaginator<T>`, `CursorPaginator<T>` | What `paginate()`, `simplePaginate()` and `cursorPaginate()` return |
+| `PageOptions`, `CursorOptions` | The options: `page`, `pageName`, `path` and `query` for the first two; `cursor`, `cursorName`, `path` and `query` for the cursor |
+| `PageQuery` | The `query` option: extra query-string parameters for the links, where a value may be a string, number, boolean, `null`, `undefined` or an array of strings and numbers |
+| `PaginationLink` | One entry of `links`: `url`, `label`, `page` and `active` |
+| `PaginatorInit<T>`, `SimplePaginatorInit<T>`, `CursorPaginatorInit<T>` | What the paginator classes' constructors take. For the framework, and for a test that builds a page by hand. |
+
+| Error | When |
+| --- | --- |
+| `InvalidPageError` | A page size that is not a whole number of at least 1, a page or parameter name that is not valid, or no page given outside a request |
 
 ## Coming from Laravel
 

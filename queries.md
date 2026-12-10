@@ -37,7 +37,9 @@ Each clause returns a new builder and leaves the old one as it was, so a base qu
 
 ### Aggregates
 
-<!-- snippet -->
+<!-- setup
+import { db } from 'mimarjs/db'
+-->
 ```ts
 await db.table('orders').where('status', 'paid').count()      // a number
 await db.table('orders').sum('total')                         // a number, 0 when no row matches
@@ -49,7 +51,9 @@ await db.table('orders').max('created_at')                    // the column's ow
 
 ### Choosing columns
 
-<!-- snippet -->
+<!-- setup
+import { db, sql } from 'mimarjs/db'
+-->
 ```ts
 db.table('posts').select('id', 'title as heading', 'users.name')
 db.table('posts').select('id').addSelect('title')
@@ -59,7 +63,10 @@ db.table('posts').distinct().select('author_id')
 
 ## Where clauses
 
-<!-- snippet -->
+<!-- setup
+import type { QueryBuilder } from 'mimarjs/db'
+declare const query: QueryBuilder<Record<string, unknown>>
+-->
 ```ts
 query.where('status', 'published')                  // =
 query.where('votes', '>=', 100)                     // = != < <= > >= like 'not like' ilike
@@ -111,9 +118,14 @@ const commented = await db
 
 Column names are quoted, so a name taken from a request cannot change the statement, but it can name any column the query reaches. `orderBy(sort)` with `sort` straight from the query string accepts `password_hash` or a joined table's column, and the order of the rows then gives that column's values away. Check the name against the columns you allow before it reaches `orderBy()`, `select()`, `groupBy()`, `where()` or `sql.identifier()`:
 
-<!-- snippet -->
+<!-- setup
+import { v } from 'mimarjs/validation'
+import { db } from 'mimarjs/db'
+import type { HttpRequest } from 'mimarjs/http'
+declare const request: HttpRequest
+-->
 ```ts
-const { sort } = await request.query({ sort: v.enum(['title', 'created_at', 'votes']) })
+const { sort } = await request.query({ sort: v.enum(['title', 'created_at', 'votes']).required() })
 const posts = await db.table('posts').orderBy(sort).get()
 ```
 
@@ -121,7 +133,10 @@ Values are bound with the type JavaScript gives them. On MySQL and MariaDB a num
 
 ## Joins
 
-<!-- snippet -->
+<!-- setup
+import { db, type QueryBuilder } from 'mimarjs/db'
+declare const latestPosts: QueryBuilder<Record<string, unknown>>
+-->
 ```ts
 db.table('posts').join('users', 'users.id', 'posts.author_id')
 db.table('posts').join('users as u', 'u.id', '=', 'posts.author_id')
@@ -130,11 +145,13 @@ db.table('sizes').crossJoin('colors')
 db.table('users').joinSub(latestPosts, 'latest', 'latest.author_id', 'users.id')
 ```
 
-A join's conditions take `on`, `orOn`, `where`, `orWhere`, `whereNull`, `whereNotNull` and `whereIn`. `leftJoinSub` joins a subquery with a left join.
+A join's callback receives a `JoinClause`. Its conditions take `on`, `orOn`, `where`, `orWhere`, `whereNull`, `whereNotNull` and `whereIn`. `leftJoinSub` joins a subquery with a left join.
 
 ## Grouping, ordering and limits
 
-<!-- snippet -->
+<!-- setup
+import { db, sql } from 'mimarjs/db'
+-->
 ```ts
 db.table('orders').select('customer_id').selectRaw(sql`sum(total) as spent`).groupBy('customer_id').havingRaw(sql`sum(total) > ${1000}`)
 db.table('posts').orderBy('title').orderByDesc('created_at')
@@ -245,6 +262,28 @@ Inside a [transaction](database.md#transactions): `lockForUpdate()`, `sharedLock
 | `UnscopedWriteError` | `update()` or `delete()` without a where clause or `all()` |
 | `UnknownColumnError` | A column the table does not have; the message lists the columns it has |
 | `InvalidQueryError` | A call that cannot make a valid query: an unknown operator, a negative limit, `undefined` as a value |
+
+## Reference
+
+From `mimarjs/db`:
+
+| Name | What it does |
+| --- | --- |
+| `QueryBuilder<T>` | The builder `db.table()` returns, with every method in this guide. A [scope](#conditional-clauses-and-scopes) takes and returns one. |
+| `JoinClause` | The builder a join's callback receives: `on`, `orOn`, `where`, `orWhere`, `whereNull`, `whereNotNull` and `whereIn` |
+| `Subquery` | A query as it is used inside another. The builder makes one when you pass it to `whereIn()`, `whereExists()`, `selectSub()` or `joinSub()`; an application rarely builds one itself. |
+
+| Type | Describes |
+| --- | --- |
+| `Subqueryable` | Anything a builder accepts as a subquery: a `db.table()` builder or a model query |
+| `Operator` | The comparison operators of `where()`: `=`, `!=`, `<`, `<=`, `>`, `>=`, `like`, `not like`, `ilike`. Any other is a type error, and a run-time one. |
+| `LikeOptions` | The last argument of `whereLike()`: `{ caseSensitive: true }` |
+| `FullTextOptions` | The last argument of `whereFullText()`: `{ language, mode }` |
+| `JsonPath` | The keys and array indexes after a JSON column, as `'preferences->languages[0]'` is read |
+| `Values` | One row's values for `insert()`, `update()` and `upsert()`: a value is bound, an `Sql` fragment is written as it is |
+| `InsertOptions` | How a grammar writes an insert: `ignore` skips rows a unique index refuses (`insertOrIgnore()`), `returning` names the column `insertGetId()` reads |
+
+The grammars, query state and other types that connect the builder to a database are in [Database](database.md#for-drivers-and-the-framework).
 
 ## Coming from Laravel
 

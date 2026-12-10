@@ -152,9 +152,8 @@ export const services = defineConfig((env) => ({
 }))
 ```
 
-Read it anywhere in the application by reference. The result is typed and frozen:
+`defineConfig` with a function gives a `ConfigSection`, which the application reads anywhere by reference. The result is typed and frozen:
 
-<!-- snippet -->
 ```ts
 import { config } from 'mimarjs'
 import { services } from 'app/config/services'

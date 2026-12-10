@@ -36,7 +36,7 @@ ${button(data.url, 'Track your order')}`),
 | Field | Is |
 | --- | --- |
 | `subject` | The subject, or a function from the data to it |
-| `view` | The HTML part: a function from the data to `html\`…\``. Its second argument embeds images (below). |
+| `view` | The HTML part: a function from the data to an `html` template. Its second argument embeds images (below). |
 | `text` | The plain-text part. Without it, the text is made from the HTML: links keep their URL, buttons become `Text (URL)`. |
 | `attachments` | A function from the data to the files to attach (below) |
 | `name` | The mailable's identity for messages and queued mail, such as `'orders.shipped'`. Give one before you move or rename the file of a mailable that is queued. |
@@ -227,7 +227,7 @@ MAIL_MAILER=failover
 MAIL_FAILOVER=ses,smtp,log
 ```
 
-The `failover` mailer tries its mailers in order and stops at the first that accepts the message. It fails only when every one failed, and then names each failure.
+`MAIL_FAILOVER` lists the mailers (`smtp,log` unless you say). The `failover` mailer tries them in order and stops at the first that accepts the message. It fails only when every one failed, and then names each failure.
 
 ### More mailers
 
@@ -300,9 +300,9 @@ Each send is published on the `mimar:mail.send` tracing channel, with the `maile
 
 `mail.fake()` keeps messages instead of sending or queueing them, for the rest of the test:
 
-<!-- snippet -->
 ```ts
 import { mail } from 'mimarjs/mail'
+import { users } from 'app/database/factories/user'
 import { OrderShipped } from 'app/mail/order-shipped'
 import { test } from 'app/tests/setup'
 
@@ -337,6 +337,47 @@ Without the fake, tests use the `array` mailer: `app.resolve(MailManager).transp
 - Mailgun, Postmark and others are not built in. They are one transport each, as above.
 - When an SMTP server accepts a message for some recipients and refuses others, `send()` succeeds.
 - Messages are not DKIM-signed by the application. Providers sign them, and an SMTP relay can.
+
+## Reference
+
+From `mimarjs/mail`:
+
+| Name | What it does |
+| --- | --- |
+| `mail` | Sends mail: `mail.to()`, `mail.mailer()`, `mail.render()` and `mail.fake()` |
+| `defineMail(definition)` | Describes a mailable: its subject, view, attachments and queue settings |
+| `isMail(value)` | Whether a value is a mailable made by `defineMail()`. For a package that accepts mailables. |
+| `mailLayout(body, options?)`, `button()`, `panel()`, `table()`, `subcopy()`, `divider()` | The layout and the helpers in [Writing mailables](#writing-mailables) |
+| `attach` | The files of a mailable's `attachments`: `attach.path()`, `attach.storage()`, `attach.data()` and `attach.url()` |
+| `PendingMail` | What `mail.to()`, `cc()` and `bcc()` return: a message being addressed, with `send()`, `queue()` and `later()`. Each call returns a new one. |
+| `MailManager` | The framework uses it: it holds an application's mailers, queued-mail jobs and fake. `app.resolve(MailManager).transport('array')` reaches a mailer's transport in a test. |
+| `checkAddress(input, role?)` | Checks one address as `send()` does and returns `{ address, name }`. It throws `InvalidAddressError`, naming `role` ("The sender") in the message. |
+| `htmlToText(markup)` | The plain-text version of some HTML, as a mailable without `text` gets. For a package that builds messages itself. |
+| `composeMime(message)` | The finished MIME message, for [your own transport](#your-own-transport) |
+| `mailSendChannel` | The tracing channel of [Watching mail](#watching-mail), as a value |
+| `InvalidAddressError`, `AttachmentError`, `MailHeaderError`, `MailTransportError`, `SmtpSetupError` | The errors in this guide. All but `MailTransportError` are thrown before anything is sent; `MailHeaderError` is for a header or a file type that cannot be written safely. |
+| `SmtpTransport`, `ResendTransport`, `SesTransport` | The transports behind the `smtp`, `resend` and `ses` mailers. For a driver package that wraps one; an application sets mailers in `config/mail.ts` instead. |
+| `FailoverTransport` | The transport behind the `failover` mailer: it takes a list of `FailoverMailer` and tries each in turn. For a driver package. |
+| `LogTransport`, `ArrayTransport` | The transports behind the `log` and `array` mailers. `ArrayTransport` has `messages` and `flush()`, which forgets them. |
+| `MailFake`, `SentMail`, `QueuedMail` | What `mail.fake()` returns, a message it caught, and one it caught on its way to the queue (with its `delay`). `sent.messages` and `sent.queuedMessages` list them all. |
+| `ResetPasswordMail`, `VerifyEmailMail` | The mailables the framework sends for [password resets](passwords.md) and [email verification](verification.md). Those guides show how to read them in a test or send your own instead. |
+
+| Type | Describes |
+| --- | --- |
+| `Mail`, `Mailable` | A mailable as `defineMail()` returns it, and a mailable with its data, which is what `.with()` returns and `send()` takes |
+| `MailDefinition`, `MailData` | What `defineMail()` takes, and the arguments of `.with()` |
+| `RenderedMail` | What `mail.render()` returns: `subject`, `html` and `text` |
+| `MailViewContext`, `Embed` | What a view receives after its data (`{ embed }`), and the `embed` calls of [Inline images](#inline-images) |
+| `Attachment`, `AttachmentSource`, `AttachmentOptions` | A file made by `attach.*()`, where its bytes come from, and its `name` and `contentType` |
+| `MailContent` | What `panel()`, `subcopy()` and the cells of `table()` accept: text (escaped), a number or markup |
+| `AddressInput`, `Recipients`, `MailAddress` | One recipient as you give it, one or more of them, and a checked address |
+| `MailEnvelope`, `SentMessage` | The recipients `mail.to()` collected, and what `send()` returns: `id` and `message` |
+| `MailSendEvent` | An event on the tracing channel: the `mailer` and the `message` |
+| `BuiltMessage`, `MailAttachment` | For a transport: the message with its addresses checked and its files read |
+| `MailTransport`, `MailTransportFactory`, `MailTransportContext` | A transport, what `app.mail().extend()` takes to make one, and what that function receives |
+| `FailoverMailer` | One mailer of a `FailoverTransport`: its `name` and a `transport()` that builds it |
+| `SmtpOptions`, `ResendOptions`, `SesOptions` | What the constructors of the three transports take |
+| `MailManagerOptions` | What `MailManager` is built from: the framework does it |
 
 ## Coming from Laravel
 

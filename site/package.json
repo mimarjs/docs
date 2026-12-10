@@ -12,7 +12,8 @@
         "dev": "node scripts/content.ts && next dev",
         "build": "node scripts/content.ts && next build",
         "start": "serve .build",
-        "check": "node scripts/content.ts && biome check . && next typegen && tsc --noEmit",
+        "links": "node scripts/links.ts",
+        "check": "node scripts/content.ts && node scripts/links.ts && biome check . && next typegen && tsc --noEmit",
         "format": "biome check --write ."
     },
     "dependencies": {

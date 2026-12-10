@@ -59,7 +59,11 @@ An ability takes the user first, then the records it is about, and returns a boo
 
 A check that several abilities share is a plain function above the policy:
 
-<!-- snippet -->
+<!-- setup
+import { definePolicy, deny, denyAsNotFound } from 'mimarjs/auth'
+import type { Post } from 'app/models/post'
+import type { User } from 'app/models/user'
+-->
 ```ts
 const owns = (user: User, post: Post) => user.id === post.userId
 
@@ -88,7 +92,13 @@ An ability never runs for a guest unless it says it may. When nobody is signed i
 
 An ability that should decide for guests too is wrapped in `allowGuests()`, and its user is `User | null`:
 
-<!-- snippet -->
+<!-- setup
+import { allowGuests, definePolicy } from 'mimarjs/auth'
+import type { Post } from 'app/models/post'
+definePolicy({
+/* sample */
+})
+-->
 ```ts
 view: allowGuests((user, post: Post) => post.isPublished() || user?.id === post.userId),
 ```
@@ -103,7 +113,11 @@ A function whose user may be `null` but that is not wrapped is a type error that
 - Return `false` to deny.
 - Return nothing to let the ability decide.
 
-<!-- snippet -->
+<!-- setup
+import { definePolicy } from 'mimarjs/auth'
+import type { Post } from 'app/models/post'
+import type { User } from 'app/models/user'
+-->
 ```ts
 export const PostPolicy = definePolicy({
     before(user: User, ability) {
@@ -135,7 +149,14 @@ In a handler that loads a record, call `authorize()` before validating, as `upda
 
 `can()` resolves to a boolean, for showing or hiding a link. A view is synchronous, so ask in the handler and pass the answer:
 
-<!-- snippet -->
+<!-- setup
+import { authorize, can } from 'mimarjs/auth'
+import { type HttpRequest, view } from 'mimarjs/http'
+import { html } from 'mimarjs/view'
+import { Post } from 'app/models/post'
+import { PostPolicy } from 'app/policies/post-policy'
+const pages = { show: (props: { post: Post; canEdit: boolean }) => html`<h1>${props.post.title}</h1>` }
+-->
 ```ts
 export async function show(request: HttpRequest<{ post: string }>) {
     const post = await Post.fromRoute(request, 'post')
@@ -155,7 +176,11 @@ Test each ability through the routes that use it. For every route that changes o
 3. Invalid input is refused.
 4. The owner gets the work done.
 
-<!-- snippet -->
+<!-- setup
+import { posts } from 'app/database/factories/post'
+import { users } from 'app/database/factories/user'
+import { test } from 'app/tests/setup'
+-->
 ```ts
 test('another user may not edit a post', async (app) => {
     const [author, other] = [await app.create(users), await app.create(users)]
@@ -181,6 +206,22 @@ To ask a policy directly, outside a request, use `await app.asUser(user, () => c
 | `denyAsNotFound()` | 404 |
 | `allowGuests(ability)` | Lets an ability decide for guests, with a `null` user |
 | `anyone`, `authenticated` | Authorizers for inputs, from `mimarjs/validation` |
+| `AuthorizationError` | The 403 (or 404) `authorize()` throws; its `decision` holds the `Decision` that denied |
+
+From `mimarjs/auth`, the types:
+
+| Type | Describes |
+| --- | --- |
+| `Ability` | An ability: a function of the user and then the records it is about, returning a `Verdict` or a promise of one |
+| `Verdict` | What an ability returns: `true`, `false` or a `Decision` |
+| `Decision` | A verdict that says more than yes or no: `allowed`, a `message` and a `status` (403, or 404 for `denyAsNotFound()`). `allow()`, `deny()` and `denyAsNotFound()` make one |
+| `Policy` | What `definePolicy()` returns: the abilities, without `before` |
+| `PolicyShape` | What `definePolicy()` accepts: every key is an ability, except `before`, which is a `Before` |
+| `Before` | The type of `before(user, ability)`: it returns `true`, `false`, a `Decision` or nothing |
+| `GuestAbility` | An ability wrapped in `allowGuests()`, whose user is `User \| null` |
+| `AllowsGuests` | The mark `allowGuests()` puts on an ability. You do not write it |
+| `Subjects` | The records an ability takes after the user: the type of `authorize()`'s remaining arguments |
+| `GuestsMustBeWrapped` | The type behind the error that tells you to wrap an ability that accepts `null` in `allowGuests()` |
 
 ## Coming from Laravel
 

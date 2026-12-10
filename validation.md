@@ -36,12 +36,20 @@ The message is the first error, followed by "(and 2 more errors)" when there are
 
 An input cannot be validated until it says who may send it. That is the first thing a reviewer reads:
 
-<!-- snippet -->
+<!-- setup
+import { can } from 'mimarjs/auth'
+import { anyone, authenticated, input, v } from 'mimarjs/validation'
+import { PostPolicy } from 'app/policies/post-policy'
+const shape = { amount: v.number().required() }
+void [
+/* sample */
+]
+-->
 ```ts
-input({ ... }).authorize(anyone)               // a sign-up form, a contact form
-input({ ... }).authorize(authenticated)        // any signed-in user
-input({ ... }).authorize(() => can(PostPolicy.create))   // whoever the policy allows (Authorization)
-input({ ... }).authorize((request, values) => values.amount < 100 || { allowed: false, message: 'Ask an admin.' })
+input(shape).authorize(anyone),               // a sign-up form, a contact form
+input(shape).authorize(authenticated),        // any signed-in user
+input(shape).authorize(() => can(PostPolicy.create)),   // whoever the policy allows (Authorization)
+input(shape).authorize((request, values) => values.amount < 100 || { allowed: false, message: 'Ask an admin.' }),
 ```
 
 A refusal answers 403 ("This action is unauthorized.", or your message); `{ allowed: false, status: 404 }` hides that the record exists. [Authorization](authorization.md) covers policies.
@@ -57,35 +65,63 @@ Every field is optional unless it is `.required()`: blank or missing input becom
 | `v.boolean()` | `accepted`, `declined` |
 | `v.date()`, `v.instant()`, `v.time()` | A `Temporal.PlainDate` from `2026-06-01`, a `Temporal.Instant` from an ISO 8601 time with its offset (`2026-06-01T09:30:00Z`), a `Temporal.PlainTime` from `09:30` or `09:30:15`. Other text, and dates that do not exist (`2026-02-30`), fail. `after`, `afterOrEqual`, `before`, `beforeOrEqual` (a value or another field), `past`, `future` |
 | `v.enum(['draft', 'published'])`, `v.literal('yes')` | One of the values, typed as their union |
-| `v.array(rule)`, `v.object(shape)`, `v.record(rule)` | Nested input; arrays take `min`, `max`, `length`, `distinct` |
+| `v.array(rule)`, `v.object(shape)`, `v.record(rule)` | Nested input; arrays take `min`, `max`, `length`, `distinct`; records take `maxKeys` |
 | `v.password()` | A `Password` value, at least 8 characters, that cannot be logged or sent as JSON ([Hashing](hashing.md)); `min`, `letters`, `mixedCase`, `numbers`, `symbols`, `confirmed` |
 | `v.file()` | An upload: `maxSize`, `mimes`, `extensions`, `image`, `dimensions` ([File uploads](uploads.md)) |
 | `v.json()`, `v.any()` | Anything, unchecked |
 
 On every rule: `required`, `sometimes`, `check(fn)` (return a message to fail; may be async), `message`, `label`, `requiredIf`, `requiredUnless`, `requiredWith`, `requiredWithout`, `prohibitedIf`, `excludeIf`. A second `min` or `max` replaces the first: `v.password().min(1)` takes a password of any length, for a sign-in form.
 
-Two rules check the database through a [model](models.md#validation-rules): `unique(User, 'email')` on strings and numbers fails when a row already holds the value (`{ ignore: user }` when editing that row), and `exists(Team)` fails when no row does.
+Two rules check the database through a [model](models.md#validation-rules): `unique(User, 'email')` on strings and numbers fails when a row already holds the value (`{ ignore: user }` when editing that row, `{ where: (query) => query.where('teamId', team.id) }` to count only some rows), and `exists(Team)` fails when no row does.
 
 Form and query input is text, so numbers, booleans and dates are read from text; JSON input is taken as it is.
 
+## Inputs tied to a model
+
+`input({ fills: Post }, { ... })` takes the model first: a key that is not one of the model's columns does not compile, so a renamed column shows up as an error here.
+
+```ts
+import { anyone, input, v } from 'mimarjs/validation'
+import { Post } from 'app/models/post'
+
+export const UpdatePost = input({ fills: Post }, {
+    title: v.string().required().max(255),
+    body: v.string(),
+}).authorize(anyone)
+```
+
 ## Messages
 
-<!-- snippet -->
 ```ts
+import { anyone, input, v } from 'mimarjs/validation'
+
 v.string().required().max(255).message({ max: 'Keep the title short.' })
 v.string().required().label('e-mail address')     // "The e-mail address field is required."
 
-input({ ... })
+input({
+    title: v.string().required(),
+    startsAt: v.instant().required(),
+    endsAt: v.instant().required(),
+})
     .messages({ 'title.required': 'Give the post a title.' })
-    .refine((values) => (values.endsAt < values.startsAt ? { endsAt: 'The end comes after the start.' } : undefined))
+    .refine((values) => (Temporal.Instant.compare(values.endsAt, values.startsAt) < 0 ? { endsAt: 'The end comes after the start.' } : undefined))
     .authorize(anyone)
 ```
+
+Two more settings on an input: `.errorBag('login')` names the error bag, for a page with several forms (`errors.first('email', 'login')` reads it), and `.stopOnFirstFailure()` reports only the first failing field.
 
 Failures raised by hand use the same shape: `throw ValidationError.withMessages({ email: 'These credentials do not match our records.' })`.
 
 ## Query strings
 
-<!-- snippet -->
+<!-- setup
+import type { HttpRequest } from 'mimarjs/http'
+import { v } from 'mimarjs/validation'
+declare const request: HttpRequest
+async function handler() {
+/* sample */
+}
+-->
 ```ts
 const { page, sort } = await request.query({ page: v.number().integer().min(1), sort: v.enum(['new', 'top']) })
 ```
@@ -99,6 +135,41 @@ A client that sends `Precognition: true` (Laravel Precognition, Inertia's `<Form
 ## Validating other data
 
 `await StorePost.validate(data)` validates data that did not come from a request; `validate(shape, data)` does the same without an input. Any [Standard Schema](https://standardschema.dev) works in place of a shape: `input(zodSchema).authorize(anyone)`.
+
+## Reference
+
+From `mimarjs/validation`:
+
+| Name | What it does |
+| --- | --- |
+| `isInput(value)` | Whether a value is an input made by `input()`. |
+| `isUnauthorizedInput(value)` | Whether a value is an input that has no `.authorize(...)` yet. The framework checks this at boot, so an input that does not say who may send it fails before the first request. |
+| `validateQuery(shape, query)` | What `request.query()` does, for a `URLSearchParams` you already have: an invalid optional field becomes `null`, an invalid required one answers 400. |
+| `PrecognitionSuccess` | Thrown by `request.validate()` when a Precognition request passed, and answered as 204. The framework handles it; an application does not throw or catch it. |
+| `isRule(value)` | Whether a value is a rule made by `v`. |
+| `isStandardSchema(value)` | Whether a value is a Standard Schema (Zod, Valibot, ArkType), which `input()` accepts in place of a shape. |
+| `english` | The built-in messages, by rule name, with `:attribute` placeholders. Read it to see the wording you can override. |
+| `attributeName(path)` | How a field is named in messages: `publishedAt` is "published at"; `tags.0` stays `tags.0`. |
+| `presenceKey` | For a model or a package that answers database rules: the key a model class implements so that `unique()` and `exists()` can ask it about a column. Every model already does. |
+
+| Type | Describes |
+| --- | --- |
+| `Input<T>` | An input that cannot be validated until `.authorize(...)` is called: the result of `input()`. |
+| `AuthorizedInput<T>` | An input that says who may send it: what `request.validate()` takes. Its `validate(data)` checks data that did not come from a request. |
+| `Authorizer<T>` | A check that says who may send an input: `anyone`, `authenticated` or `(request, values) => ...`. |
+| `Denial` | A refusal that says more than no: `{ allowed: false, message?, status?: 403 \| 404 }`. |
+| `Rule<T, R, S>` | Any rule from `v`: `T` is the value, `R` whether it is required, `S` whether the key may be left out. |
+| `AnyRule` | A rule of any kind, for a function that takes any rule. |
+| `StringRule`, `NumberRule`, `BooleanRule`, `TemporalRule`, `ArrayRule`, `RecordRule`, `PasswordRule`, `FileRule` | The rules `v.string()`, `v.number()` and the others return, with their methods. Import one to type a helper that returns a rule. |
+| `RuleMessage` | What `.message(...)` takes: one text, or texts by rule name. |
+| `Messages` | Texts by rule name, as `english` holds them. |
+| `Source` | Where a value came from, which decides how a rule reads it: `'form'`, `'query'`, `'json'` or `'data'`. A form or query sends only text, so a number rule converts `'3'`, where JSON must send `3`. |
+| `RuleOutput<R>` | The value a rule gives: its type, or that type or `null` when the rule is not required. |
+| `Shape` | An object of rules, what `input()` and `validate()` take. |
+| `Output<S>` | The validated value of a shape: its keys, typed by their rules. |
+| `StandardSchemaV1` | The Standard Schema interface that every rule and input implements, so other libraries can use them. |
+| `PresenceSource`, `Presence`, `PresenceOptions` | For a package that answers database rules itself: a class that implements `presenceKey`, its answer for one column, and the `ignore` and `constrain` options it receives. |
+| `UniqueOptions<M>` | The options of `unique()`: `ignore` (the row being edited) and `where` (which rows count). |
 
 ## Coming from Laravel
 

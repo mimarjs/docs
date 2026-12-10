@@ -2,7 +2,7 @@
 
 Mimar is not sold on raw throughput: it is a TypeScript framework on Node.js, and what it offers is type safety, no build step and fast iteration. Its speed is held to budgets instead. Each budget compares the framework with the plainest Node.js code that does the same work, CI measures every one on each pull request, and a change that goes past one fails. This page gives the budgets, the figures on one machine, how they are measured, and how to measure them yourself. Last, it runs the application of Laravel's public framework benchmark.
 
-![Mimar's performance budgets and the figures measured for each: the request overhead at 2.46x bare node:http's median latency against a budget of 3x, a database-backed request at 127.6% of a hand-written handler's throughput against a floor of 85%, a cold boot of 110.5 ms, 109.9 MB of memory idle, the heap shrinking by 17.3% over 100,000 requests, and the starter's tests in 0.5 s, each within its budget](https://mimarjs.github.io/docs/social/performance.png)
+![Mimar's performance budgets and the figures measured for each: the request overhead at 2.46x bare node:http's median latency against a budget of 3x, a database-backed request at 127.6% of a hand-written handler's throughput against a floor of 85%, a cold boot of 110.5 ms, 109.9 MB of memory idle, the heap shrinking by 17.3% over 100,000 requests, and a new application's tests in 0.5 s, each within its budget](https://mimarjs.github.io/docs/social/performance.png)
 
 ## The budgets
 
@@ -14,9 +14,9 @@ Mimar is not sold on raw throughput: it is a TypeScript framework on Node.js, an
 | Cold boot | under 400 ms with the optimize manifest | 110.5 ms (111.9 ms without the manifest) | From starting `node app.ts serve` to the line it prints when it listens, `APP_ENV=production`, the built package |
 | Memory | under 120 MB idle; the heap grows under 10% over 100,000 requests | 109.9 MB idle; the heap shrank by 17.3% | The database application's resident memory after boot, and its heap after a full garbage collection, before and after 100,000 requests |
 | Type checking | within 20% of the recorded figures | 0.37 s for 20 models, 0.56 s for 100, 1.7 s for 300 | `tsc --noEmit` on a generated application of 20, 100 and 300 models, each with four relationships, three handlers, a validated input and page props |
-| The starter's tests | under 10 s | 0.5 s | `npm test` in a new application, on SQLite |
+| A new application's tests | under 10 s | 0.5 s | `npm test` in a new application, on SQLite: the base application and each starter kit |
 
-A limit has a tolerance for the noise of a shared machine: 10% for the request overhead, the scope, the cold boot and the starter's tests, 5% for the database request and memory, 20% for type checking. A figure past its limit but within the tolerance warns; beyond it, CI fails. The budgets and their history are in `benchmarks/budgets.json` in the framework's repository. A change that needs a looser budget changes that file, with a line saying why.
+A limit has a tolerance for the noise of a shared machine: 10% for the request overhead, the scope, the cold boot and a new application's tests, 5% for the database request and memory, 20% for type checking. A figure past its limit but within the tolerance warns; beyond it, CI fails. The budgets and their history are in `benchmarks/budgets.json` in the framework's repository. A change that needs a looser budget changes that file, with a line saying why.
 
 Two figures need a word. The hand-written database handler turns each timestamp into a `Date`, as `pg` does by default, while Mimar sends the text the database returned and makes an instant only when code asks for one; that is how the framework passes the handler it is measured against. And the memory budget checks the heap after a full garbage collection, not the resident memory, which grows as V8 enlarges its heap under load (190.7 MB after the first 1,000 requests, 233.6 MB after 100,000 more) while what is live does not.
 
@@ -76,10 +76,10 @@ pnpm bench laravel
 pnpm bench:typecheck --sizes 20,100,300
 ```
 
-`pnpm bench:check` compares the results with the budgets, and `pnpm bench:typecheck --check` measures the recorded sizes again. `BENCH_WARMUP_SECONDS`, `BENCH_DURATION_SECONDS` and `BENCH_ROUNDS` shorten or lengthen a run, and the result file records them. The starter's tests are timed in a new application, against the framework you built:
+`pnpm bench:check` compares the results with the budgets, and `pnpm bench:typecheck --check` measures the recorded sizes again. `BENCH_WARMUP_SECONDS`, `BENCH_DURATION_SECONDS` and `BENCH_ROUNDS` shorten or lengthen a run, and the result file records them. A new application's tests are timed in its folder, against the framework you built:
 
 ```bash
-node path/to/framework/benchmarks/starter-tests.ts
+node path/to/framework/benchmarks/application-tests.ts
 ```
 
 ## Laravel's benchmark application

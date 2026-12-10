@@ -89,14 +89,20 @@ The development server writes its URL to `public/hot` while it runs and deletes 
 
 `vite.asset(path)` is the URL of a file Vite processed:
 
-<!-- snippet -->
+<!-- setup
+import { html } from 'mimarjs/view'
+import { vite } from 'mimarjs/vite'
+export const page = /* sample */
+-->
 ```ts
 html`<img src="${vite.asset('resources/images/logo.svg')}" alt="Acme">`
 ```
 
 Vite processes a file only when something imports it. For images that only server-rendered pages use, import them all from an entry point:
 
-<!-- snippet -->
+<!-- setup
+/// <reference types="vite/client" />
+-->
 ```ts
 // resources/js/app.ts
 import.meta.glob(['../images/**'])
@@ -106,7 +112,11 @@ import.meta.glob(['../images/**'])
 
 With `@vitejs/plugin-react`, the page needs React Fast Refresh's preamble before the tags. `viteReactRefresh()` writes it while the development server runs, and nothing otherwise:
 
-<!-- snippet -->
+<!-- setup
+import { html } from 'mimarjs/view'
+import { vite, viteReactRefresh } from 'mimarjs/vite'
+export const head = /* sample */
+-->
 ```ts
 html`<head>
     ${viteReactRefresh()}
@@ -139,7 +149,10 @@ When the manifest carries Subresource Integrity hashes (the `vite-plugin-manifes
 
 A test that renders a page calling `vite()` needs a build, or `app.withoutVite()`, which makes `vite()` render nothing and `vite.asset()` return an empty string:
 
-<!-- snippet -->
+<!-- setup
+import type { TestFunction } from 'mimarjs/testing'
+declare const test: TestFunction
+-->
 ```ts
 test('the home page renders', async (app) => {
     const response = await app.withoutVite().get('/')
@@ -149,7 +162,11 @@ test('the home page renders', async (app) => {
 
 `withoutVite: true` in `defineTests()` does the same in every test, as a new application's `tests/setup.ts` does:
 
-<!-- snippet -->
+<!-- setup
+import type { Application } from 'mimarjs'
+declare const app: Application
+import { defineTests } from 'mimarjs/testing'
+-->
 ```ts
 export const test = defineTests(app, { withoutVite: true })
 ```
@@ -178,6 +195,20 @@ The manifest is read from `public/build/manifest.json`, where `laravel-vite-plug
 | `vite.manifestHash()` | A hash of the build manifest, which changes with every build; `null` while running hot. Inertia uses it as the asset version |
 | `viteReactRefresh()` | React Fast Refresh's preamble while running hot |
 | `mimar(options?)` | The Vite plugin (the default export of `mimarjs/vite`) |
+
+The plugin's defaults are exported, to build on them in your own `vite.config.ts`:
+
+| Name | What it does |
+| --- | --- |
+| `serverFiles` | The default of the plugin's `watch` option: the globs of the server's files, a change to one of which restarts the server |
+| `routeFiles` | The default of its `types` option: the globs of the files that decide the routes |
+| `ssrEntries` | The files its `ssr` option looks for, in order: `resources/js/ssr.tsx`, `ssr.ts`, `ssr.jsx`, `ssr.js` |
+| `isServerFile(path, patterns?)` | Whether `path` (from the project root, with `/` separators) matches one of the patterns (`serverFiles` by default) and is code, JSON or `.env`. A database or a log under the same folders is not |
+
+| Type | Describes |
+| --- | --- |
+| `MimarViteOptions` | The options of `mimar()`, listed [above](#running-it-in-development) |
+| `ViteOptions` | The settings behind `vite()`: the public path, the hot file, the build directory, the asset URL prefix and whether to check them on every render. The framework builds it from the `VITE_*` and `ASSET_URL` variables; an application rarely needs it |
 
 An entry point missing from the manifest throws `ViteEntryNotFoundError`, which says to add it to `input` and build again. A missing manifest throws `ViteManifestNotFoundError`, which says to run `npm run build` or `npm run dev`.
 

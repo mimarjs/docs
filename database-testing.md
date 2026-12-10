@@ -16,7 +16,6 @@ export const test = defineTests(app, {
 
 Then a test creates what it needs, acts, and checks the database:
 
-<!-- snippet -->
 ```ts
 import { posts } from 'app/database/factories/post'
 import { users } from 'app/database/factories/user'
@@ -87,7 +86,10 @@ Expected a row in posts with { title: 'Hello', userId: 1 }, but there is none. p
 
 `app.expectQueryCount(n, work)` runs `work` and fails unless it ran exactly `n` statements. It catches a list that runs one query per row, the N+1 problem, before it ships:
 
-<!-- snippet -->
+<!-- setup
+import { posts } from 'app/database/factories/post'
+import { test } from 'app/tests/setup'
+-->
 ```ts
 test('the post list runs a fixed number of queries', async (app) => {
     await app.createMany(posts, 10)

@@ -8,7 +8,7 @@ import { SitePlan } from '@/components/home/site-plan'
 import { ChevronDownIcon, ChevronRightIcon, GitHubIcon, MimarMark } from '@/components/icons'
 import { SiteHeader } from '@/components/site-header'
 import { agentFiles, code, faq, featureGroups, fromLaravel, sections } from '@/lib/home'
-import { appName, changelog, framework, installer, repository, starter } from '@/lib/shared'
+import { appName, baseApplication, changelog, framework, installer, repository, starterKit } from '@/lib/shared'
 import { source } from '@/lib/source'
 
 // The welcome page, laid out as laravel.com's framework pages are: a dark page in a frame, the hero and its drawing,
@@ -331,8 +331,8 @@ function Security() {
     return (
         <Section id="security">
             <Intro title="Authentication and authorization, built in.">
-                The starter kit comes with registration, sign-in, email verification and password reset, as handlers and React pages in your
-                own application. Policies decide who may do what.
+                The React starter kit comes with registration, sign-in, email verification and password reset, as handlers and React pages
+                in your own application. Policies decide who may do what.
             </Intro>
             <Rule />
             <Rows>
@@ -420,7 +420,7 @@ function Agents() {
     )
 }
 
-/** The starter's agent files as a tree, in the same card as the code. */
+/** A new application's agent files as a tree, in the same card as the code. */
 function FileTree() {
     return (
         <CardFrame file="my-app">
@@ -525,7 +525,8 @@ function Footer() {
             title: 'Code',
             links: [
                 ['Framework', framework],
-                ['Starter kit', starter],
+                ['Base application', baseApplication],
+                ['Starter kit', starterKit],
                 ['Installer', installer],
             ],
         },

@@ -1,6 +1,6 @@
 # Email verification
 
-To prove an address belongs to the user, you mail it a link and wait for the user to open it. `verification.send()` mails a signed link. `verification.verify()` checks it and sets `emailVerifiedAt`. The `verified()` middleware keeps unverified users away from the routes you choose. The user model needs one more column, `emailVerifiedAt: column.timestamp().nullable()`, and `table.timestamp('email_verified_at').nullable()` in its table.
+To prove an address belongs to the user, you mail it a link and wait for the user to open it. `verification.send()` mails a signed link. `verification.verify()` checks it and sets `emailVerifiedAt`. The `verified()` middleware keeps unverified users away from the routes you choose. The user model needs one more column, `emailVerifiedAt: column.timestamp().nullable()`, and `table.timestamp('email_verified_at').nullable()` in its table. The base application's `User` has it, but no verification pages: the [React starter kit](starter-kits.md#the-react-starter-kit) adds them, and the handlers below are what they contain.
 
 ```ts
 import { auth, verification } from 'mimarjs/auth'
@@ -28,7 +28,14 @@ export async function verify(request: HttpRequest<{ id: string; hash: string }>)
 }
 ```
 
-<!-- snippet -->
+<!-- setup
+import { authenticate, verified } from 'mimarjs/auth'
+import { type Handler, throttle } from 'mimarjs/http'
+import type { Router } from 'mimarjs/routing'
+import * as emailVerification from 'app/http/handlers/auth/email-verification'
+declare const route: Router
+declare const posts: { create: Handler<any>; store: Handler<any> }
+-->
 ```ts
 route.group({ middleware: [authenticate()] }, (group) => {
     group.get('/verify-email', emailVerification.notice)
@@ -44,7 +51,17 @@ route.group({ middleware: [authenticate(), verified()] }, (group) => {
 
 Name the notice page in `withAuth`, as `auth.pages({ …, verificationNotice: emailVerification.notice })`. A user who is not verified and opens a route behind `verified()` is sent there. Once they verify, they go back to the page they asked for. A JSON client gets 403, "Your email address is not verified." Send the first link when the user registers:
 
-<!-- snippet -->
+<!-- setup
+import { auth, verification } from 'mimarjs/auth'
+import * as emailVerification from 'app/http/handlers/auth/email-verification'
+import { User } from 'app/models/user'
+declare const form: { name: string; email: string; password: Password }
+import type { Password } from 'mimarjs/hash'
+async function main() {
+/* sample */
+}
+void main
+-->
 ```ts
 const user = await User.create({ name: form.name, email: form.email, password: form.password })
 await auth.login(user)
@@ -82,7 +99,13 @@ To send the link some other way, such as inside a welcome mail or a message of y
 
 ## Testing
 
-<!-- snippet -->
+<!-- setup
+import assert from 'node:assert/strict'
+import { mail, VerifyEmailMail } from 'mimarjs/mail'
+import { users } from 'app/database/factories/user'
+import { User } from 'app/models/user'
+import { test } from 'app/tests/setup'
+-->
 ```ts
 test('the link verifies the address', async (app) => {
     const sent = mail.fake()
@@ -115,6 +138,12 @@ Give the user factory a verified address by default (`emailVerifiedAt: fake.past
 | `verified()` | Route middleware for verified users |
 | `VerifyEmailMail` | The mail, from `mimarjs/mail` |
 | `InvalidVerificationLinkError` | 403 for another user's link, or an earlier address's |
+| `auth.mail({ verify })` | Replaces the mail, in `withAuth` |
+
+| Type | Describes |
+| --- | --- |
+| `VerificationPage` | The handler `verification.send()` and `verification.url()` take: its route has the parameters `{id}` and `{hash}` |
+| `VerifyEmailMailData` | What the mail receives: `url`, `email`, `name` and `minutes`. A mailable you pass to `auth.mail({ verify })` takes (part of) it |
 
 ## Coming from Laravel
 
@@ -122,4 +151,4 @@ There is no `MustVerifyEmail` interface: the `emailVerifiedAt` column is what ma
 
 ## What it does not do
 
-- **No queue yet.** The mail is sent during the request.
+- **The mail is not queued.** `verification.send()` sends it during the request. To queue it, send your own: `verification.url(user, verify)` gives the link, and [`mail.to(user).queue()`](mail.md#queueing-mail) puts the message on a worker.

@@ -37,8 +37,9 @@ Each payload is encrypted with a key of its own, derived from the application ke
 
 A model column declared `column.encrypted<T>()` is encrypted when a row is written and decrypted when it is read. The column holds the payload: give it a `text` column in its table.
 
-<!-- snippet -->
 ```ts
+import { column, Model } from 'mimarjs/model'
+
 export class Integration extends Model('integrations', {
     id: column.id(),
     service: column.string(),
@@ -94,6 +95,7 @@ Because each value gets its own key, there is no limit on how many values one `A
 | `resolve(Encrypter).forPurpose(name)` | An encrypter whose values no other purpose can read |
 | `resolve(Encrypter).isCurrent(payload)` | Whether a payload that already decrypted was made with the current key in the current format; one that is not can be encrypted again. It does not check the payload: decrypt it first |
 | `generateKey()` | A new key, as `key:generate` writes it |
+| `parseKey(text, variable?)` | Reads an `APP_KEY` value (`base64:` and 32 bytes) into its bytes. Throws `E_INVALID_APP_KEY`, naming `variable` (default `APP_KEY`), when it is not one. For a tool that checks a key; the framework uses it at startup |
 | `DecryptError` | A payload that was altered, or made with another key |
 | `MissingKeyError` | `APP_KEY` is not set |
 

@@ -177,6 +177,7 @@ A 4xx or 5xx response is not an error by itself: the request resolves and you lo
 | `TimeoutError` | The request took longer than its timeout. It is also a `ConnectionError`. | `E_HTTP_CLIENT_TIMEOUT` |
 | `BlockedRequestError` | `http.safe()` refused the URL | `E_HTTP_CLIENT_BLOCKED` |
 | `ResponseTooLargeError` | A response from `http.safe()` was larger than its limit | `E_HTTP_CLIENT_TOO_LARGE` |
+| `StrayRequestError` | In a test, a request matched no `http.fake()` route after `preventStrayRequests()` | `E_HTTP_CLIENT_STRAY_REQUEST` |
 
 ```ts
 import { ConnectionError, HttpClientError, http } from 'mimarjs/http-client'
@@ -218,7 +219,7 @@ export async function dashboard(token: string) {
 }
 ```
 
-Each result keeps its own type. The first failure stops the requests not yet started and is thrown once the running ones have settled.
+`http.pool(requests, { concurrency: 3 })` changes the limit. Each result keeps its own type. The first failure stops the requests not yet started and is thrown once the running ones have settled.
 
 ## Streaming responses
 
@@ -314,7 +315,6 @@ channel.subscribe({
 
 `http.fake()` answers your application's requests in the test instead of the network, and records each one. Give it URL patterns: `*` matches anything, a pattern may match the end of a URL, and the first pattern that matches answers:
 
-<!-- snippet -->
 ```ts
 import { http } from 'mimarjs/http-client'
 import { test } from 'app/tests/setup'
@@ -344,7 +344,11 @@ A request that no pattern matches gets an empty 200 response. Calling `http.fake
 
 Faked requests go through the client as real ones do: headers, retries, `throw()` and the tracing channel. They do not wait between retries; under a frozen clock (`app.freezeTime()`) the clock moves by each wait instead, so a test can check a backoff:
 
-<!-- snippet -->
+<!-- setup
+import assert from 'node:assert/strict'
+import { http } from 'mimarjs/http-client'
+import { test } from 'app/tests/setup'
+-->
 ```ts
 // The route charges with http.retry(3, ['100ms', '200ms']).post('https://api.stripe.com/v1/charges', …)
 test('a charge is retried after a server error', async (app) => {
@@ -372,7 +376,10 @@ The fake records every request, each retry included. `assertSent(check)` passes 
 | `data()` | The fields: a JSON object's properties, or a form's or multipart body's text fields |
 | `hasFile(field, filename?)` | Whether a multipart body attached a file under `field` |
 
-<!-- snippet -->
+<!-- setup
+import { type HttpFake } from 'mimarjs/http-client'
+declare const github: HttpFake
+-->
 ```ts
 github.assertSent((request) => request.method === 'POST' && request.hasHeader('X-Tenant', 'acme') && request.data().name === 'Taylor')
 github.assertSent((request) => request.hasFile('report', 'q3.pdf'))
@@ -396,6 +403,35 @@ The fake answers requests sent with `http`. A library that makes its own request
 - It does not check that a response matches the type you give `json<T>()`.
 - It does not log requests; subscribe to the tracing channel to.
 - `http.safe()` does not let you allow a private address on purpose, and does not limit ports.
+
+## Reference
+
+From `mimarjs/http-client`:
+
+| Name | What it does |
+| --- | --- |
+| `http` | The client every request starts from: `http.get()`, `http.withToken()`, `http.fake()` and the rest of this guide |
+| `HttpClient` | The type of a configured client, such as `http.baseUrl(…)`. It has the same methods as `http`, except the ones for tests. |
+| `HttpResponse` | A response to an outgoing request: `status`, `ok`, `headers`, `json()`, `text()`, `bytes()`, `stream()`, `events()` and `throw()` |
+| `ServerSentEvent` | One event of `response.events()`, with `event`, `data`, `id` and `json()` |
+| `HttpClientError`, `ConnectionError`, `TimeoutError`, `BlockedRequestError`, `ResponseTooLargeError` | The errors in [Error handling](#error-handling) |
+| `StrayRequestError` | What a test fails with when a request matches no `http.fake()` route after `preventStrayRequests()` |
+| `httpClientRequestChannel` | The tracing channel of [Watching requests](#watching-requests), as a value: `httpClientRequestChannel.subscribe(…)` instead of looking it up by name |
+| `HttpClientManager` | The framework uses it: it holds an application's fake and transports. An application rarely needs it. |
+| `HttpFake` | What `http.fake()` returns: the assertions and `sent()` of [Testing](#testing) |
+| `FakeResponse`, `FailedConnection`, `ResponseSequence` | What `http.response()`, `http.failedConnection()` and `http.sequence()` return; build them with those functions rather than with `new` |
+| `RecordedRequest` | A request the fake received, as `assertSent()` and route functions see it |
+
+| Type | Describes |
+| --- | --- |
+| `HttpClientRequestEvent` | An attempt on the tracing channel: `method`, `url`, `headers`, `attempt` and `status` |
+| `HttpRetryOptions` | The third argument of `retry()`: `when` |
+| `HttpSafeOptions` | The argument of `safe()`: `maxResponseSize` |
+| `HttpPoolOptions` | The second argument of `http.pool()`: `concurrency` |
+| `HttpQueryOptions`, `HttpRequestOptions` | The options of `get()` and `head()`, and of `post()`, `put()`, `patch()` and `delete()`: see [Making requests](#making-requests) |
+| `HttpRequestBase`, `NoBody`, `JsonBody`, `FormBody`, `MultipartBody`, `RawBody` | The parts those options are built from: one body at most, in one of these forms |
+| `MultipartValue`, `ParameterValue` | A value of a multipart body (text, `Blob` or `File`), and of a `query` parameter |
+| `FakeAnswer`, `FakeRoute`, `FakeRoutes` | What a fake route answers with, and the routes of `http.fake()` |
 
 ## Coming from Laravel
 
