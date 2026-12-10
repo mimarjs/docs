@@ -39,11 +39,13 @@ The first question is the starter kit:
 - **React** is the React starter kit: the base application with registration, sign-in, email verification, password reset, a dashboard and settings.
 - **Vue** and **Svelte** are the same kit with its pages in Vue or Svelte. The server is the React kit's, file for file.
 
+With a kit, the installer then asks whether to add teams, two-factor authentication and social login, each off unless you say yes ([options](starter-kits.md#options)).
+
 [Starter kits](starter-kits.md) describes what each gives you. Each one takes `npx mimar install:api` for an API with bearer tokens.
 
 ### Unattended
 
-For scripts and CI, flags answer the questions: `--starter react` (or `vue`, `svelte`, `none`), `--db pgsql`, `--pm pnpm`, `--no-git`, `--no-install`, `--no-migrate`, and `--no-interaction` to ask nothing. They follow the folder: `npx create-mimar@latest my-app --db pgsql`, and `npx create-mimar@latest --help` lists them all. With `npm create`, flags go after `--`: `npm create mimar@latest my-app -- --db pgsql`.
+For scripts and CI, flags answer the questions: `--starter react` (or `vue`, `svelte`, `none`), `--teams`, `--two-factor` and `--social` for a kit's options, `--db pgsql`, `--pm pnpm`, `--no-git`, `--no-install`, `--no-migrate`, and `--no-interaction` to ask nothing. They follow the folder: `npx create-mimar@latest my-app --db pgsql`, and `npx create-mimar@latest --help` lists them all. With `npm create`, flags go after `--`: `npm create mimar@latest my-app -- --db pgsql`.
 
 ## Running it
 
