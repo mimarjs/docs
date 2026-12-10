@@ -234,6 +234,94 @@ await auth.logoutOtherDevices(form.currentPassword)   // checks the password, th
 
 The session keeps a short digest of the password hash. When the password changes, every other session and every "remember me" cookie stops working at its next request, while the browser that made the change stays signed in. `logoutOtherDevices()` throws a validation error on `password` when the password given is wrong, and says the password is incorrect for an account whose stored password is not a hash. Changing the password, with either call, also ends the user's [password reset](passwords.md) link.
 
+## Confirming the password
+
+Before a page that changes how a user signs in, such as their two-factor settings, ask for the password again, as GitHub does. `confirmPassword()` lets a user through when they confirmed their password in the last three hours (`AUTH_PASSWORD_TIMEOUT`), and sends the others to the `confirmPassword` page of `auth.pages`:
+
+<!-- setup
+import type { Handler } from 'mimarjs/http'
+import type { Router } from 'mimarjs/routing'
+declare const twoFactorSettings: { edit: Handler }
+-->
+```ts
+import { authenticate, confirmPassword } from 'mimarjs/auth'
+
+export default (route: Router) => {
+    route.group({ middleware: [authenticate(), confirmPassword()] }, (route) => {
+        route.get('/settings/two-factor', twoFactorSettings.edit)
+    })
+}
+```
+
+The page's form posts the password to a handler that calls `auth.confirmPassword()`:
+
+```ts
+import { auth } from 'mimarjs/auth'
+import { type HttpRequest, text } from 'mimarjs/http'
+import { authenticated, input, v } from 'mimarjs/validation'
+import * as dashboard from 'app/http/handlers/dashboard'
+
+const ConfirmPassword = input({ password: v.password().required() }).authorize(authenticated)
+
+export function show(_request: HttpRequest) {
+    return text('Confirm your password')
+}
+
+export async function store(request: HttpRequest) {
+    const form = await request.validate(ConfirmPassword)
+    await auth.confirmPassword(form.password)
+    return auth.redirectIntended(dashboard.show)
+}
+```
+
+Name it in `bootstrap/app.ts`: `auth.pages({ login: login.create, home: dashboard.show, confirmPassword: confirmation.show })`, and put both routes behind `authenticate()`, the `POST` with `throttle({ perMinute: 6 })`.
+
+- A wrong password is a validation error on `password`: "The provided password is incorrect." So is any password for a user who has none, one who signs in only through [social login](socialite.md).
+- After confirming, the user goes back to the page they asked for, when it was a `GET`; a form posted without a confirmation is not repeated, and the user goes to the handler you name.
+- A JSON client gets 423 with `{ "message": "Password confirmation required." }`, and so does a browser when `auth.pages` names no `confirmPassword` page. A guest is sent to sign in.
+- The time is kept in the session, so signing out, or the session ending, asks again.
+
+## Two-factor authentication
+
+`twoFactor` has what two-factor sign-in with an authenticator app (1Password, Google Authenticator, Authy) needs: time-based one-time passwords (TOTP, RFC 6238), the setup URL as a QR code, and recovery codes. The starter kits' two-factor option builds the pages and the sign-in flow from it ([starter kits](starter-kits.md#options)); this section is what that code does.
+
+<!-- setup
+import { config } from 'mimarjs'
+import { twoFactor } from 'mimarjs/auth'
+declare const user: { email: string; update(values: object): Promise<unknown> }
+declare const code: string
+async function main() {
+/* sample */
+}
+void main
+-->
+```ts
+// Turning it on: a new secret, shown as a QR code and as text the user can type.
+const secret = twoFactor.generateSecret()
+const url = twoFactor.url({ issuer: config().app.name, account: user.email, secret })
+const qrCode = twoFactor.qrCode(url)                  // an SVG, to put in the page as it is
+await user.update({ twoFactorSecret: secret, twoFactorRecoveryCodes: twoFactor.recoveryCodes() })
+
+// The user types a code from the app to confirm, and at every sign-in.
+if (await twoFactor.verify(secret, code)) {
+    await user.update({ twoFactorConfirmedAt: Temporal.Now.instant() })
+}
+```
+
+- **The secret** is 20 random bytes in base32. Keep it, and the recovery codes, in `column.encrypted()` columns, so a copy of the table gives nobody a second factor.
+- **`verify()`** accepts the code of the current 30-second step and of one step either side, for a phone whose clock is a little off. A code is accepted once, and none older than the last one accepted, so a code seen over someone's shoulder cannot be used again. The steps are remembered in the default cache store; with `memory`, that holds on one process only. Spaces in the code are ignored.
+- **`qrCode()`** draws any text as a QR code, made in Mimar without a dependency.
+- **Recovery codes** are eight `xxxxxxxxxx-xxxxxxxxxx` codes, each to be used once in place of a code when the phone is lost: compare the one typed with each stored code, remove it when it matches, and offer new ones.
+- **In tests**, `twoFactor.code(secret)` gives the current code on the application's clock. Move the clock 30 seconds before using the next one.
+
+Signing in with two factors is the application's flow, as in the kits:
+
+1. Check the password with `auth.validate()`, which signs nobody in.
+2. When the user has two-factor authentication on, keep their id (and "remember me") in the session, and send them to the challenge page.
+3. The challenge checks a code with `twoFactor.verify()` or a recovery code, limits tries with [`rateLimit`](rate-limiting.md), then signs the user in with `auth.login(user, { remember })`.
+
+Turning two-factor authentication on or off should sit behind `confirmPassword()`.
+
 ## API tokens
 
 `npx mimar install:api` gives the users bearer tokens, as `php artisan install:api` adds Sanctum. Mimar has no token package. The command writes the code into the application, where you can read and change it:
@@ -434,13 +522,14 @@ test('signing in', async (app) => {
 | `AUTH_REMEMBER_LIFETIME` | `400 days` | How long a "remember me" cookie lasts |
 | `AUTH_RESET_EXPIRES` | `60 minutes` | How long a [password reset](passwords.md) link works |
 | `AUTH_VERIFY_EXPIRES` | `60 minutes` | How long a [verification](verification.md) link works |
+| `AUTH_PASSWORD_TIMEOUT` | `3 hours` | How long a password confirmation lasts: `confirmPassword()` asks again after it |
 | `HASH_COST` | `standard` | How hard passwords are to crack, and how long hashing takes: see [Hashing](hashing.md) |
 
 ## Reference
 
 | Function | Does |
 | --- | --- |
-| `withAuth((auth) => …)` | `auth.session(User, { username })`, `auth.pages({ login, home, verificationNotice })`, `auth.mail({ reset, verify })` |
+| `withAuth((auth) => …)` | `auth.session(User, { username })`, `auth.pages({ login, home, verificationNotice, confirmPassword })`, `auth.mail({ reset, verify })` |
 | `auth.attempt(credentials, { remember })` | Signs in when the password matches; validation error otherwise |
 | `auth.login(user, { remember })` | Signs `user` in |
 | `auth.validate(credentials)` | The user when the password matches, else `null`; signs nobody in |
@@ -449,7 +538,10 @@ test('signing in', async (app) => {
 | `auth.updatePassword(user, password)` | Saves a new password; other devices are signed out |
 | `auth.logoutOtherDevices(password)` | Signs out every other device of the current user |
 | `auth.actingAs(user, work)` | Runs `work` as `user`, outside a request |
+| `auth.confirmPassword(password)` | Checks the signed-in user's password again and records the time; validation error on `password` otherwise |
 | `authenticate()`, `guest()`, `verified()` | Route middleware |
+| `confirmPassword()` | Middleware: the `confirmPassword` page, or 423, unless the password was confirmed within `AUTH_PASSWORD_TIMEOUT` |
+| `twoFactor.generateSecret()`, `.url()`, `.qrCode()`, `.verify()`, `.recoveryCodes()`, `.code()` | [Two-factor authentication](#two-factor-authentication) |
 | `authVia(resolve)` | Middleware that signs in the user a request's token names |
 | `AuthenticationError` | 401, or the login page for a browser |
 | `startAuth()` | Middleware that reads the signed-in user from the session, else from the "remember me" cookie. The `web` group has it once `auth.session()` is set up; an application rarely adds it itself |
@@ -463,7 +555,8 @@ From `mimarjs/auth`, the types:
 | `AuthResolver` | The function `authVia()` takes: it finds the user a request's token names, or returns `null` |
 | `Authenticatable` | What a model needs to sign in: an `id` and a `password` column, which may be nullable |
 | `AuthSetup` | The `auth` argument of `withAuth((auth) => …)`: `session()`, `pages()` and `mail()` |
-| `AuthPages` | The handlers `auth.pages()` names: `login`, `home` and, optionally, `verificationNotice` |
+| `AuthPages` | The handlers `auth.pages()` names: `login`, `home` and, optionally, `verificationNotice` and `confirmPassword` |
+| `TwoFactorUrlOptions` | What `twoFactor.url()` takes: the `issuer` (the application's name), the `account` (the user's email) and the `secret` |
 | `AuthMailables` | What `auth.mail()` takes: `reset` and `verify`, each an optional mailable |
 | `AuthMailable` | A mailable that can stand in for one of the auth mails: what `defineMail()` returns, taking that mail's data |
 | `ResetPasswordMailData` | The data of the [password reset](passwords.md#the-mail) mail: `url`, `token`, `email`, `name`, `minutes` |
@@ -485,6 +578,8 @@ From `mimarjs/auth`, the types:
 | `Auth::logoutOtherDevices($password)` | `auth.logoutOtherDevices(password)` |
 | `Auth::validate($credentials)` | `auth.validate(credentials)`, which returns the user or `null` |
 | `middleware('auth')`, `guest`, `verified` | `authenticate()`, `guest()`, `verified()` |
+| `middleware('password.confirm')`, `$request->session()->passwordConfirmed()` | `confirmPassword()`, `auth.confirmPassword(password)` |
+| Fortify's two-factor authentication | `twoFactor` and the starter kits' two-factor option |
 | `php artisan install:api`, Sanctum personal access tokens | `npx mimar install:api`, which writes the token code into the application |
 | Breeze's controllers | Your handlers, as in the [blog example](https://github.com/mimarjs/examples/tree/main/blog) |
 
@@ -495,4 +590,5 @@ The `password()` column replaces the `hashed` cast. `v.password()` replaces the 
 - **No sign-in pages are generated.** The base application has none, and `authenticate()` answers 401 there until you add them. The [React starter kit](starter-kits.md#the-react-starter-kit) has them; otherwise you write them, as above. `install:api` writes the API's routes.
 - **There is one session guard.** Named guards and several user tables are not supported. An API authenticates through `authVia()`, alongside the session.
 - **No token package.** `install:api` writes the token code into your application, and you maintain it from there.
-- **Not yet available:** auth events, password confirmation and two-factor authentication. Sign-in with GitHub, Google and other providers is [social login](socialite.md).
+- **Not yet available:** auth events. Sign-in with GitHub, Google and other providers is [social login](socialite.md).
+- **Two-factor authentication is by authenticator app only.** There are no codes by SMS or email, no passkeys and no WebAuthn.
