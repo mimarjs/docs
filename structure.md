@@ -6,7 +6,7 @@ A Mimar application keeps Laravel's layout. Each kind of file has one place, so 
 | --- | --- |
 | `main.ts` | The entry point: the server, the console and the tests all start here |
 | `bootstrap/app.ts` | The application's setup: routes, middleware, error handling, service providers |
-| `config/` | A file per configuration section, Laravel's ten to start with: each lists its settings, their variables and defaults, and changes what the environment cannot express ([Configuration](configuration.md#the-config-folder)) |
+| `config/` | A file per configuration section, Laravel's ten to start with: each sets its settings from their variables and defaults ([Configuration](configuration.md#the-config-folder)) |
 | `app/http/handlers/` | HTTP handlers, one file per resource |
 | `app/http/middleware/` | The application's middleware |
 | `app/http/inputs/` | [Validation](validation.md) inputs shared by several handlers; an input used by one stays in its handler file |

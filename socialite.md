@@ -183,7 +183,7 @@ The default scopes are `user:email` for GitHub, `email` for Facebook and Bitbuck
 
 ## Configuration
 
-Each provider is in the framework's `services` section, read from the variables above. To change it in code, edit the function in `config/services.ts`, which lists the variables of every provider and keeps your own settings below it:
+Each provider is in the framework's `services` section, read from the variables above. To change it in code, edit `config/services.ts`, which sets every provider from its variables and keeps your own settings below it:
 
 ```ts
 import { defineConfig } from 'mimarjs'
