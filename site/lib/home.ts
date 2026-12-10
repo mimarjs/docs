@@ -1,5 +1,5 @@
-// What the welcome page says. Every claim and every code sample here is taken from the guides and the starter kit:
-// change them together.
+// What the welcome page says. Every claim and every code sample here is taken from the guides, the base application and
+// the React starter kit: change them together.
 
 export const sections = [
     { id: 'framework', title: 'The framework' },
@@ -38,7 +38,7 @@ export const featureGroups = [
         features: [
             {
                 title: 'Authentication',
-                text: 'Sessions, sign-in and registration, with the pages in the starter.',
+                text: 'Sessions, sign-in and registration, with the pages in the React starter kit.',
                 guide: 'authentication',
             },
             { title: 'Authorization', text: 'Policies that say who may do what, and why not.', guide: 'authorization' },
@@ -252,7 +252,7 @@ export const fromLaravel = [
     { laravel: 'php artisan test', mimar: 'npx mimar test' },
 ] as const
 
-/** The starter's agent files, as a tree: a name, how deep it sits, and a note to its right. */
+/** A new application's agent files, as a tree: a name, how deep it sits, and a note to its right. */
 export const agentFiles = [
     { name: 'AGENTS.md', depth: 0, note: 'conventions and commands', lit: true },
     { name: 'CLAUDE.md', depth: 0, note: '@AGENTS.md' },
@@ -279,7 +279,7 @@ export const faq = [
     },
     {
         question: 'Can I use Vue or Svelte instead of React?',
-        answer: 'Mimar speaks the Inertia protocol to the official client adapters. The starter kit and the guides use React; Vue and Svelte read the same responses.',
+        answer: 'Mimar speaks the Inertia protocol to the official client adapters. The base application, the starter kit and the guides use React; Vue and Svelte read the same responses.',
     },
     {
         question: 'Can I render pages on the server without React?',
@@ -299,6 +299,6 @@ export const faq = [
     },
     {
         question: 'Is Mimar open source?',
-        answer: 'Yes. The framework, the starter kit, the installer and these guides are open source under the MIT license.',
+        answer: 'Yes. The framework, the base application, the starter kit, the installer and these guides are open source under the MIT license.',
     },
 ] as const

@@ -2,7 +2,7 @@ import { llms, loader } from 'fumadocs-core/source'
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema'
 import { applyMdxPreset } from 'fumadocs-mdx/config'
 import { defineDocs } from 'fumadocs-mdx/macro'
-import { basePath } from './shared'
+import { appName, basePath, summary } from './shared'
 
 // The guides, as scripts/content.ts writes them from the repository's Markdown.
 const docs = defineDocs({
@@ -32,6 +32,16 @@ export const source = loader({
 
 /** Each guide as Markdown, and llms.txt, for agents and the "Copy as markdown" button. */
 export const docsLlms = llms(source, {
+    // The page tree's root is the site: llms.txt starts with its name and a summary.
+    renderName: (node) => {
+        if (node.type === undefined || node.type === 'root') return appName
+        const title = node.type === 'page' ? source.getNodePage(node)?.data.title : undefined
+        return title ?? (typeof node.name === 'string' ? node.name : '')
+    },
+    renderDescription: (node) => {
+        if (node.type === undefined || node.type === 'root') return summary
+        return (node.type === 'page' ? source.getNodePage(node)?.data.description : undefined) ?? ''
+    },
     renderPage: async (page) => `# ${page.data.title}\n\n${await page.data.getText('processed')}`,
     renderUrl: (item) => `${basePath}${/^\/.*\.(md|txt)$/.test(item.url) ? `/llms.mdx${item.url}` : item.url}`,
 })
