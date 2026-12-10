@@ -238,7 +238,7 @@ $ npx mimar migrate
 | `routes/api.ts` | `POST /api/tokens`; then, behind `apiToken` and `authenticate()`, `GET /api/user` and `DELETE /api/tokens/current` |
 | `tests/feature/api/` | The tests of those routes. They are written when the application has `tests/setup.ts` and a `users` factory |
 
-It needs `app/models/user.ts`. If `bootstrap/app.ts` no longer reads as the starter wrote it, the command does not edit it. It prints the two lines to add instead: the import and `routing.web(web).api(api)`. Run a second time, it refuses. `--force` replaces the files and keeps the migration.
+It needs `app/models/user.ts`. If `bootstrap/app.ts` no longer reads as a new application has it, the command does not edit it. It prints the two lines to add instead: the import and `routing.web(web).api(api)`. Run a second time, it refuses. `--force` replaces the files and keeps the migration.
 
 <!-- snippet -->
 ```ts
@@ -430,7 +430,7 @@ The `password()` column replaces the `hashed` cast. `v.password()` replaces the 
 
 ## What it does not do
 
-- **No sign-in pages are generated.** The starter application has them; otherwise you write them, as above. `install:api` writes the API's routes.
+- **No sign-in pages are generated.** The [React starter kit](starter-kits.md#the-react-starter-kit) has them; otherwise you write them, as above. `install:api` writes the API's routes.
 - **There is one session guard.** Named guards and several user tables are not supported. An API authenticates through `authVia()`, alongside the session.
 - **No token package.** `install:api` writes the token code into your application, and you maintain it from there.
 - **Not yet available:** auth events, password confirmation and two-factor authentication. Sign-in with GitHub, Google and other providers is [social login](socialite.md).

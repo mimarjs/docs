@@ -7,7 +7,7 @@ export interface Section {
 
 export const sections: readonly Section[] = [
     { title: 'Prologue', guides: ['upgrade'] },
-    { title: 'Getting Started', guides: ['installation', 'configuration', 'structure', 'deployment', 'performance'] },
+    { title: 'Getting Started', guides: ['installation', 'configuration', 'structure', 'starter-kits', 'deployment', 'performance'] },
     { title: 'Architecture Concepts', guides: ['lifecycle', 'container', 'providers'] },
     {
         title: 'The Basics',
