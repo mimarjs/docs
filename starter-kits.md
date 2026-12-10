@@ -133,7 +133,7 @@ Teams work as Jetstream's do. Every user gets a personal team when they sign up,
 
 The settings get a Two-factor authentication page, behind [`confirmPassword()`](authentication.md#confirming-the-password), so it asks for the password again once three hours have passed. Turning it on shows a QR code and a setup key for the authenticator app, and waits for a code from it before it counts; then the page shows eight recovery codes, and can make new ones. Signing in with the password then goes to `/two-factor-challenge`, which takes a code from the app or a recovery code, five tries a minute, before the user is signed in.
 
-The secret and the recovery codes are encrypted in `users` (`two_factor_secret`, `two_factor_recovery_codes`, with `two_factor_confirmed_at`). The code is the kit's, built on the framework's `twoFactor` helpers ([authentication](authentication.md#two-factor-authentication)). The `withTwoFactor` state in `database/factories/user.ts` makes a user with it on, for tests.
+The secret and the recovery codes are encrypted in `users` (`two_factor_secret`, `two_factor_recovery_codes`, with `two_factor_confirmed_at`). The code is the kit's, built on the framework's `twoFactor` helpers ([authentication](authentication.md#two-factor-authentication)). The `withTwoFactor` state in `database/factories/user.ts` makes a user with it on, for tests. `npx mimar install:api`, run in such an application, asks for the code at `POST /api/tokens` too ([API tokens and two-factor authentication](authentication.md#tokens-and-two-factor-authentication)).
 
 ### Social login
 

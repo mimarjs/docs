@@ -344,7 +344,7 @@ $ npx mimar migrate
 | --- | --- |
 | `app/models/api-token.ts` | `ApiToken`. `issue(user, name)` makes a token; `findByPlainToken(token)` finds a genuine one, with its user |
 | `app/http/middleware/api-token.ts` | `apiToken`, which signs in the user whose token the request carries |
-| `app/http/handlers/api/tokens.ts` | `store` takes an email, a password and a device name and answers with a new token. `destroy` revokes the token in use |
+| `app/http/handlers/api/tokens.ts` | `store` takes an email, a password and a device name and answers with a new token; with [two-factor authentication](#tokens-and-two-factor-authentication), a code too. `destroy` revokes the token in use |
 | `app/http/handlers/api/user.ts` | `show`: the token's user |
 | `routes/api.ts` | `POST /api/tokens`; then, behind `apiToken` and `authenticate()`, `GET /api/user` and `DELETE /api/tokens/current` |
 | `tests/feature/api/` | The tests of those routes. They are written when the application has `tests/setup.ts` and a `users` factory |
@@ -375,6 +375,76 @@ A client posts `{ "email", "password", "deviceName" }` to `/api/tokens`. It gets
 The handler allows five wrong passwords a minute for one address from one IP. It checks the password with `auth.validate()`, so an unknown address, a wrong password and an account without a usable password take the same time and get the same answer. Tokens do not expire, and changing a password does not revoke them. To revoke them too, delete the user's tokens where the password changes: `await ApiToken.query().where('userId', user.id).delete()`. A missing, wrong or revoked token is a 401, the same as no token. Routes under `/api` answer JSON.
 
 `authVia(resolve)` is what `apiToken` is made of. It signs in whoever a request's token names, for that one request. You give it a function that finds the user, or returns `null`, and put it in front of `authenticate()`.
+
+### Tokens and two-factor authentication
+
+A token is a sign-in that lasts, so where users have [two-factor authentication](#two-factor-authentication), getting one takes both factors. When `app/models/user.ts` has the starter kits' columns (`twoFactorSecret`, `twoFactorRecoveryCodes` and `twoFactorConfirmedAt`), `install:api` writes a `store` that asks for the second one, and its tests, and says so:
+
+```
+$ npx mimar install:api
+…
+Users with two-factor authentication on (app/models/user.ts) send a code from their authenticator app, or a recoveryCode, as well.
+Next: npx mimar migrate. …
+```
+
+A user who has not turned it on gets a token for the password, as before. For one who has, the password alone gets a 422 on `code`. The client asks for a code from the app and posts again with it:
+
+```
+POST /api/tokens  { "email": "ada@example.com", "password": "…", "deviceName": "Ada's phone" }
+422  { "message": "…", "errors": { "code": ["Two-factor authentication is on for this account: send a code from the authenticator app, or a recovery code."] } }
+
+POST /api/tokens  { "email": "ada@example.com", "password": "…", "deviceName": "Ada's phone", "code": "123456" }
+201  { "data": { "token": "…" } }
+```
+
+- **The password comes first.** A wrong one gets the usual answer, and the code sent with it is not looked at, so it is not used up.
+- **`code`** is checked with `twoFactor.verify()`, so one code gets one token. **`recoveryCode`**, in its place, is checked with `twoFactor.redeemRecoveryCode()` and used up.
+- **Five wrong codes a minute for the user**, from any address, so more addresses give no more guesses. The count is kept under `two-factor:{id}`, the key the kits' challenge page uses, so the page and the API share it. The five wrong passwords a minute for an address from one IP still apply.
+
+A request made with the token asks for neither factor: the token stands for both until it is revoked. Turning two-factor authentication on does not revoke the tokens issued before. To have it do so, delete them where the settings page confirms the code: `await ApiToken.query().where('userId', user.id).delete()`.
+
+The command looks at the model when it runs. An application that ran `install:api` before it had the columns, or names them otherwise, keeps a `store` that takes the password alone. `npx mimar install:api --force` writes the new one, but it replaces every token file, so bring your changes across. Or add the check to `store` yourself, after `auth.validate()`, with `code` and `recoveryCode` (`v.string().max(16)` and `v.string().max(64)`) in its input:
+
+<!-- setup
+import { twoFactor } from 'mimarjs/auth'
+import { rateLimit } from 'mimarjs/http'
+import { ValidationError } from 'mimarjs/validation'
+declare const user: {
+    id: number
+    twoFactorSecret: string | null
+    twoFactorRecoveryCodes: string[] | null
+    twoFactorConfirmedAt: Temporal.Instant | null
+    update(values: object): Promise<unknown>
+}
+declare const form: { code?: string | undefined; recoveryCode?: string | undefined }
+async function main() {
+/* sample */
+}
+void main
+-->
+```ts
+if (user.twoFactorConfirmedAt !== null) {
+    if (!form.code && !form.recoveryCode) {
+        throw ValidationError.withMessages({
+            code: 'Two-factor authentication is on for this account: send a code from the authenticator app, or a recovery code.',
+        })
+    }
+    const field = form.recoveryCode ? 'recoveryCode' : 'code'
+    const codeKey = `two-factor:${user.id}`
+    const codeAttempt = await rateLimit.hit(codeKey, { perMinute: 5 })
+    if (!codeAttempt.allowed) {
+        throw ValidationError.withMessages({ [field]: `Too many attempts. Try again in ${codeAttempt.retryAfter} seconds.` })
+    }
+    if (form.recoveryCode) {
+        const left = twoFactor.redeemRecoveryCode(user.twoFactorRecoveryCodes ?? [], form.recoveryCode)
+        if (left === null) throw ValidationError.withMessages({ recoveryCode: 'The recovery code is invalid.' })
+        await user.update({ twoFactorRecoveryCodes: left })
+    } else if (user.twoFactorSecret === null || !(await twoFactor.verify(user.twoFactorSecret, form.code ?? ''))) {
+        throw ValidationError.withMessages({ code: 'The code is invalid.' })
+    }
+    await rateLimit.clear(codeKey)
+}
+```
 
 ### Limiting what a token may do
 
