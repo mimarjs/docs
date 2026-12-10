@@ -47,6 +47,7 @@ The `app` a provider's `register` receives is a `Registrar`:
 | `app.cache().extend(name, factory)`, and the same on `session()`, `queue()`, `mail()`, `storage()`, `broadcast()`, `workflow()`, `feature()`, `notification()`, `log()` and `db()` | a driver ([Packages](packages.md#drivers)) |
 | `app.migrations().add(directory)` | migrations that run with the application's, ordered by file name |
 | `app.head().defaults(data)` | the [head tags](views.md#head-tags) every page starts from |
+| `app.validation()` | [validation rules by name](validation.md#rules-by-name), [messages in other languages](validation.md#messages-in-other-languages) and the [password defaults](validation.md#password-defaults) |
 | `app.routing().assets(directory)` | built frontend files, served at `/vendor/<provider name>/` ([Packages](packages.md#frontend-files)) |
 | `app.routing().health(path, checks)` | [health checks](health.md#checks) for the health route |
 | `app.about(section, values)` | a section of `mimar about` ([below](#a-section-of-about)) |
