@@ -1,6 +1,6 @@
 # Resetting passwords
 
-A user who forgot their password asks for a link. They get one by mail, open it, and choose a new password. `passwords.sendResetLink()` mails the link, and `passwords.reset()` checks it and saves the new password. Neither one reveals whether an account has the address. The four pages around them are ordinary handlers in your application.
+A user who forgot their password asks for a link. They get one by mail, open it, and choose a new password. `passwords.sendResetLink()` mails the link, and `passwords.reset()` checks it and saves the new password. Neither one reveals whether an account has the address. The four pages around them are ordinary handlers in your application. The base application has none of them; the [React starter kit](starter-kits.md#the-react-starter-kit) includes all four, and the handlers below are what they contain.
 
 ```ts
 import { passwords } from 'mimarjs/auth'
@@ -42,7 +42,12 @@ export async function update(request: HttpRequest) {
 }
 ```
 
-<!-- snippet -->
+<!-- setup
+import { guest } from 'mimarjs/auth'
+import type { Router } from 'mimarjs/routing'
+import * as passwordReset from 'app/http/handlers/auth/password-reset'
+declare const route: Router
+-->
 ```ts
 route.group({ middleware: [guest()] }, (group) => {
     group.get('/forgot-password', passwordReset.create)
@@ -91,7 +96,12 @@ The mail is `ResetPasswordMail` from `mimarjs/mail`. It has a button with the li
 
 To send your own mail instead, make a mailable whose data has the fields you need, and name it in `withAuth`:
 
-<!-- snippet -->
+<!-- setup
+import { Application } from 'mimarjs'
+import { defineMail } from 'mimarjs/mail'
+import { html } from 'mimarjs/view'
+import { User } from 'app/models/user'
+-->
 ```ts
 const ResetYourPassword = defineMail({
     subject: 'Your reset link',
@@ -110,7 +120,11 @@ The data holds `url`, `token`, `email`, `name` (the user's `name` column, or `nu
 
 ## Testing
 
-<!-- snippet -->
+<!-- setup
+import { mail, ResetPasswordMail } from 'mimarjs/mail'
+import { users } from 'app/database/factories/user'
+import { test } from 'app/tests/setup'
+-->
 ```ts
 test('the reset link sets a new password', async (app) => {
     const sent = mail.fake()
@@ -142,10 +156,14 @@ test('the reset link sets a new password', async (app) => {
 | `ResetPasswordMail` | The mail, from `mimarjs/mail` |
 | `auth.mail({ reset })` | Replaces the mail, in `withAuth` |
 
+| Type | Describes |
+| --- | --- |
+| `ResetPasswordMailData` | What the mail receives: `url`, `token`, `email`, `name` and `minutes`. A mailable you pass to `auth.mail({ reset })` takes (part of) it |
+
 ## Coming from Laravel
 
 `Password::sendResetLink(['email' => …])` is `passwords.sendResetLink(email, page)`. `Password::reset($credentials, $callback)` is `passwords.reset({ email, token, password })`, which saves the password itself. Laravel can answer "We can't find a user with that email address." Mimar never does, so its answer cannot be used to find out who has an account. There is no `password_reset_tokens` table. `ResetPassword::toMailUsing()` becomes `auth.mail({ reset })`.
 
 ## What it does not do
 
-- **No queue yet.** The mail goes out after the response, from the same process.
+- **The mail is not queued.** It goes out after the response, from the same process. A restart in between loses it, and the user asks for a new link.

@@ -35,9 +35,16 @@ export const test = defineTests(app, {
 
 A test receives the application and returns when it is done:
 
-<!-- snippet -->
+<!-- setup
+declare class Billing {
+    charge(amount: number): Promise<boolean>
+}
+declare class FakeBilling extends Billing {
+    readonly charges: number[]
+}
+-->
 ```ts
-import { resolve } from 'mimarjs'
+import assert from 'node:assert/strict'
 import { test } from 'app/tests/setup'
 
 test('a visitor reads a greeting', async (app) => {
@@ -112,9 +119,49 @@ A failed assertion shows the response it got.
 
 The clock belongs to the test: `app.freezeTime(instant?)`, `app.travel('25 hours')`, `app.travelTo(instant)`, `app.travelBack()`. `now()`, `today()` and `task.sleep()` follow it, and `task.sleep()` under a frozen clock returns at once.
 
+Those methods move `app.clock`, a `TestClock`, which you can read and move yourself:
+
+```ts
+import assert from 'node:assert/strict'
+import { test } from 'app/tests/setup'
+
+test('the clock is the test\'s', async (app) => {
+    const start = app.clock.now()
+    app.clock.freeze()
+    app.clock.travel('25 hours')
+    assert.equal(app.clock.now().since(start).total('hour'), 25)
+    assert.equal(app.clock.frozen, true)
+    app.clock.travelBack()   // real time again
+})
+```
+
+`travel()` moves time forward, or back for a negative duration, and a frozen clock stays frozen at the new instant. `travelTo(instant)` sets the clock, and `freeze(instant?)` stops it.
+
+## Logs
+
+`log.fake()` captures what the application logs instead of writing it, for this test's application only. It returns a `LogFake`:
+
+```ts
+import { log } from 'mimarjs/log'
+import { test } from 'app/tests/setup'
+
+test('placing an order is logged', async (app) => {
+    const logs = log.fake()
+    await app.post('/orders', { json: { total: 20 } })
+    logs.assertLogged('info', 'Order placed')
+    logs.assertLogged('info', (record) => record.context.total === 20)
+    logs.assertNotLogged('error', /./)
+})
+```
+
+`assertLogged(level, match)` and `assertNotLogged(level, match)` take a level and a piece of the message, a pattern, or a function that gets each record. `assertNothingLogged()` checks that nothing was logged, and `logs.records` lists what was, each with its `level`, `message`, `context`, `scope` and `channel`.
+
 ## Commands
 
-<!-- snippet -->
+<!-- setup
+import type { TestApplication } from 'mimarjs/testing'
+declare const app: TestApplication
+-->
 ```ts
 const result = await app.command('users:welcome ada@example.com --force')
 result.assertSuccessful().assertOutputContains('Sent to ada@example.com')
@@ -132,6 +179,34 @@ Tests run jobs on the `sync` connection, as they are dispatched, and `queue.fake
 ## The database
 
 `refreshDatabase: true` in `defineTests()` runs each test in a transaction on a test database, rolled back when the test ends. The test application creates rows and checks them: `app.create(factory)`, `app.assertDatabaseHas(Post, { … })`, `app.expectQueryCount(n, work)`. See [Database testing](database-testing.md).
+
+## Reference
+
+From `mimarjs/testing`:
+
+| Name | What it does |
+| --- | --- |
+| `defineTests(app, setup?)` | Makes the `test` function of a suite, as in `tests/setup.ts` above |
+| `createTestApp(app, overrides?)` | Boots one copy of an application for one test, for a package's tests or a runner of your own. `defineTests()` calls it for each test |
+| `TestApplication` | What a test receives: the requests, clients, clock, database, command, schedule and workflow methods above |
+| `TestResponse` | What a request gives: `status`, `headers`, `text`, `json()`, `cookie()`, `session()` and the assertions above |
+| `AssertableInertia` | The page a `response.assertInertia()` callback receives: `has()`, `missing()`, `where()`, `deferred()`, `hasFlash()` and more ([Inertia](inertia.md#testing)) |
+| `CommandResult` | What `app.command()` gives: `exitCode`, `output`, `errorOutput` and the assertions above |
+| `TestRun` | What `app.runWorkflow()` gives ([Workflows](workflows.md#testing)) |
+| `TestClock` | The clock of a test application, `app.clock`, [above](#time) |
+| `LogFake` | What `log.fake()` gives, [above](#logs) |
+| `fakeFile` | Uploaded files for `{ multipart }`: `fakeFile.image()` and `fakeFile.text()` ([File uploads](uploads.md#testing)) |
+
+| Type | Describes |
+| --- | --- |
+| `TestSetup` | The second argument of `defineTests()`: `env`, `register`, `refreshDatabase`, `withoutVite`, `preventStrayRequests`, and `runner` and `afterAll` to run on Vitest instead of Node's runner |
+| `TestOverrides` | What `createTestApp()` takes, and what one test may take between its name and its body: `env`, and `register` to replace bindings |
+| `TestFunction` | The type of `test`: `test(name, body)`, `test(name, overrides, body)`, and `test.skip`, `test.only`, `test.todo` and `test.describe` |
+| `RequestOptions` | The options of a request: `json`, `form`, `multipart`, `body`, `headers`, `query` |
+| `InertiaReloadOptions` | The options of `response.inertiaReload()`: `only`, `except`, `reset`, `headers` |
+| `RunWorkflowOptions`, `RunWorkflowArgs` | The options and arguments of `app.runWorkflow()` ([Workflows](workflows.md#testing)) |
+
+The suites a driver package runs are in `mimarjs/testing/conformance`: see [Packages](packages.md#drivers).
 
 ## Coming from Laravel
 

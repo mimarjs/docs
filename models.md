@@ -157,7 +157,11 @@ const updated = await Subscriber.updateOrCreate({ email: 'ada@example.com' }, { 
 
 Columns are read-only: `post.title = 'New'` does not compile. A row changes through `update()`, which writes the columns and changes the object to match:
 
-<!-- snippet -->
+<!-- setup
+import { Post } from 'app/models/blog'
+
+declare const post: Post
+-->
 ```ts
 await post.update({ title: 'A better title' })           // updatedAt is set too
 await post.increment('votes')                            // votes = votes + 1 in the database, read back
@@ -270,6 +274,21 @@ npx mimar model:show Post
 
 `model:check` lists each difference between the models and their tables, such as `Post.title: the table "posts" has no column "title".`, and exits with 1 when there is one. `migrate` prints the same warnings in `local` and `testing`. `model:show Post` prints the model's table, columns, relationships and hooks. Both take `--json`.
 
+The same checks run from code, for a test or a tool of your own:
+
+```ts
+import { compareModels, describeModel, relationsOf } from 'mimarjs/model'
+import { Post } from 'app/models/blog'
+
+const differences = await compareModels([Post])          // each: { model, table, property, message }
+for (const difference of differences) console.info(difference.message)
+
+const { table, primaryKey, columns } = describeModel(Post)  // what `model:show` prints
+const relationships = relationsOf(Post)                      // the declared relationships, by name
+```
+
+`compareModel(model, connection?)` does the same for one model, and both take the connection to compare against; the default is the current one.
+
 ## Reference
 
 | Static | Does |
@@ -295,6 +314,40 @@ npx mimar model:show Post
 | `UnknownModelColumnError` | Values name a column the model lacks: `Post has no column "titel". Its columns are: …` |
 | `InvalidModelValueError` | A value the column cannot hold: an enum value not in its list, an integer out of range |
 | `ModelDefinitionError` | A model used in an unsupported way, such as `new Post()` |
+
+From `mimarjs/model`, beyond what the tables above name:
+
+| Name | What it does |
+| --- | --- |
+| `Column`, `KeyColumn`, `BigIntColumn` | The classes behind `column.*()`. `KeyColumn` is what `uuid()` and `ulid()` return (it adds `.generated()`), `BigIntColumn` what `bigint()` returns (it adds `.asBigInt()`). You write `column.string()`, not `new Column()`. |
+| `isColumn(value)` | Whether a value is a column declaration |
+| `ModelBase` | The class every model extends, and the home of the statics and row methods above. You extend `Model('posts', { … })`, which returns it. |
+| `isModel(value)` | Whether a value is a model class |
+| `displayName(model)` | The model's name for messages: `Post` |
+| `relationsOf(model)` | The relationships a model declares, by name, without a row |
+| `describeModel(model)` | A model's table, primary key, columns, relationships and hooks, as `model:show` prints them |
+| `compareModel(model, connection?)`, `compareModels(models, connection?)` | The differences between models and their tables, as `model:check` finds them |
+| `checkModels(found)` | The problems with a set of models (relationship keys, primary keys, shared tables), as found at startup. For the framework and its tests; an application is checked when it starts. |
+| `readModelValue(model, column, value)` | A stored value as its column's declared type. For a driver or tool that reads rows itself. |
+| `ModelQuery` | The class of `Post.query()`: the [query builder](queries.md) for a model, with `with()`, `has()`, `paginate()` and the rest |
+
+| Type | Describes |
+| --- | --- |
+| `AnyColumn` | Any column declaration, for code that takes one without knowing its type |
+| `Columns` | A model's columns, by property name: the object given to `Model('posts', { … })` |
+| `ColumnKind` | The kind of a column: `'id'`, `'string'`, `'timestamp'` and so on |
+| `ColumnOptions` | What a declaration says about its column at run time: kind, nullable, default, hidden, name |
+| `ColumnTypes` | The types a declaration carries; only the type system reads it |
+| `ReadValue<C>`, `WriteValue<C>` | The value a row holds for a column, and the one `create()` and `update()` accept (they differ for `password()`) |
+| `Row<C>` | The read-only columns of a row |
+| `CreateValues<C>`, `UpdateValues<C>` | What `create()` takes (every required column, any optional one) and what `update()` takes (any column) |
+| `OptionalColumn<C>`, `HiddenColumn<C>`, `NumericColumn<C>` | The columns `create()` may leave out, the hidden ones, and those `increment()` accepts |
+| `RuntimeModel` | A model class as the runtime sees it, for code that takes any model: `describeModel(model: RuntimeModel)` |
+| `ModelDescription`, `ColumnDescription`, `RelationDescription` | What `describeModel()` returns: the model, each column and each relationship |
+| `Drift` | One difference between a model and its table: `model`, `table`, `property` and `message` |
+| `FoundModel` | A model and the file it was found in, as `checkModels()` takes it |
+| `ModelMeta`, `ColumnMeta` | A model's columns as the framework reads them: property, database name and options. For a driver or tool. |
+| `QueryModel`, `ModelSource`, `LoadNode`, `ResolvedRelation` | What a model query needs from its model: the plumbing between `ModelQuery` and a model. The framework uses them; an application rarely needs them. |
 
 ## Coming from Laravel
 

@@ -206,11 +206,114 @@ export async function tracedApp(app: Application) {
 }
 ```
 
+## Reading and writing `traceparent`
+
+`parseTraceparent(header, tracestate?)` reads a header into a `RemoteContext` (`traceId`, `spanId`, `sampled`, `traceState`), or gives `null` when the header is missing or not valid. `formatTraceparent(span)` writes one for a span. They are for code that passes a trace across something the framework does not see, such as a message broker:
+
+```ts
+import { formatTraceparent, parseTraceparent, type RemoteContext } from 'mimarjs/tracing'
+
+export function readParent(headers: Record<string, string | undefined>): RemoteContext | null {
+    return parseTraceparent(headers.traceparent, headers.tracestate)
+}
+
+export function ids(remote: RemoteContext): string {
+    return formatTraceparent({ traceId: remote.traceId, spanId: remote.spanId, sampled: remote.sampled, traceState: remote.traceState })
+}
+```
+
+For the current trace, `tracing.traceparent()` is the shorter way.
+
+## Making data safe for a span
+
+Two helpers are what the framework uses to keep data out of spans, and they work on your own attributes too. `redactedUrl(url)` removes a URL's user name, password and fragment and replaces its query values with `REDACTED`. `sanitizedSql(sql)` replaces every literal in a statement with `?`.
+
+```ts
+import { redactedUrl, sanitizedSql } from 'mimarjs/tracing'
+
+redactedUrl('https://ada:secret@example.com/pay?card=4242#top') // 'https://example.com/pay?card=REDACTED'
+sanitizedSql("select * from users where email = 'ada@example.com' and id = 7") // 'select * from users where email = ? and id = ?'
+```
+
+## Subscribing to your spans
+
+Each `tracing.span()` is also published on `tracingSpanChannel`, with `name` and `attributes` (a `TracingSpanEvent`). A subscriber sees spans of your own code without a processor:
+
+```ts
+import { tracingSpanChannel } from 'mimarjs/tracing'
+
+tracingSpanChannel.subscribe({
+    start: () => {},
+    end: () => {},
+    asyncStart: () => {},
+    asyncEnd: () => {},
+    error: () => {},
+})
+```
+
+## Sending spans yourself
+
+The framework builds an `OtlpExporter` from the `OTEL_` variables. A package or a test that needs one of its own makes it, adds it as a processor and sends with `flush()`. `encodeSpans(resource, scope, spans)` gives the JSON body an export sends.
+
+```ts
+import { defineProvider } from 'mimarjs'
+import { OtlpExporter } from 'mimarjs/tracing'
+
+export const archive = defineProvider({
+    name: 'span-archive',
+    register(app) {
+        app.tracing().processor(
+            new OtlpExporter({
+                endpoint: 'http://collector.internal:4318/v1/traces',
+                headers: { 'x-team': 'shop' },
+                resource: { 'service.name': 'shop' },
+                scope: { name: 'shop', version: '1.0.0' },
+                delay: 2000,
+            }),
+        )
+    },
+})
+```
+
+An exporter counts `exported`, `dropped` and `waiting` spans.
+
 ## What it does not do
 
 - No metrics exporter yet: the log, the spans and `queue:monitor` give the numbers.
 - No OTLP over gRPC or protobuf: collectors take JSON on their HTTP port.
 - No spans for the framework's own bookkeeping, such as a worker polling its queue.
+
+## Reference
+
+From `mimarjs/tracing`:
+
+| Name | What it does |
+| --- | --- |
+| `tracing.span(name, attributes?, work)` | Runs work in a span of your own |
+| `tracing.current()` | The current trace's ids and whether it is sampled, or `null` |
+| `tracing.traceparent()` | The current span's `traceparent`, or `null` |
+| `tracingSpanChannel` | The `mimar:tracing.span` channel, published for each `tracing.span()` |
+| `openTelemetry(api, tracer?)` | A processor that hands the framework's spans to the OpenTelemetry SDK |
+| `OtlpExporter` | A processor that sends ended spans to an OTLP/HTTP collector, as JSON, in batches |
+| `encodeSpans(resource, scope, spans)` | The OTLP/JSON body of an export |
+| `parseTraceparent(header, tracestate?)`, `formatTraceparent(span)` | Read and write a `traceparent` header |
+| `redactedUrl(url)`, `sanitizedSql(sql)` | A URL or a statement with its data removed |
+| `Tracer` | Makes the application's spans from the framework's channels. The application builds one at startup; a test may build one by hand |
+| `Span` | A span the tracer made: what processors receive and `tracing.span()` hands on as a `SpanHandle` |
+
+| Type | Describes |
+| --- | --- |
+| `SpanHandle` | The span `tracing.span()` gives its work: `traceId`, `spanId`, `setAttribute()`, `setAttributes()` |
+| `ReadableSpan` | A span as a processor reads it: name, kind, ids, times, attributes, status |
+| `SpanProcessor` | A processor: `onStart?`, `onEnd`, `flush?`, `close?` |
+| `SpanKind` | `'internal'`, `'server'`, `'client'`, `'producer'` or `'consumer'` |
+| `SpanStatus` | How a span ended: `code` `'error'` or `'unset'`, and a short `message` |
+| `Attributes`, `AttributeValue` | A span's attributes; a value is a string, number, boolean or an array of one of them |
+| `RemoteContext` | A trace's position in another process: `traceId`, `spanId`, `sampled`, `traceState` |
+| `TracingSpanEvent` | What `tracingSpanChannel` carries: `name` and `attributes` |
+| `OtlpExporterOptions` | The options of `OtlpExporter`: `endpoint`, `headers`, `resource`, `scope`, `delay`, `maxQueue`, `maxBatch`, `timeout`, `warn`, `fetch` |
+| `TracerOptions` | The options of `Tracer`: `app`, `processors`, `sampler`, `ratio`, `report` |
+| `OpenTelemetryApi`, `OpenTelemetryTracer`, `OpenTelemetrySpan` | The parts of `@opentelemetry/api` the bridge uses, so the framework needs no dependency on it. You pass `@opentelemetry/api` itself |
 
 ## Coming from Laravel
 

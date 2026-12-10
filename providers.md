@@ -36,6 +36,8 @@ They run phase by phase across all providers: every `config`, then every `regist
 
 ## What the registrar offers
 
+The `app` a provider's `register` receives is a `Registrar`:
+
 | Call | Adds |
 | --- | --- |
 | `app.singleton`, `app.bind`, `app.instance` | services |

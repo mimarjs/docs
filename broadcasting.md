@@ -31,7 +31,11 @@ export default (channel: Channels) => {
 
 The page listens:
 
-```js
+<!-- setup
+declare const order: { id: number }
+declare function setTrackingUrl(url: string): void
+-->
+```ts
 import { useEcho } from '@laravel/echo-react'
 
 useEcho(`orders.${order.id}`, '.OrderShipped', (event) => {
@@ -79,8 +83,11 @@ A broadcast job is tried 3 times, 5 and then 30 seconds apart. A server that ref
 
 Register `routes/channels.ts` in `bootstrap/app.ts`, next to the route files:
 
-<!-- snippet -->
+<!-- setup
+declare const web: Parameters<import('mimarjs/routing').Routing['web']>[0]
+-->
 ```ts
+import { Application } from 'mimarjs'
 import channels from 'app/routes/channels'
 
 export const app = Application.configure({ basePath: `${import.meta.dirname}/..` })
@@ -119,7 +126,7 @@ Echo asks once per private or presence channel a page joins, and again after eac
 npm install @laravel/echo-react pusher-js
 ```
 
-```js
+```ts
 import { configureEcho } from '@laravel/echo-react'
 
 configureEcho({
@@ -177,12 +184,20 @@ The prefix comes from the helper: `privateChannel('private-orders.1')` is refuse
 
 The user who shipped the order already sees it shipped on their own screen. `{ toOthers: true }` leaves out the browser tab that made the request:
 
-<!-- snippet -->
+<!-- setup
+import { OrderShipped } from 'app/events/order-shipped'
+import { Order } from 'app/models/order'
+declare const order: Order
+declare const trackingUrl: string
+export async function ship() {
+/* sample */
+}
+-->
 ```ts
 await OrderShipped.dispatch({ orderId: order.id, userId: order.userId, trackingUrl }, { toOthers: true })
 ```
 
-The tab is known by its `X-Socket-ID` header. Inertia adds it to its own requests once its live props use Echo (`live: echo()`), and Echo adds it to the requests of a global Axios (`window.axios`). Another client sends `echo().socketId()` itself. A request without the header broadcasts to everyone.
+The tab is known by its `X-Socket-Id` header. Inertia adds it to its own requests once its live props use Echo (`live: echo()`), and Echo adds it to the requests of a global Axios (`window.axios`). Another client sends `echo().socketId()` itself. A request without the header broadcasts to everyone.
 
 ## Broadcasting without an event
 
@@ -202,7 +217,15 @@ It takes the channels, the name and the data, then `{ toOthers, queue }`. It goe
 
 A page can reload a prop when an event is broadcast, with no listener of its own. `inertia.live()` names the events, and Inertia's client subscribes through Echo and asks for the prop again when one arrives:
 
-<!-- snippet -->
+<!-- setup
+import { inertia } from 'mimarjs/inertia'
+import { OrderStatusChanged } from 'app/events/order-status-changed'
+import { Order } from 'app/models/order'
+declare const order: Order
+export const page = inertia.render('Orders/Show', {
+/* sample */
+})
+-->
 ```ts
 status: inertia.live(() => order.status).on(OrderStatusChanged, { orderId: order.id }),
 ```
@@ -227,7 +250,11 @@ export const InvoicePaid = defineNotification({
 
 It goes out on the recipient's private channel, named after its table and key: `users.1` for the user 1, as `private-users.1`. The `users.{id}` callback that `reverb:install` writes in `routes/channels.ts` lets each user into their own. Echo's `notification()` hears it, with the notification's `id` and its `name` as `type` added to the data:
 
-```js
+<!-- setup
+declare const user: { id: number }
+declare function showToast(message: string): void
+-->
+```ts
 import { useEchoNotification } from '@laravel/echo-react'
 
 useEchoNotification(`users.${user.id}`, (notification) => {
@@ -239,9 +266,10 @@ The broadcast goes out under Laravel's name for it, `Illuminate\Notifications\Ev
 
 A model chooses another channel with a `receivesBroadcastNotificationsOn()` method. It returns a private channel's name, or channels:
 
-<!-- snippet -->
 ```ts
-export class User extends Model('users', { … }) {
+import { column, Model } from 'mimarjs/model'
+
+export class User extends Model('users', { id: column.id(), accountId: column.foreignId() }) {
     receivesBroadcastNotificationsOn() {
         return `accounts.${this.accountId}`
     }
@@ -337,7 +365,17 @@ A connection in `config/broadcasting.ts` with `driver: 'ably'` then uses it, and
 
 Check it with the conformance suite, which runs the `pusher` and `log` drivers through the same tests. The harness gives the suite your driver and what the service received, read from a local emulator of the service or a recording server:
 
-<!-- snippet -->
+<!-- setup
+import type { BroadcastDriver, ChannelAuth } from 'mimarjs/broadcast'
+declare function startAblyEmulator(): Promise<{
+    key: string
+    url: string
+    messages(): Promise<{ channel: string; event: string; data: unknown; socket: string | null }[]>
+    accepts(auth: ChannelAuth, socketId: string, channel: string): boolean
+    stop(): Promise<void>
+}>
+declare function ablyDriver(options: { key: string; url: string }): BroadcastDriver
+-->
 ```ts
 import { testBroadcastDriver } from 'mimarjs/testing/conformance'
 
@@ -345,7 +383,7 @@ testBroadcastDriver('ably', async () => {
     const service = await startAblyEmulator()
     return {
         driver: ablyDriver({ key: service.key, url: service.url }),
-        received: () => service.messages(), // [{ channel, event, data, socket }], one per channel
+        received: () => service.messages(), // one { channel, event, data, socket } per channel
         accepts: (auth, socketId, channel) => service.accepts(auth, socketId, channel),
         close: () => service.stop(),
     }
@@ -358,7 +396,12 @@ It checks that each channel receives the event and its data once, that the socke
 
 Tests use the `null` connection, so nothing is sent. To check what would be, fake broadcasting:
 
-<!-- snippet -->
+<!-- setup
+import type { AuthUser } from 'mimarjs/auth'
+declare const warehouse: AuthUser
+declare const order: { id: number }
+declare const trackingUrl: string
+-->
 ```ts
 import { broadcast } from 'mimarjs/broadcast'
 import { OrderShipped } from 'app/events/order-shipped'
@@ -386,13 +429,106 @@ A target is an event, or the name a broadcast goes out under: `'Released'` for `
 
 The auth endpoint is tested as a request: `app.actingAs(user).post('/broadcasting/auth', { form: { socket_id: '1.2', channel_name: 'private-orders.1' } })` answers 200 or 403.
 
+## Talking to the server directly
+
+`PusherClient` is the client of the Pusher HTTP API that the `reverb` and `pusher` connections publish with. Use it when the application asks the WebSocket server a question, such as who is on a presence channel, or publishes without the queue:
+
+```ts
+import { PusherClient } from 'mimarjs/broadcast'
+
+const client = new PusherClient({
+    appId: 'my-app',
+    key: 'my-key',
+    secret: 'my-secret',
+    url: 'http://localhost:8080',
+    now: () => Math.floor(Date.now() / 1000),
+})
+
+const rooms = await client.channels({ prefix: 'presence-rooms.', info: ['user_count'] })
+const members = await client.users('presence-rooms.7')
+await client.trigger(['rooms.7'], 'Closed', JSON.stringify({ reason: 'maintenance' }))
+```
+
+`trigger()` publishes one event on up to 100 channels at once (more go in several requests), and `triggerBatch()` publishes several events, ten to a request. `channel(name, info?)` says whether one channel is occupied. A refusal from the server throws `BroadcastRejectedError`, whose `status` and `body` are the server's answer. Its `permanent` is true for a refusal another attempt would get again (a 4xx other than 429), which is how the queue gives up on such a broadcast at once.
+
+## Watching broadcasts
+
+Each broadcast sent through a connection is traced on the `mimar:broadcast.publish` channel, with the connection, the event's name and the channels' full names. Subscribe in a provider's `boot` to count or log them:
+
+```ts
+import diagnostics from 'node:diagnostics_channel'
+import type { BroadcastPublishEvent } from 'mimarjs/broadcast'
+
+diagnostics.tracingChannel('mimar:broadcast.publish').subscribe({
+    start(message) {
+        const { connection, event, channels } = message as BroadcastPublishEvent
+        console.log(`${event} on ${channels.join(', ')} through ${connection}`)
+    },
+    end() {},
+    asyncStart() {},
+    asyncEnd() {},
+    error() {},
+})
+```
+
+`broadcastPublishChannel` is the same channel, made once for you: `broadcastPublishChannel.subscribe({ … })`.
+
+## Errors
+
+| Error | Thrown when |
+| --- | --- |
+| `InvalidChannelError` | A channel's name cannot work. `reason` says why: `characters` and `length` are about the name's own text, `name`, `prefix` and `encrypted` about how the code names the channel |
+| `InvalidChannelPatternError` | A pattern in `routes/channels.ts` cannot work, when it is registered |
+| `BroadcastTooLargeError` | A broadcast's data is larger than its connection takes, when it is dispatched |
+| `BroadcastError` | A broadcast cannot be made: a connection's driver does not exist, or the name, the channels or the data are not what a broadcast takes (data that is not a JSON object, for one) |
+| `UnknownBroadcastConnectionError` | A broadcast names a connection that `config/broadcasting.ts` does not have |
+| `BroadcastConfigError` | A connection's settings cannot work, such as a missing secret |
+| `BroadcastRejectedError` | The WebSocket server refuses a publish; see `PusherClient` above |
+
 ## What it does not do
 
 - No encrypted private channels (`private-encrypted-`).
 - No model binding in channel patterns: parameters are strings, and the callback loads the row.
 - No broadcasting without the queue, as `ShouldBroadcastNow` does. The `sync` queue connection sends at once.
 - The auth endpoint signs in through the session only, so API clients with a token cannot subscribe to private channels.
-- No client: the browser uses Laravel Echo.
+- No client for the browser: it uses Laravel Echo. (`PusherClient` is for the server side: [see below](#talking-to-the-server-directly).)
+
+## Reference
+
+From `mimarjs/broadcast`:
+
+| Name | What it does |
+| --- | --- |
+| `broadcast.send(on, name, data?, options?)`, `broadcast.fake()` | Broadcasting without an event, and the fake for tests |
+| `channel(name)`, `privateChannel(name)`, `presenceChannel(name)` | The channels an event goes out on |
+| `BroadcastFake` | What `broadcast.fake()` returns: the `assert…` methods and `broadcasted()` above, and `broadcasts`, every `RecordedBroadcast` in order |
+| `PusherClient` | A client of the Pusher HTTP API, for one app ([above](#talking-to-the-server-directly)) |
+| `BroadcastRejectedError`, `BroadcastError`, `BroadcastTooLargeError`, `BroadcastConfigError`, `UnknownBroadcastConnectionError`, `InvalidChannelError`, `InvalidChannelPatternError` | The errors, [above](#errors) |
+| `broadcastPublishChannel` | The diagnostics channel that traces each publish ([above](#watching-broadcasts)) |
+| `broadcastingAuth(request)` | The handler of `POST /broadcasting/auth`. The framework registers it when `routes/channels.ts` is; an application does not call it |
+| `broadcastJob` | The queue job (`mimar:broadcast`) that publishes one broadcast. The framework registers it; an application does not |
+| `BroadcastManager` | What `broadcast` and the events' broadcasting use. The framework builds one per application; an application rarely needs it |
+| `ChannelRegistry` | The patterns of `routes/channels.ts`, in order. `match(kind, name)` gives the first pattern that fits. The framework uses it |
+| `PusherBroadcastDriver`, `LogBroadcastDriver`, `NullBroadcastDriver` | The drivers behind the `reverb` and `pusher`, `log` and `null` connections. For a driver package that builds on them |
+| `builtInBroadcastDrivers` | The built-in drivers by name, as factories. For a driver package |
+| `pusherSettings(name, config)` | A connection's settings as a `PusherSettings`, or a message saying what is missing. For a driver package |
+| `formatBytes(size)` | A size as the errors write it: `812 bytes`, `10 KB`, `12.3 KB` |
+| `signChannel(key, secret, socketId, channel, channelData?)` | Signs a subscription to a private or presence channel, as the auth endpoint does. For a driver's `authorize` |
+| `signedQuery(request)` | The signed query string of an HTTP API request, as Pusher defines it. For a driver of another Pusher-compatible service |
+| `pusherHmac(secret, text)` | HMAC-SHA256 of `text`, in hex. For a driver |
+
+| Type | Describes |
+| --- | --- |
+| `BroadcastDriver`, `BroadcastDriverFactory`, `BroadcastDriverContext`, `BroadcastMessage` | A driver, the function that makes it, what the function receives and what `publish()` receives ([Your own driver](#your-own-driver)) |
+| `PusherSettings`, `PusherClientOptions` | The settings of a `reverb` or `pusher` connection, and of a `PusherClient` |
+| `PusherBatchEvent`, `PusherChannelInfo` | One event of `triggerBatch()`, and what `channel()` and `channels()` answer with |
+| `ChannelAuth`, `SignRequest` | What the auth endpoint answers a subscription with, and what a signed HTTP API request is made of |
+| `RecordedBroadcast`, `BroadcastTarget`, `BroadcastCheck` | One broadcast the fake caught; what an assertion names (an event, or the name `broadcast.send()` used); the function that checks a broadcast's data, channels and record |
+| `BroadcastChannel`, `ChannelKind` | What `channel()` and its two siblings make, and whether it is `public`, `private` or `presence` |
+| `EventBroadcast<P>`, `DispatchOptions`, `SendOptions` | The `broadcast` option of `defineEvent`; the options of `dispatch()` (`toOthers`); the options of `broadcast.send()` (`toOthers`, `queue`) |
+| `Channels`, `ChannelFile`, `ChannelMatch`, `PresenceMember` | The `channel` argument of `routes/channels.ts`; the file's type; the pattern a channel matched; the member details a presence callback returns |
+| `BroadcastJobPayload`, `BroadcastPublishEvent` | What the queue job carries, and what the trace of a publish reports |
+| `BroadcastManagerOptions` | What a `BroadcastManager` is built from. The framework builds it |
 
 ## Coming from Laravel
 

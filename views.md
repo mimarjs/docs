@@ -63,7 +63,15 @@ A browser that runs scripts ends `<noscript>` at the first `</noscript`, even in
 
 ## Forms
 
-<!-- snippet -->
+<!-- setup
+import { route } from 'mimarjs/routing'
+import { csrfField, errors, html, methodField, old } from 'mimarjs/view'
+import * as posts from 'app/http/handlers/posts'
+declare const post: { id: string; title: string }
+void (
+/* sample */
+)
+-->
 ```ts
 html`<form method="post" action="${route(posts.update, { post: post.id })}">
     ${csrfField()}
@@ -84,7 +92,16 @@ html`<form method="post" action="${route(posts.update, { post: post.id })}">
 
 Search engines and link previews read the first response, so the title, description, canonical URL and Open Graph tags are set on the server and written by `head()`. Three layers, each over the one before:
 
-<!-- snippet -->
+<!-- setup
+import { head } from 'mimarjs/view'
+import type { Registrar } from 'mimarjs/foundation'
+import type { Router } from 'mimarjs/routing'
+import * as posts from 'app/http/handlers/posts'
+declare const app: Registrar
+declare const route: Router
+declare const post: { title: string; excerpt: string }
+/* sample */
+-->
 ```ts
 app.head().defaults({ titleTemplate: '%s · Acme', og: { siteName: 'Acme' } })        // a service provider
 route.get('/posts/{post}', posts.show).head({ og: { type: 'article' } })              // a route
@@ -98,6 +115,46 @@ head.merge({ title: post.title, description: post.excerpt, canonical: true })   
 ## Translations
 
 `t('Welcome, :name!', { name: user.name })` looks the text up in `lang/<locale>.json` for `APP_LOCALE` (`fr-CA` falls back to `fr`) and fills the placeholders; `:Name` and `:NAME` capitalize the value. Text without a translation is used as it is.
+
+## Tracing renders
+
+Every server render of an Inertia page publishes on the `mimar:view.render` channel, with the page's name, the renderer and where it ran (`worker` or `vite`). Subscribe to time them:
+
+```ts
+import { viewRenderChannel } from 'mimarjs/view'
+
+viewRenderChannel.subscribe({
+    start() {},
+    end() {},
+    asyncStart() {},
+    asyncEnd(message) {
+        console.log('rendered', message.name, 'in', message.via)
+    },
+    error() {},
+})
+```
+
+`viewRenderChannel` is the same channel as `diagnostics.tracingChannel('mimar:view.render')`, typed: `message` is a `ViewRenderEvent`.
+
+## Reference
+
+From `mimarjs/view`:
+
+| Name | What it does |
+| --- | --- |
+| `isHtml(value)` | Whether a value is `Html` made by `html` or `html.raw()`. |
+| `safeUrl(url)` | The URL when its scheme is `http`, `https`, `mailto`, `tel` or `cid`, else `about:invalid#unsafe`. `html` does this for URL attributes; call it for a URL you put somewhere else. |
+| `UnsafeInterpolationError` | Thrown for a value placed where it cannot be made safe. The message says what to write instead. |
+| `HeadManager` | Holds the application's head defaults and each request's additions. The framework makes one; use `app.head()` and `head.merge()`. |
+| `Translator` | Holds the translations by locale. `t()` uses it; an application rarely needs it. |
+| `viewRenderChannel` | The tracing channel `mimar:view.render` (see above). |
+
+| Type | Describes |
+| --- | --- |
+| `HeadData` | What `head.merge()`, `app.head().defaults()` and a route's `.head()` take: `title`, `titleTemplate`, `description`, `canonical`, `robots`, `og`, `twitter`, `meta`. |
+| `OpenGraph` | The `og` field of `HeadData`: `type`, `title`, `description`, `image`, `url`, `siteName`. |
+| `Catalogue` | One locale's translations: text to its translation. |
+| `ViewRenderEvent` | What the render channel publishes: `name`, `renderer` and `via`. |
 
 ## Coming from Laravel
 

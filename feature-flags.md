@@ -152,7 +152,15 @@ export default (route: Router) => {
 
 A feature of another scope says where the request finds it, with `for`:
 
-<!-- snippet -->
+<!-- setup
+import { requireFeature } from 'mimarjs/feature'
+import type { Router } from 'mimarjs/routing'
+import { teamBilling } from 'app/features/team-billing'
+import { show } from 'app/http/handlers/dashboard'
+import { Team } from 'app/models/team'
+declare const route: Router
+const billing = { show }
+-->
 ```ts
 route.get('/teams/{team}/billing', billing.show).middleware(
     requireFeature(teamBilling, { for: (request) => Team.findOrFail(request.param('team')) }),
@@ -241,14 +249,38 @@ export default defineMigration(async () => {
 
 A package adds a store from its service provider. The store implements `FeatureStore` from `mimarjs/feature`: reading several values at once, adding a value only when none is stored (resolving to the value kept), setting, deleting and purging.
 
-<!-- snippet -->
+<!-- setup
+import type { FeatureStore } from 'mimarjs/feature'
+import type { Registrar } from 'mimarjs'
+declare class DynamoFeatureStore implements FeatureStore {
+    constructor(name: string)
+    get: FeatureStore['get']
+    add: FeatureStore['add']
+    set: FeatureStore['set']
+    setForAllScopes: FeatureStore['setForAllScopes']
+    delete: FeatureStore['delete']
+    purge: FeatureStore['purge']
+}
+declare const app: Registrar
+-->
 ```ts
 app.feature().extend('dynamo', (context) => new DynamoFeatureStore(context.name))
 ```
 
 Check it with the conformance suite, which runs the built-in stores through the same tests:
 
-<!-- snippet -->
+<!-- setup
+import type { FeatureStore } from 'mimarjs/feature'
+declare class DynamoFeatureStore implements FeatureStore {
+    constructor(name: string)
+    get: FeatureStore['get']
+    add: FeatureStore['add']
+    set: FeatureStore['set']
+    setForAllScopes: FeatureStore['setForAllScopes']
+    delete: FeatureStore['delete']
+    purge: FeatureStore['purge']
+}
+-->
 ```ts
 import { testFeatureStore } from 'mimarjs/testing/conformance'
 
@@ -259,15 +291,14 @@ testFeatureStore('dynamo', () => new DynamoFeatureStore('dynamo'))
 
 Tests use the `memory` store, so each test application starts with no stored values. `feature.fake()` gives features fixed values for the rest of the test, by their stored names, without running their functions or storing anything:
 
-<!-- snippet -->
 ```ts
 import { feature } from 'mimarjs/feature'
-import type { User } from 'app/models/user'
+import { User } from 'app/models/user'
 import { test } from 'app/tests/setup'
 
 test('the new dashboard shows for users who have it', async (app) => {
     feature.fake({ 'new-dashboard': true, 'checkout-button': (user: User) => (user.isAdmin() ? 'green' : 'blue') })
-    const user = await app.create(users)
+    const user = await User.findOrFail(1)
 
     const response = await app.actingAs(user).get('/dashboard')
 
@@ -291,6 +322,48 @@ A faked value is the same for every scope, or a function gives one for each scop
 - No view directive: check features in the handler, or share `feature.values()` with the pages.
 - Checks take the feature, not its name, so a misspelled feature is a type error. Only `feature:purge`, `feature.purge()` and `feature.fake()` take names.
 - No events when features are decided or changed.
+
+## Reference
+
+From `mimarjs/feature`:
+
+| Name | What it does |
+| --- | --- |
+| `defineFeature`, `feature`, `lottery`, `requireFeature` | Described above: defining a feature, checking and changing values, drawing the lottery, guarding a route |
+| `isFeature(value)` | Whether a value is a feature made by `defineFeature` |
+| `createFeatureTable()` | Makes the `database` store's table: the function `feature.createTable()` calls |
+| `featureColumns(table)` | Adds the columns of the `features` table to a migration's blueprint, for a migration that makes the table itself |
+| `DatabaseFeatureStore` | The `database` store, on a connection and a table. The framework builds it from `FEATURE_STORE=database`; a package that wraps it or tests against it makes its own |
+| `MemoryFeatureStore` | The `memory` store: values kept in this process. For tests, and applications without a database |
+| `FeatureManager` | Keeps the application's features and stores, the fake and the lottery. The framework creates it and `feature` calls it; an application rarely needs it |
+| `FeatureValueError` | Thrown when a feature's value is not JSON data, such as `undefined` |
+| `UnknownFeatureStoreError` | Thrown at startup when `FEATURE_STORE` names a store that is neither built in nor added by a package |
+| `scopeKey(scope)` | The key a scope is stored under: `users|42` for a model's row, the string or number itself otherwise. For a store that needs to read a stored scope |
+| `purges(purge, name)` | Whether a `FeaturePurge` selects the feature `name`. For a store's own `purge()` |
+
+| Type | Describes |
+| --- | --- |
+| `Features` | The type of `feature`: the checks and changes without a scope, and `for()` |
+| `ScopedFeatures<S>` | What `feature.for(scope)` gives: the checks and changes for one scope |
+| `FeatureOptions` | The third argument of `defineFeature`: `guests` |
+| `FeatureValue` | What a feature's function may return: JSON data |
+| `FeatureValueOf<F>` | The type of a feature's value: `FeatureValueOf<typeof checkoutButton>` is `'blue' \| 'green'` |
+| `DecidedValue<V>` | The type a function's value gives: `boolean` when it always returns `true`, or always `false` |
+| `FeatureValues<F>` | What `feature.values([a, b])` gives: the values by feature name |
+| `AnyFeature` | A feature of any scope and value, for code that takes whichever one it is given |
+| `GlobalScope` | The scope of a feature whose function takes no argument: the application as a whole. It exists only as a type |
+| `UnscopedFeature` | A feature that can be checked without `for()`: the application's, or the signed-in user's |
+| `UnscopedValue<F>` | The value of such a check: `false` is added for a guest when the feature is decided for users |
+| `ActivateValue<V>` | The arguments `activate` takes after the feature: the value, which may be left out when the feature can be true |
+| `Deactivatable<V>` | Marks a feature `deactivate` accepts: one whose value can be false |
+| `RequireFeature` | The type of `requireFeature` |
+| `RequireFeatureOptions<S>` | The second argument of `requireFeature`: `for` finds the scope in the request |
+| `FeatureStore` | What a store implements; see Your own store |
+| `FeatureStoreFactory` | What `app.feature().extend()` takes: a function that builds a store from its name |
+| `FeatureKey` | One stored value's place: the feature's name and the scope's key |
+| `FeaturePurge` | Which stored features a store's `purge()` removes: those in `only` (all when absent), but none in `except` |
+| `FeatureManagerOptions` | What `new FeatureManager()` takes. For a test of the framework itself |
+| `DatabaseFeatureStoreOptions` | What `new DatabaseFeatureStore()` takes: the `connection`, the `table` and the `clock` |
 
 ## Coming from Laravel
 

@@ -25,7 +25,7 @@ A request passes when one of these holds:
 
 A request the browser marks `Sec-Fetch-Site: cross-site` or `same-site` must carry the token in the `X-CSRF-TOKEN` or `X-XSRF-TOKEN` header; its body is not read. The `_token` field counts for requests without that header and for `Sec-Fetch-Site: none`.
 
-Anything else fails with 419: "CSRF token mismatch." for JSON clients, a "Page Expired" page for browsers. Put your own page in `resources/views/errors/419.ts` ([Error handling](errors.md)).
+Anything else fails with a `TokenMismatchError`, status 419 and code `E_TOKEN_MISMATCH`: "CSRF token mismatch." for JSON clients, a "Page Expired" page for browsers. Put your own page in `resources/views/errors/419.ts` ([Error handling](errors.md)).
 
 For JavaScript clients the middleware sets an `XSRF-TOKEN` cookie that scripts can read. Axios and similar clients send it back as `X-XSRF-TOKEN` by themselves; otherwise send `session.token()` as `X-CSRF-TOKEN`.
 
@@ -35,7 +35,12 @@ The check protects an origin, not an application: two applications served from o
 
 ## Options
 
-<!-- snippet -->
+<!-- setup
+import { csrf, type MiddlewareConfig } from 'mimarjs/http'
+declare const builder: { withMiddleware(configure: (middleware: MiddlewareConfig) => void): unknown }
+builder
+/* sample */
+-->
 ```ts
 .withMiddleware((middleware) => {
     middleware.web.replace(csrf, csrf({ except: ['/webhooks/*'] }))
@@ -44,14 +49,29 @@ The check protects an origin, not an application: two applications served from o
 
 | Option | Does |
 | --- | --- |
-| `except` | Paths that skip the check: webhooks from services that sign their requests instead |
+| `except` | Paths that skip the check, with `*` wildcards: webhooks from services that sign their requests instead |
 | `originOnly: true` | Accept only `Sec-Fetch-Site: same-origin`, never a token: for routes no script should call |
+
+These are the `CsrfOptions`. `csrf()` compares the token with the session's, so it belongs after `startSession()`, as in the `web` group; in a stack without a session it throws `E_CSRF_WITHOUT_SESSION` on the first request.
 
 `api` routes have no session and no CSRF check; they authenticate each request with a token instead.
 
 ## Testing
 
-Test requests pass the check, as same-origin requests do. To test the check itself, `app.withCsrf()` makes requests that must carry the token: `await client.csrfToken()` gives it.
+Test requests pass the check, as same-origin requests do. To test the check itself, `app.withCsrf()` makes requests that must carry the token: `await app.csrfToken()` gives it.
+
+## Reference
+
+From `mimarjs/http`:
+
+| Name | What it does |
+| --- | --- |
+| `csrf(options?)` | The middleware, with the [options](#options) above |
+| `TokenMismatchError` | The error `csrf()` throws, 419; catch or render it with the [error handling](errors.md) of your application |
+
+| Type | Describes |
+| --- | --- |
+| `CsrfOptions` | What `csrf()` takes: `except` and `originOnly` |
 
 ## Coming from Laravel
 

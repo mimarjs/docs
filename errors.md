@@ -3,7 +3,7 @@
 Handlers throw; the framework turns what they throw into a response, in one place.
 
 ```ts
-import { abort, abortUnless, HttpError } from 'mimarjs'
+import { abort, abortIf, abortUnless, HttpError } from 'mimarjs'
 import { type HttpRequest, json } from 'mimarjs/http'
 
 export class CardDeclined extends HttpError {
@@ -15,11 +15,14 @@ export class CardDeclined extends HttpError {
 export function show(request: HttpRequest<{ post: string }>) {
     const id = request.paramInt('post')
     abortUnless(id < 1000, 404)
+    abortIf(id === 0, 400, 'Posts start at 1.')
     if (id === 13) abort(403, 'This post is private.')
     if (id === 14) throw new CardDeclined()
     return json({ id })
 }
 ```
+
+`abortIf(condition, status, message?)` stops with `status` when the condition is true, and `abortUnless(condition, status, message?)` when it is not. Both narrow the type, as an `assert` does: after `abortUnless(post, 404)` the code below knows `post` is there.
 
 ## How an error becomes a response
 
@@ -72,7 +75,15 @@ The flag is a file in `storage/framework/`, so every process on the server sees 
 
 ## Customising
 
-<!-- snippet -->
+<!-- setup
+import { Application, HttpError } from 'mimarjs'
+import { json } from 'mimarjs/http'
+class CardDeclined extends HttpError {}
+declare const errorTracker: { capture(error: unknown, information: unknown): void }
+void Application.configure({ basePath: '/' })
+/* sample */
+.create()
+-->
 ```ts
 .withExceptions((exceptions) => {
     exceptions.dontReport(CardDeclined)
@@ -85,6 +96,24 @@ The flag is a file in `storage/framework/`, so every process on the server sees 
 `dontFlash` names form fields that are never flashed back to a form that failed validation, on top of password fields, which never are.
 
 Record an error without failing the request with `report(error)` from `mimarjs`.
+
+## Reference
+
+From `mimarjs`:
+
+| Name | What it does |
+| --- | --- |
+| `abort(status, message?, headers?)` | Stops with an HTTP error status (400 to 599) |
+| `abortIf(condition, status, message?)` | Aborts when the condition is truthy |
+| `abortUnless(condition, status, message?)` | Aborts unless the condition is truthy |
+| `HttpError` | An error answered with its status; extend it for errors of your own |
+| `MimarError` | The base of the framework's errors: a `code`, an optional `status`, `context` and `cause` |
+| `StartupError` | Thrown when the application cannot start. Holds every problem found, not only the first, in `problems` |
+| `report(error, context?)` | Records an error without failing the request |
+
+| Type | Describes |
+| --- | --- |
+| `StartupProblem` | One problem in `StartupError.problems`: `code`, `message`, and optionally the `file` and a `fix` |
 
 ## Coming from Laravel
 

@@ -59,7 +59,10 @@ A model is refused because a cached model would come back without its relations,
 
 `remember` protects the work behind it from a stampede: when many requests miss the same key at once, they share one call of `compute`. In one process they always do. Across processes they do on a store that other processes see (`file`, `database`, `redis`): the first takes a short lock on the key, and the others wait for the value it stores, for up to 10 seconds, then compute it themselves. A `compute` that throws stores nothing; the callers in its process that shared it get the error, and the next caller computes again.
 
-<!-- snippet -->
+<!-- setup
+import { cache } from 'mimarjs/cache'
+declare function computeStats(): Promise<{ posts: number }>
+-->
 ```ts
 const stats = await cache.flexible('stats', ['5 minutes', '1 hour'], () => computeStats())
 ```
@@ -87,15 +90,22 @@ export default defineCommand({
 })
 ```
 
-<!-- snippet -->
+<!-- setup
+import { cache } from 'mimarjs/cache'
+declare const owner: string
+async function main() {
+/* sample */
+}
+void main
+-->
 ```ts
 const lock = cache.lock('reports:monthly', '30s')
 if (await lock.acquire()) {
-    try { … } finally { await lock.release() }
+    try { /* … */ } finally { await lock.release() }
 }
-await cache.lock('reports:monthly', '30s').block('5s', async () => { … })   // waits up to 5s, runs, releases
-await lock.refresh('30s')                                                    // 30 more seconds from now
-await cache.restoreLock('reports:monthly', owner).release()                  // from another process
+await cache.lock('reports:monthly', '30s').block('5s', async () => { /* … */ })   // waits up to 5s, runs, releases
+await lock.refresh('30s')                                                          // 30 more seconds from now
+await cache.restoreLock('reports:monthly', owner).release()                        // from another process
 ```
 
 | Call | Does |
@@ -169,14 +179,22 @@ An unknown `CACHE_STORE`, a `CACHE_CONNECTION` that is not a database connection
 
 A package adds a store from its service provider. The store implements `CacheStore` from `mimarjs/cache`: strings in and out, ttls in milliseconds, and the lock operations.
 
-<!-- snippet -->
+<!-- setup
+import type { Registrar } from 'mimarjs'
+import type { CacheStore, CacheStoreContext } from 'mimarjs/cache'
+declare const DynamoCacheStore: new (config: CacheStoreContext['config'], clock: CacheStoreContext['clock']) => CacheStore
+declare const app: Registrar
+-->
 ```ts
 app.cache().extend('dynamo', (context) => new DynamoCacheStore(context.config, context.clock))
 ```
 
 Check it with the conformance suite, which runs every built-in store through the same tests:
 
-<!-- snippet -->
+<!-- setup
+import type { CacheStore, CacheStoreContext } from 'mimarjs/cache'
+declare const DynamoCacheStore: new (config: CacheStoreContext['config'], clock: CacheStoreContext['clock']) => CacheStore
+-->
 ```ts
 import { testCacheStore } from 'mimarjs/testing/conformance'
 
@@ -187,13 +205,12 @@ Pass `{ shared: false }` for a store that each process keeps to itself, and `{ c
 
 ## Watching the cache
 
-Every operation is traced on the diagnostics channel `mimar:cache.operation`, with the store's name, the operation (`get`, `put`, `lock.acquire`, …), the key, and for reads whether it hit.
+Every operation is traced on the diagnostics channel `mimar:cache.operation`, which `cacheOperationChannel` is. (`diagnostics.tracingChannel('mimar:cache.operation')` from `node:diagnostics_channel` gives the same channel.) Each event, a `CacheOperationEvent`, has the store's name, the operation (`get`, `put`, `lock.acquire`, …), the key, and for reads whether it hit.
 
-<!-- snippet -->
 ```ts
-import diagnostics from 'node:diagnostics_channel'
+import { cacheOperationChannel } from 'mimarjs/cache'
 
-diagnostics.tracingChannel('mimar:cache.operation').subscribe({
+cacheOperationChannel.subscribe({
     asyncEnd: (event) => console.log(event.operation, event.key, event.hit),
 })
 ```
@@ -209,6 +226,40 @@ Each test application has its own `memory` store, so tests do not see each other
 - No `rememberForever`: `remember` takes a ttl. Use `forever` and `get` for a value that never expires.
 - No cache events to listen to; the diagnostics channel above is the way to watch it.
 - `flush()` removes only this application's prefix. On Redis it scans for the prefix rather than emptying the database.
+
+## Reference
+
+From `mimarjs/cache`:
+
+| Name | What it does |
+| --- | --- |
+| `cache` | The default store's cache, with the calls above, plus `cache.store(name)` for another store and `cache.createTables()` for a migration |
+| `Cache` | One store's cache, which `cache.store(name)` returns: the same calls as `cache` |
+| `Lock` | What `cache.lock()` and `cache.restoreLock()` return; see [Locks](#locks) |
+| `LockTimeoutError` | Thrown by `lock.block()` when the wait runs out. Its `lock` is the lock's name. |
+| `CacheValueError` | Thrown when a value is not plain data; see [Values](#values) |
+| `CacheKeyError` | Thrown when a key or lock name is not a non-empty string |
+| `CacheIntegerError` | Thrown by `increment()` and `decrement()` when the key holds something that is not a whole number |
+| `UnknownCacheStoreError` | Thrown when a store name is neither built in nor registered with `app.cache().extend()`. It lists the names that are known. |
+| `cacheOperationChannel` | The diagnostics channel that traces every cache operation; see [Watching the cache](#watching-the-cache) |
+| `createCacheTables()` | What `cache.createTables()` runs: makes the `database` store's two tables, in a migration |
+| `cacheColumns(table)`, `cacheLockColumns(table)` | The columns of the entries table and the locks table, for a migration that makes the tables itself instead of calling `cache.createTables()` |
+| `MemoryCacheStore`, `FileCacheStore`, `DatabaseCacheStore`, `RedisCacheStore`, `NullCacheStore` | The built-in stores. `CACHE_STORE` picks one; an application builds one itself only to test a store, or to wrap one in a store of its own. |
+| `CacheManager` | Builds and keeps the application's stores, and answers `cache.store(name)`. The framework makes it; an application rarely needs it. |
+
+The classes are for a package that builds a cache by hand: `new Cache(options)` takes a store, a prefix and a clock, and `new CacheManager(options)` takes the configuration and the application's database and Redis connections.
+
+| Type | Describes |
+| --- | --- |
+| `CacheStore` | A store, for [your own store](#your-own-store): `get`, `put`, `add`, `increment`, `forget`, `flush` and the four lock operations, with `many`, `prune` and `close` optional |
+| `CacheStoreContext` | What a custom store's factory receives: `config`, `basePath` and `clock` |
+| `CacheStoreFactory` | A function from a `CacheStoreContext` to a `CacheStore`: what `app.cache().extend()` takes |
+| `CacheOptions` | What `new Cache()` takes: `name`, `store`, `prefix`, `clock`, whether the store's locks are `shared` between processes, and `report` for failures of background work |
+| `CacheManagerOptions` | What `new CacheManager()` takes: `config`, `basePath`, `clock`, registered `drivers`, and the connections to the database and Redis |
+| `DatabaseCacheStoreOptions` | What `new DatabaseCacheStore()` takes: a `connection` function, the `table` and the `clock` |
+| `CacheOperationEvent` | The event of the diagnostics channel: `store`, `operation`, `key`, and `hit` for reads |
+
+The rate limiter that shares this module (`RateLimiter`, `Limit`, `RateLimitStore`, `CacheRateLimitStore`, `MemoryRateLimitStore`, `Attempt` and `BucketState`) is in [Rate limiting](rate-limiting.md).
 
 ## Coming from Laravel
 

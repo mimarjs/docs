@@ -5,7 +5,11 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | Guide | Covers |
 | --- | --- |
 | [Installation](installation.md) | Requirements, creating and running an application |
+| [Tutorial: build a blog](tutorial.md) | From an empty folder to a blog with accounts, posts, comments, an author-only policy, queued mail and tests, on the React starter kit |
 | [Upgrade guide](upgrade.md) | What changes between releases, and what to change in your application |
+| [Coming from Laravel](coming-from-laravel.md) | Where each Laravel feature lives in Mimar, and the differences that matter: handlers, declared columns, imports instead of facades, Temporal |
+| [Coming from Express or Fastify](coming-from-express.md) | The conventions Mimar adds to a Node server: handlers that return responses, middleware, validation, the database, sessions, testing without a server |
+| [Coming from NestJS or AdonisJS](coming-from-nestjs.md) | Functions instead of modules and decorators, the container, inputs instead of DTOs, models, jobs and commands |
 | [Directory structure](structure.md) | Where each kind of file goes, and importing your own files as `app/…` |
 | [Starter kits](starter-kits.md) | The base application and the React starter kit: what each gives you, and choosing one |
 | [Deployment](deployment.md) | Releasing, optimizing, running the processes on a container platform or a server, and hardening them |
@@ -50,6 +54,8 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Seeding](seeding.md) | `defineSeeder`, `db:seed` |
 | [Redis](redis.md) | `redis.connection()`, the connections and their settings |
 | [Console commands](console.md) | `defineCommand`, arguments and flags, the io object |
+| [Context](context.md) | Values that follow one request, job or command: `contextKey`, `context`, `once`, `defer`, hidden values, binding callbacks to the scope |
+| [Helpers](helpers.md) | `str` for strings, `time` for dates and durations, `task` for retries, timeouts and running work together |
 | [Logging](logging.md) | Structured logs, channels, levels, redaction |
 | [Tracing](tracing.md) | Spans of every request, query and job, sent to an OpenTelemetry collector; the tracing channels |
 | [Health checks](health.md) | The health route for load balancers: checks of the database, cache, queue and Redis, your own, timeouts |

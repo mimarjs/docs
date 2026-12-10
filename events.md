@@ -22,7 +22,10 @@ export const logOrder = listen(OrderPlaced, ({ orderId, total }) => {
 
 Dispatch it with its payload, typed and checked like a job's:
 
-<!-- snippet -->
+<!-- setup
+import { OrderPlaced } from 'app/events/order-placed'
+declare const order: { id: number; total: number }
+-->
 ```ts
 await OrderPlaced.dispatch({ orderId: order.id, total: order.total })
 ```
@@ -85,9 +88,12 @@ A listener whose own writes belong to the transaction runs at dispatch instead, 
 
 Each model has three events: `Post.created`, `Post.updated` and `Post.deleted`. They follow the writes that run [hooks](models.md#hooks): `create()`, `row.update()` and `row.delete()` (and `destroy()`, `firstOrCreate()` and `updateOrCreate()`). Like every event, they wait for the transaction to commit.
 
-<!-- snippet -->
 ```ts
 // app/listeners/audit-posts.ts
+import { listen } from 'mimarjs/events'
+import { log } from 'mimarjs/log'
+import { Post } from 'app/models/post'
+
 export const postCreated = listen(Post.created, ({ model }) => log.info('Post created', { id: model.id }))
 export const postUpdated = listen(Post.updated, ({ model, changed }) => log.info('Post updated', { id: model.id, changed }))
 export const postDeleted = listen(Post.deleted, ({ model }) => log.info('Post deleted', { id: model.id }))
@@ -101,7 +107,6 @@ Their listeners cannot be queued, since a worker cannot receive the row. Listen 
 
 Tests run the listeners, so a feature test sees their effects. To check what was dispatched without running the listeners, fake the events:
 
-<!-- snippet -->
 ```ts
 import { events } from 'mimarjs/events'
 import { OrderPlaced } from 'app/events/order-placed'
@@ -130,6 +135,52 @@ Model events are caught too: `fired.assertDispatched(Post.created)`. A faked eve
 - No listener returning `false` to stop the ones after it: a listener that should stop them throws.
 - No events from the framework itself, such as a request handled or a job done. The diagnostics channels are the way to watch those ([queues](queues.md#watching-jobs), [database](database.md)).
 - No queued listeners of model events.
+
+## Reference
+
+From `mimarjs/events`:
+
+| Name | What it does |
+| --- | --- |
+| `defineEvent` | Defines an event: its name, its payload's type, and optionally how it is broadcast |
+| `listen` | Defines a listener of an event, with its options |
+| `events` | `events.fake()` catches dispatched events in a test |
+| `EventFake` | What `events.fake()` gives: the `assert…` methods and `dispatched()` listed under Testing |
+| `EventManager` | The application's event manager: it registers events and listeners, and runs them. The framework creates it; an application rarely needs it |
+| `EventDispatcher` | The class the application's event manager is registered under in the container. A package that dispatches an event it was handed asks the container for it |
+| `EventBroadcaster` | The class the application's broadcaster is registered under in the container. The framework uses it to broadcast events; an application rarely needs it |
+| `isEvent(value)` | Whether a value is an event made by `defineEvent` |
+| `isListener(value)` | Whether a value is a listener made by `listen` |
+| `makeEvent(name, model, broadcast?)` | Makes an event. The models use it for `Post.created` and the others; an application uses `defineEvent` |
+| `checkEventPayload(name, payload)` | Throws `EventPayloadError` unless the payload is plain data, as every dispatch does. For a package that wants the same check before it stores a payload |
+| `broadcastOf(event)` | An event's broadcast options, or `null` when it does not broadcast. For a broadcast driver |
+| `channelNamed(name)` | The broadcast channel a full name means: `'private-orders.1'` is `privateChannel('orders.1')`. See [Broadcasting](broadcasting.md) |
+| `isChannel(value)` | Whether a value is a broadcast channel. See [Broadcasting](broadcasting.md) |
+| `isChannelName(name)` | Whether a name, prefix included, can name a broadcast channel. See [Broadcasting](broadcasting.md) |
+| `maxChannelName` | The longest channel name, 164 characters, prefix included. See [Broadcasting](broadcasting.md) |
+| `InvalidChannelError` | Thrown for a channel name that cannot work. Its `reason` says why. See [Broadcasting](broadcasting.md) |
+| `InvalidEventError` | Thrown when an event or a listener cannot work, where it is defined |
+| `UnregisteredEventError` | Thrown when an event is dispatched that the application has not registered |
+| `EventPayloadError` | Thrown at dispatch when a payload is not plain data, naming where |
+
+| Type | Describes |
+| --- | --- |
+| `EventDefinition<P>` | An event made by `defineEvent`, with its `dispatch()` and `dispatchLater()` |
+| `AnyEvent` | An event of any payload, for code that takes whichever one it is given |
+| `EventPayload<E>` | The payload of an event: `EventPayload<typeof OrderPlaced>` |
+| `EventOptions<P>` | The second argument of `defineEvent`: its `broadcast` option |
+| `Listener<P>` | A listener made by `listen` |
+| `AnyListener` | A listener of any event |
+| `ListenerOptions` | The third argument of `listen`: `queue`, `connection`, `tries`, `backoff`, `timeout`, `retryUntil`, `atDispatch` and `name` |
+| `RegisteredListener` | A listener as the application registered it: where it came from, and the job that runs it when it is queued |
+| `EventManagerOptions` | What `new EventManager()` takes. For a test of the framework itself |
+| `DispatchedEvent<P>` | One event the fake caught: its `event` and `payload`. The fake's `events` list holds them |
+| `DispatchOptions` | What `dispatch()` and `dispatchLater()` take after the payload: `{ toOthers: true }` leaves out the browser tab that made the request. See [Broadcasting](broadcasting.md#broadcasting-events) |
+| `EventBroadcast<P>` | The `broadcast` option of an event: `on`, `with`, `as` and `queue`. See [Broadcasting](broadcasting.md#broadcasting-events) |
+| `EventBroadcastBase<P>` | The parts of `EventBroadcast` that do not depend on the payload's type |
+| `AnyEventBroadcast` | The broadcast options of any event, as a broadcaster reads them |
+| `BroadcastChannel` | A channel an event goes out on. See [Broadcasting](broadcasting.md) |
+| `ChannelKind` | `'public'`, `'private'` or `'presence'`. See [Broadcasting](broadcasting.md) |
 
 ## Coming from Laravel
 

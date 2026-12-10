@@ -79,7 +79,11 @@ Tasks that repeat within a minute keep `schedule:run` running until the minute e
 
 A task's times are read in `APP_TIMEZONE`, UTC by default. `.timezone('Europe/Paris')` reads them in another zone:
 
-<!-- snippet -->
+<!-- setup
+import type { Schedule } from 'mimarjs/schedule'
+import { sendReminders } from 'app/console/commands/send-reminders'
+declare const schedule: Schedule
+-->
 ```ts
 schedule.command(sendReminders).weekdays().dailyAt('08:00').timezone('Europe/Paris')
 ```
@@ -94,7 +98,11 @@ UTC has no changes, so a task that must run at even intervals all year is simple
 
 `withoutOverlapping()` skips a run while the last one is still going:
 
-<!-- snippet -->
+<!-- setup
+import type { Schedule } from 'mimarjs/schedule'
+declare const schedule: Schedule
+declare function refreshRates(): Promise<void>
+-->
 ```ts
 schedule.call('refresh-rates', refreshRates).everyMinute().withoutOverlapping({ expiresAfter: '10 minutes' })
 ```
@@ -105,7 +113,11 @@ The task holds a [cache lock](cache.md#locks) while it runs. Should the process 
 
 With the scheduler running on several servers, `onOneServer()` runs a task on one of them each time it is due: the first to take its lock for that minute.
 
-<!-- snippet -->
+<!-- setup
+import type { Schedule } from 'mimarjs/schedule'
+import { BuildSitemap } from 'app/jobs/build-sitemap'
+declare const schedule: Schedule
+-->
 ```ts
 schedule.job(BuildSitemap, { full: true }).daily().onOneServer()
 ```
@@ -148,7 +160,6 @@ In a container, or while developing, `npx mimar schedule:work` runs the schedule
 
 `app.runSchedule(at)` runs what is due at an instant, as `schedule:run` would in that minute, and gives the names of the tasks that ran:
 
-<!-- snippet -->
 ```ts
 import assert from 'node:assert/strict'
 import { queue } from 'mimarjs/queue'
@@ -167,10 +178,57 @@ The instant needs its offset or zone, such as `'2026-12-25T08:00:00+01:00'`. Wit
 
 ## What it does not do
 
-- No events for a task starting or finishing: the hooks are the way to react to them.
+- No events for a task starting or finishing: the hooks are the way to react to them, and the `mimar:schedule.task` [tracing channel](#watching-the-tasks) is the way to watch them all.
 - No running a task in the background or in a process of its own: the tasks due run together in `schedule:run`'s process. Long work goes on a queue.
 - No sending a task's output to a file or by mail. A command that should keep a record writes to the [log](logging.md).
 - A command is given by its definition, so the framework's own commands cannot be named, except `workflow:recover` and `workflow:prune`, which `mimarjs/workflow` exports as `workflowRecover` and `workflowPrune` ([Workflows](workflows.md#stranded-runs)). Run another as a program: `schedule.exec(process.execPath, ['main.ts', 'queue:prune-failed'])`.
+
+## Watching the tasks
+
+Every due task the scheduler runs or skips is traced on the `mimar:schedule.task` channel, for a metrics or monitoring package to subscribe to. `scheduleTaskChannel` is that channel; the event carries the task's name, and when the trace ends, its `outcome` (`ran`, `skipped` or `failed`) and the `failure` of one that failed:
+
+```ts
+import { scheduleTaskChannel } from 'mimarjs/schedule'
+
+scheduleTaskChannel.subscribe({
+    start() {},
+    end() {},
+    asyncStart() {},
+    asyncEnd(event) {
+        if (event.outcome === 'failed') console.error(`Task ${event.task} failed`, event.failure)
+    },
+    error() {},
+})
+```
+
+## Reference
+
+From `mimarjs/schedule`:
+
+| Name | What it does |
+| --- | --- |
+| `defineSchedule` | Defines the tasks: the callback adds them with `command()`, `job()`, `call()` and `exec()` |
+| `scheduleTaskChannel` | The diagnostics channel that traces each due task; see Watching the tasks |
+| `ScheduledTask` | What `command()`, `job()`, `call()` and `exec()` give back: the frequencies, constraints and hooks above are its methods |
+| `Scheduler` | Finds the tasks due and runs them, for `schedule:run`, `schedule:work`, `schedule:list` and `schedule:test`. The framework creates it; an application rarely needs it. A test uses `app.runSchedule()` |
+| `CronExpression` | Reads a cron expression: `new CronExpression('0 8 * * 1-5').next(instant, 'Europe/Paris')` gives the next run, and `isDue()` says whether an instant matches |
+| `isSchedule(value)` | Whether a value is a schedule made by `defineSchedule` |
+| `CronExpressionError` | Thrown when a cron expression cannot be read, naming the field |
+| `InvalidScheduleError` | Thrown when a schedule is defined with something it cannot run, or a frequency that does not exist |
+| `TaskFailedError` | The error of a command or program that exited with another code than 0 |
+
+| Type | Describes |
+| --- | --- |
+| `Schedule` | What the callback of `defineSchedule` receives, with `command()`, `job()`, `call()` and `exec()` |
+| `ScheduleDefinition` | A schedule made by `defineSchedule`: what `app/console/schedule.ts` exports, or `app.add()` takes |
+| `ScheduledTaskInfo` | A task as `schedule:list` shows it: name, kind, expression, time zone and whether it holds the overlap and one-server locks |
+| `ScheduleTaskEvent` | What the `mimar:schedule.task` channel publishes for each task |
+| `TaskOutcome` | How a task that was due ended: `ran`, `failed` or `skipped`, with the reason and the milliseconds it took |
+| `TaskAction` | What a task runs: a command, a job, a function or a program |
+| `TaskCheck` | What `when()` and `skip()` take: a boolean, or a function giving one, which may be async |
+| `Weekday` | A day of the week: 0 (or `'sunday'`) to 6 (or `'saturday'`) |
+| `ScheduleRunOptions` | What a `Scheduler` run takes: a `signal` that stops it, and a `log` that gets a line for each task |
+| `SchedulerOptions` | What `new Scheduler()` takes. For a test of the framework itself |
 
 ## Coming from Laravel
 

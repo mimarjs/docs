@@ -105,6 +105,8 @@ Without it the application does not start, and says which command to run. Each c
 
 A package adds a driver from its service provider with `app.db().extend('libsql', () => libsqlDriver())`, and a connection with `driver: 'libsql'` then uses it. `testDatabaseDriver` from `mimarjs/testing/conformance` runs the tests the built-in drivers pass against it.
 
+`betterSqliteDriver()` is the same SQLite driver on the `better-sqlite3` package instead of `node:sqlite`, for an application that prefers it. Install `better-sqlite3`, then register it under a name of its own: `app.db().extend('better-sqlite', () => betterSqliteDriver())` and `driver: 'better-sqlite'` on the connection.
+
 A SQLite file database runs in WAL mode with one connection that writes and a few read-only ones, foreign keys on, and a 5 second wait when the database is busy. `:memory:` is one connection.
 
 ## Running SQL
@@ -194,7 +196,7 @@ The transaction commits when the callback returns and rolls back when it throws;
 - **Nesting.** A `db.transaction()` inside another one is a savepoint: its own failure rolls back only its own work.
 - **Retries.** `{ attempts: 3 }` runs the callback again after a deadlock or a serialization failure, up to three times in all. Other errors are not retried.
 - **Isolation.** `{ isolation: 'serializable' }` takes `read uncommitted`, `read committed`, `repeatable read` or `serializable`. SQLite transactions are always serializable.
-- **Another connection.** `{ connection: 'reporting' }` opens the transaction there.
+- **Another connection.** `{ connection: 'reporting' }` opens the transaction there. The options are the type `DatabaseTransactionOptions` (`attempts`, `isolation`, `connection`); `TransactionOptions` is the same without `connection`, for `db.connection('reporting').transaction()`.
 - **After the commit.** `db.afterCommit(callback)` runs the callback once the outermost transaction commits, never after a rollback, and at once when no transaction is open. Its errors are reported, not thrown. Use it for work that must not happen if the data is rolled back: sending mail, calling another service.
 - **Outside the transaction.** `db.outsideTransaction(work)` runs `work` on a connection of its own, for a row that must survive a rollback (an audit entry). SQLite has one writer, which the open transaction holds, so there it throws; use `db.afterCommit()` instead.
 
@@ -257,6 +259,14 @@ export async function subscribe(email: string) {
 | `DatabaseUnavailableError` | The server could not be reached; the message says where it looked | 503 |
 | `PoolTimeoutError` | No connection became free in time | 503 |
 | `UnknownConnectionError` | A connection name that is not configured | 500 |
+| `MissingDriverPackageError` | The driver's package (`pg`, `mysql2`) is not installed; the message gives the `npm install` command | 500 |
+| `UnsupportedByDatabaseError` | A feature the database does not have, with what to use instead | 500 |
+| `InvalidIdentifierError` | `sql.identifier()` was given an empty name, or one with a NUL character | 500 |
+| `EmptySqlListError` | `sql.list([])`: SQL has no empty list | 500 |
+| `UnbindableValueError` | A value that cannot be sent to the database (`undefined`, a `Date`), with its position | 500 |
+| `UnreadableValueError` | A stored value that is not valid for its column's type, such as text that is not JSON in a JSON column; the message names the column | 500 |
+| `InvalidConnectionError` | A connection whose settings cannot work. It is reported at startup, with the other problems | 500 |
+| `PoolClosedError` | A query ran after the application began to shut down | 500 |
 
 ## Watching queries
 
@@ -273,7 +283,7 @@ databaseQueryChannel.subscribe({
 })
 ```
 
-An event has `connection`, `operation` (`select`, `insert`, `begin`, …), `sql`, `bindings` (how many values were bound), `inTransaction`, and, once the statement ends, `rows` and `durationMs`. The values themselves are included, as `values`, only when `APP_DEBUG` is on. In tests, `app.queryLog()` reads the same events (see [Database testing](database-testing.md)).
+An event is a `QueryEvent`. It has `connection`, `driver`, `operation` (`select`, `insert`, `begin`, …), `sql`, `bindings` (how many values were bound), `inTransaction`, and, once the statement ends, `rows` and `durationMs`. The values themselves are included, as `values`, only when `APP_DEBUG` is on. In tests, `app.queryLog()` reads the same events (see [Database testing](database-testing.md)).
 
 ## Inspecting a connection
 
@@ -312,6 +322,8 @@ Its queries run in the current transaction, appear on the query channel and conv
 
 ## Reference
 
+From `mimarjs/db`:
+
 | Call | Does |
 | --- | --- |
 | `db.select`, `db.selectOne`, `db.execute`, `db.statement`, `db.cursor` | Run a `sql` fragment |
@@ -323,8 +335,63 @@ Its queries run in the current transaction, appear on the query channel and conv
 | `db.usingConnection(name, work)` | Make `name` the current connection inside `work` |
 | `db.connection(name?)` | A connection: `table()`, `transaction()`, `afterCommit()`, `version()` |
 | `sql`, `sql.identifier`, `sql.list`, `sql.join`, `sql.raw`, `sql.empty` | Build SQL with bound values |
+| `isSql(value)` | Whether a value is a fragment the `sql` tag built |
 | `databaseQueryChannel` | Every statement, as it runs |
+
+From `mimarjs/db/kysely`:
+
+| Name | What it does |
+| --- | --- |
 | `kysely<Database>(connection?)` | Kysely on a connection |
+| `KyselyTransactionError` | Thrown by Kysely's own `transaction()`; open transactions with `db.transaction()` instead |
+
+| Type | Describes |
+| --- | --- |
+| `Sql` | A fragment the `sql` tag builds: text with its bound values |
+| `CompiledSql` | A statement ready to run: its `sql` text and its `bindings`, in order |
+| `QueryEvent` | What `databaseQueryChannel` publishes for each statement |
+| `DatabaseTransactionOptions`, `TransactionOptions` | The options of `db.transaction()`, and of a connection's `transaction()` |
+
+The errors are in [Errors](#errors).
+
+### For drivers and the framework
+
+An application does not need these. They are for a package that adds a database driver, for the test harness, and for the framework itself.
+
+| Name | What it does |
+| --- | --- |
+| `sqliteDriver(options?)` | The SQLite driver, on `node:sqlite`. For a driver package: `options.load` supplies another SQLite implementation, as `betterSqliteDriver` does. |
+| `betterSqliteDriver()` | The SQLite driver on `better-sqlite3` (see [Drivers](#drivers)) |
+| `pgsqlDriver()` | The PostgreSQL driver |
+| `mysqlDriver(name?)` | The MySQL driver; `mysqlDriver('mariadb')` is MariaDB's |
+| `builtInDriver(name)` | The driver factory for `sqlite`, `pgsql`, `mysql` or `mariadb`, or `undefined` |
+| `classifySqlite(error)`, `classifyPgsql(error)`, `classifyMysql(error)` | Turn a driver's error into a failure `kind` (`unique`, `deadlock`, …) and the database's code. For a driver package: reuse them when the database behind the driver is the same. |
+| `BaseGrammar` | The class a database's grammar extends: it writes the `select`, `insert`, `update` and `delete` statements from a query's state |
+| `SqliteGrammar`, `PgsqlGrammar`, `MysqlGrammar`, `MariadbGrammar` | The grammars of the built-in databases |
+| `concat(parts)` | Joins `sql` fragments with nothing between them, for a grammar |
+| `quoteQualified(name, dialect)` | Quotes `table.column` segment by segment; `*` stays as it is |
+| `describeConnection(config)` | Where a connection points, for messages: never its password |
+| `GenericPool` | The connection pool the MySQL and PostgreSQL drivers use. For a driver package that has no pool of its own. |
+| `DatabaseManager` | The application's connections, resolved from the container. Applications call `db`, which uses it. |
+| `DatabaseConnection` | One named connection, which `db.connection()` returns. Also the `hold()` method the test harness uses to run each test in a transaction. |
+| `resolveConnection(name, config, basePath)` | Turns one connection's settings (the URL, then the separate fields, then the driver's defaults) into the values a driver connects with |
+| `ambientConnection()`, `withConnection(name, work)` | The name of the current connection, and what `db.usingConnection()` does. The framework uses them to carry the connection across a request. |
+| `emptyState` | A query with nothing in it: the state a new builder starts from |
+| `operators` | The comparison operators the builder accepts, as a list |
+| `bindValue`, `readValue`, `readColumn`, `readInstant`, `formatInstant`, `parseInstant`, `familyOf`, `safeInteger` | The conversions of [Values](#values), one function at a time. For a driver package: `bindValue` converts a value on its way in, `readColumn` a result value on its way out, `familyOf` finds a column's family from its declared type. |
+
+| Type | Describes |
+| --- | --- |
+| `DatabaseManagerOptions`, `DatabaseConnectionOptions`, `PoolOptions` | The options of `DatabaseManager`, of `DatabaseConnection` (a pool opened elsewhere) and of `GenericPool` |
+| `HeldTransaction` | The transaction a test holds open and rolls back (`connection.hold()`) |
+| `SqliteDriverOptions`, `SqliteOpener`, `SqliteHandle`, `SqliteStatement` | What `sqliteDriver()` takes, and the small surface a SQLite implementation provides |
+| `SqlDialect` | How a database writes placeholders and quotes names; each grammar provides one |
+| `BindStyle` | How a driver wants booleans, big integers, instants and bytes sent, for `bindValue()` |
+| `ValueFamily` | The column type families the conversions know: `instant`, `date`, `time`, `boolean`, `json`, `integer`, `decimal`, `binary`, `text`, `unknown` |
+| `QueryState`, `SelectItem`, `From`, `Join`, `Lock`, `Union`, `Conjunction`, `DatePart`, `AggregateFunction` | A query as plain data, which a grammar turns into SQL |
+| `QueryRunner`, `QuerySource` | What a query builder runs on, and what it is built from. The framework gives models theirs. |
+
+The [query builder](queries.md#reference) has its own types.
 
 ## Coming from Laravel
 

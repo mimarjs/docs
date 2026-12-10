@@ -29,7 +29,6 @@ export const app = Application.configure({ basePath: `${import.meta.dirname}/..`
 
 `main.ts` runs it:
 
-<!-- snippet -->
 ```ts
 import { app } from 'app/bootstrap/app'
 
@@ -44,7 +43,9 @@ await app.run()
 | `.withRouting((routing) => …)` | Route files: `routing.web(file)`, `.api(file)`, `.routes(file)`, `.health(path, checks)` ([Health checks](health.md)); `.channels(file)` for [broadcasting](broadcasting.md) |
 | `.withMiddleware((middleware) => …)` | The `global`, `web` and `api` stacks: `append`, `prepend`, `remove`, `replace`, `before`, `after` |
 | `.withExceptions((exceptions) => …)` | Error reporting and rendering: `report`, `dontReport`, `render`, `dontFlash` |
+| `.withAuth((auth) => …)` | The session guard and the pages the framework sends people to: `auth.session(User)`, `auth.pages({ login, home })` ([Authentication](authentication.md)) |
 | `.withProviders([...])` | Service providers, packages first and your own last |
+| `.withDiscovery({ … })` | Moves a convention folder (`models: 'src/models'`) or switches one off (`jobs: false`). Rarely needed. |
 | `.create()` | The application. No file or variable has been read yet. |
 
 Every callback also receives the final configuration as its second argument.
@@ -64,12 +65,11 @@ Every callback also receives the final configuration as its second argument.
 
 A failed check stops the application before it serves a request:
 
-<!-- snippet -->
-```ts
-// Mimar could not start. 2 problems were found:
-//
-//   1. SERVER_PORT is "eighty", which is not a number.
-//   2. APP_KEY is missing. Generate one with: npx mimar key:generate
+```text
+Mimar could not start. 2 problems were found:
+
+  1. SERVER_PORT is "eighty", which is not a number.
+  2. APP_KEY is missing. Generate one with: npx mimar key:generate
 ```
 
 ## One program, several roles
@@ -78,6 +78,27 @@ A failed check stops the application before it serves a request:
 | --- | --- |
 | `node main.ts` or `npx mimar serve` | Serves HTTP until it gets SIGTERM or Ctrl+C, then stops gracefully: no new connections, requests in flight finish (up to `SERVER_SHUTDOWN_TIMEOUT`), services close. `--workers=<n|auto>` serves from [several processes](deployment.md#several-processes-on-one-machine) |
 | `npx mimar <command>` | Runs one console command and exits with its code |
+
+## Reference
+
+From `mimarjs`:
+
+| Name | What it does |
+| --- | --- |
+| `Application.configure({ basePath })` | Starts the setup and returns an `ApplicationBuilder` |
+| `ApplicationBuilder` | The builder above: its `with…` methods record the setup, `create()` makes the application |
+| `app.run(argv?)` | Boots, then serves HTTP, or runs the command named in the arguments, and sets `process.exitCode`: what `main.ts` calls |
+| `app.fetch(request)` | Answers a web `Request` with a `Response`: to embed the application in another server or runtime, and in tests |
+| `app.command(line)` | Runs a console command and gives a `CommandResult`: its `exitCode`, `output` and `errorOutput`, with `assertSuccessful()` and the other assertions for tests |
+| `app.fresh(overrides?)` | A new, independent, unbooted application with the same setup; the test harness makes one per test |
+| `app.close()` | Stops the application's timers and closes every service it opened (database pools, log files), newest first |
+| `Exceptions` | What `withExceptions` and a provider's `app.exceptions()` give: `report(hook)`, `dontReport(...classes)`, `render(class, render)`, `dontFlash(...fields)` |
+| `StartupError` | Thrown when the application cannot start; its `problems` are every problem found, and its message lists them |
+
+| Type | Describes |
+| --- | --- |
+| `AppOverrides` | What a fresh copy changes: `env` values, a `register(app)` that runs after every provider, the `host` and the `clock` |
+| `StartupProblem` | One problem found while starting: its `code`, `message`, and the `file` and `fix` when known |
 
 ## Coming from Laravel
 

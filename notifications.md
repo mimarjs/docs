@@ -239,15 +239,15 @@ Each delivery is published on the `mimar:notification.send` tracing channel, wit
 
 `notify.fake()` records notifications instead of delivering them, for the rest of the test:
 
-<!-- snippet -->
 ```ts
 import { notify } from 'mimarjs/notification'
+import { User } from 'app/models/user'
 import { InvoicePaid } from 'app/notifications/invoice-paid'
 import { test } from 'app/tests/setup'
 
 test('paying an invoice notifies its owner', async (app) => {
     const sent = notify.fake()
-    const user = await app.create(users, { emailVerifiedAt: Temporal.Now.instant() })
+    const user = await User.create({ name: 'Ada', email: 'ada@example.com', emailVerifiedAt: Temporal.Now.instant() })
 
     await app.post(`/invoices/7/pay`)
 
@@ -279,6 +279,44 @@ To check the mail a notification sends, fake mail instead: `mail.fake()` keeps t
 - A recipient has no `notify()` method and no `notifications` relation: send with `notify(user, …)`, and read with `notifications.for(user)`.
 - A queued notification uses one queue for all its channels.
 - Notifications are not localized for each recipient.
+
+## Reference
+
+From `mimarjs/notification`:
+
+| Name | What it does |
+| --- | --- |
+| `notify` | Sends a notification: `notify(user, …)`, `notify.route(…)` and `notify.fake()` |
+| `defineNotification(definition)` | Describes a notification: its `via`, a function per channel and its queue settings |
+| `isNotification(value)` | Whether a value is a notification made by `defineNotification()`. For a package that accepts notifications. |
+| `notifications` | Stored notifications: `notifications.for(user)` and `notifications.createTable()` |
+| `notificationColumns(table)` | The columns of the `notifications` table, for a migration that makes the table itself, to add an index or a column: `schema.create('notifications', notificationColumns)` is what `notifications.createTable()` does |
+| `NotificationQuery` | What `notifications.for(user)` returns, with the methods of [The database channel](#the-database-channel) |
+| `DatabaseNotification` | A stored row, with `isRead()`, `markAsRead()` and `markAsUnread()` |
+| `mailChannel`, `databaseChannel`, `broadcastChannel` | The built-in channels as values. For a provider that wraps or replaces one: `app.notification().extend('mail', () => mailChannel)`. |
+| `broadcastNotificationEvent` | The event name a broadcast notification is sent under, so Echo's `notification()` hears it |
+| `NotificationChannelError` | For a channel: throw it when it cannot deliver what it was given. The delivery then counts in `NotificationError`'s `failures`. |
+| `NotificationError` | What `notify()` throws when some deliveries failed |
+| `NotificationManager` | The framework uses it: it holds an application's channels, jobs and fake. An application rarely needs it. |
+| `notificationSendChannel` | The tracing channel of [Watching notifications](#watching-notifications), as a value |
+| `NotificationFake`, `SentNotification` | What `notify.fake()` returns, and one notification it caught. `sent.notifications` lists them all. |
+| `isOnDemand(recipient)` | Whether a recipient came from `notify.route()` |
+
+| Type | Describes |
+| --- | --- |
+| `Notify` | The type of `notify` |
+| `Notification`, `AnyNotification` | A notification made by `defineNotification()`, and one of any recipient and data |
+| `NotificationMessage` | A notification with its data, which is what `.with()` returns and `notify()` takes |
+| `NotificationData` | The arguments of `.with()`: the data, or nothing for a notification whose functions take none |
+| `NotificationDefinition`, `NotificationOptions` | What `defineNotification()` takes, and the part of it that names and queues the notification |
+| `ChannelName`, `ChannelFunction`, `ChannelFunctions` | A channel's name, a notification's function for it, and all of a notification's channel functions |
+| `NotificationChannels` | The channels a notification can use, with what each one's function returns. A provider adds its channel to it (see [Your own channels](#your-own-channels)). |
+| `NotificationRoutes`, `OnDemand` | The argument of `notify.route()`, and the recipient the functions then receive |
+| `NotificationChannel`, `NotificationChannelFactory` | A channel, and what `app.notification().extend()` takes to make one |
+| `NotificationDelivery` | The third argument of a channel's `send()`: `id`, `channel`, `notification`, `type` and `data` |
+| `NotificationFailure` | One entry of `NotificationError`'s `failures`: `recipient`, `channel` and `error` |
+| `NotificationSendEvent` | An event on the tracing channel: `notification`, `channel`, `recipient` and `id` |
+| `NotificationManagerOptions`, `QueuedNotificationPayload` | The framework's: what the manager is built from, and what a queued delivery's job carries (the recipient's table and key, or its routes) |
 
 ## Coming from Laravel
 

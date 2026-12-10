@@ -43,7 +43,6 @@ export default defineSeeder('demo-content', async () => {
 
 A seeder may use models, [factories](factories.md) and [`db`](database.md) alike. Factories are the usual tool for fake data:
 
-<!-- snippet -->
 ```ts
 import { defineSeeder } from 'mimarjs/factory'
 import { posts } from 'app/database/factories/post'
@@ -61,7 +60,6 @@ The run shares one fake data generator, so `fake.unique` values do not repeat wi
 
 `seed(other)` runs another seeder from inside one. Within a run each seeder runs at most once, so two seeders can both depend on a third without it running twice:
 
-<!-- snippet -->
 ```ts
 import { defineSeeder, seed } from 'mimarjs/factory'
 import categories from 'app/database/seeders/categories'
@@ -90,6 +88,23 @@ No seeder is named "demo". The seeders are: database, demo-content. Make one: np
 ```
 
 From code, `runSeeder(seeder)` runs a seeder as `db:seed` does, in one transaction; `seed(seeder)` outside a run runs it without one. In a test, `app.seed(seeder)` does the same as `db:seed` ([Database testing](database-testing.md)).
+
+## Reference
+
+From `mimarjs/factory`:
+
+| Name | What it does |
+| --- | --- |
+| `defineSeeder(name, run)` | Makes a seeder; export it from `database/seeders/` |
+| `seed(seeder)` | Runs another seeder from inside one, at most once per run |
+| `runSeeder(seeder)` | Runs a seeder as `db:seed` does, in one transaction |
+| `isSeeder(value)` | Whether a value is a seeder |
+
+| Type | Describes |
+| --- | --- |
+| `Seeder` | What `defineSeeder()` returns: a `name` (what `db:seed` takes) and a `run()` function |
+
+`seed()` and `runSeeder()` return the names of the seeders that ran.
 
 ## Coming from Laravel
 

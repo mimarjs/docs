@@ -1,6 +1,6 @@
 # Installation
 
-Mimar is a web framework for Node.js, written in TypeScript. It gives you one way to build a complete application: routing and validation, models and migrations on SQLite, PostgreSQL, MySQL or MariaDB, authentication, React, Vue or Svelte pages through Inertia, console commands and tests, a cache, queues, events and scheduled tasks. File storage and sending mail arrive in later releases.
+Mimar is a web framework for Node.js, written in TypeScript. It gives you one way to build a complete application: routing and validation, models and migrations on SQLite, PostgreSQL, MySQL or MariaDB, authentication with social login, React, Vue or Svelte pages through Inertia, console commands and tests, a cache, queues, events and scheduled tasks, mail and notifications, file storage, an HTTP client, broadcasting with its own WebSocket server, durable workflows and feature flags.
 
 > Mimar is in alpha: every release is 0.0.x, and any release may change an API. The [upgrade guide](upgrade.md) says what changed in each.
 
@@ -96,6 +96,10 @@ A process that stops on its own is reported (`server | exited with code 1; start
 | `--no-reverb` | Leaves the WebSocket server out |
 
 The processes it starts have `MIMAR_DEV=1` in their environment.
+
+## Next steps
+
+The [tutorial](tutorial.md) builds a blog on the React starter kit, from `npm create mimar` to its tests. If you know another framework, [Coming from Laravel](coming-from-laravel.md), [Coming from Express or Fastify](coming-from-express.md) and [Coming from NestJS or AdonisJS](coming-from-nestjs.md) map what you know to Mimar. [Directory structure](structure.md) says where each kind of file goes.
 
 ## Coming from Laravel
 

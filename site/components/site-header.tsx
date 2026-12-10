@@ -4,11 +4,11 @@ import { usePathname } from 'next/navigation'
 import { ChevronRightIcon, MimarMark } from '@/components/icons'
 import { SearchIconButton } from '@/components/search'
 import { ThemeToggle } from '@/components/theme-toggle'
-import { appName, changelog, framework, starter } from '@/lib/shared'
+import { appName, changelog, framework, starterKit } from '@/lib/shared'
 
 const links = [
     { title: 'Docs', href: '/documentation' },
-    { title: 'Starter kit', href: starter },
+    { title: 'Starter kit', href: starterKit },
     { title: 'Changelog', href: changelog },
     { title: 'GitHub', href: framework },
 ]
