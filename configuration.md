@@ -57,36 +57,48 @@ A new application has Laravel's ten files in `config/`, under Mimar's names for 
 | `services.ts` | The OAuth clients of [social login](socialite.md), and your own settings for other services | `services.php` |
 | `session.ts` | Where sessions are kept, how long they last, and their cookie | `session.php` |
 
-Each file opens with a table of its section's settings: the variable each is read from, and its default. Under it is one function, which changes the section, and holds only an example, commented out:
+Each file sets every setting of its section from the variable it is read from, with its default, as Laravel's files do. This is `config/database.ts`:
 
 ```ts
 import { defineConfig } from 'mimarjs'
 
-// The database connections, and the one used when none is named. Each setting is read from the variable beside it.
-// When the variable is not set, the framework's default applies, so a new default in a later Mimar reaches this
-// application too. This file changes nothing until you edit the function below: set a value there in code, or add
-// what no variable can express.
+// The database connections, and the one used when none is named.
 //
+// Each setting is read from the environment variable it names, with its default after it. Change a default here, or
+// set a value in code, such as one no variable can hold; a setting this file leaves out keeps the framework's value.
 // `npx mimar config:show database` prints the values in use, and `npx mimar docs database` is the guide.
-//
-// Setting                               Variable              Default
-// ------------------------------------  --------------------  -------
-// default                               —                     default
-// connections.default.driver            DB_CONNECTION         sqlite, or DATABASE_URL's scheme
-// connections.default.url               DATABASE_URL          unset
-// …
-// connections.default.ssl               DB_SSL                prefer for a remote host, disable for this machine
 export default defineConfig('database', (database, env) => {
+    database.default = 'default'
+
+    // DATABASE_URL can name the driver, host, database and user at once. The driver is its scheme when DB_CONNECTION
+    // is not set, and a host, port, database or user left unset is the driver's default. SSL left unset is prefer for
+    // a remote host, and disable for this machine.
+    database.connections.default = {
+        driver: env.string('DB_CONNECTION', 'sqlite'),
+        url: env.string('DATABASE_URL'),
+        host: env.string('DB_HOST'),
+        port: env.number('DB_PORT'),
+        database: env.string('DB_DATABASE'),
+        username: env.string('DB_USERNAME'),
+        password: env.string('DB_PASSWORD'),
+        poolMax: env.number('DB_POOL_MAX', 10),
+        poolTimeout: env.duration('DB_POOL_TIMEOUT', '10s'),
+        statementTimeout: env.duration('DB_STATEMENT_TIMEOUT', '30s'),
+        ssl: env.has('DB_SSL') ? env.enum('DB_SSL', ['prefer', 'require', 'verify-full', 'disable'], 'prefer') : undefined,
+    }
+
     // A second connection, used with db.connection('analytics'):
     // database.connections.analytics = { url: env.required('ANALYTICS_DATABASE_URL') }
 })
 ```
 
-So the files change nothing until you edit them, and the defaults stay the framework's. Laravel copies its defaults into your application on the day you create it, and they stay there after an upgrade; a Mimar application gets the new default of a later version, unless it set a value of its own in `.env` or in its function.
+The function runs once at startup, after the framework has built the section from the environment, and changes it in place. As written, a file builds the values the framework builds; change a default where it is read, or set a value in code. A setting a file leaves out keeps the framework's value, and the file's comment names its variables: the tracing endpoint, which the framework makes from two of OpenTelemetry's variables, is one.
+
+The defaults in a file are the ones Mimar had when the file was written, and they are your application's from then on, as a Laravel application's config files are. When a later Mimar changes a default, the [upgrade guide](upgrade.md) says so, and a file keeps the old one until you change it.
 
 ## Changing a framework section
 
-Most settings are a line in `.env`. Edit a section's function for what a variable cannot express, such as a second database connection or a mailer of your own, or to give a setting this application's own default:
+Most settings are a line in `.env`. Edit a section's file to give a setting this application's own default, or for what a variable cannot hold, such as a second database connection or a mailer of your own. A file need not set every setting; this one changes two:
 
 ```ts
 import { defineConfig } from 'mimarjs'
@@ -97,13 +109,13 @@ export default defineConfig('server', (server, env) => {
 })
 ```
 
-The function receives the section as the environment built it, and changes it in place; `SERVER_SHUTDOWN_TIMEOUT` still wins over the default of 60 seconds above, because the function reads it. The section name is checked by the compiler, and so is every value. The framework's settings are read with `config()`: `config().app.name`, `config().server.port`.
+The function receives the section as the framework built it from the environment, and changes it in place; `SERVER_SHUTDOWN_TIMEOUT` still wins over the default of 60 seconds above, because the function reads it. The section name is checked by the compiler, and so is every value. The framework's settings are read with `config()`: `config().app.name`, `config().server.port`.
 
 Every export of every file in `config/` is read at startup, so the file names are a convention: a change to the `server` section works from any file. `npx mimar about` lists the files that define or change settings.
 
 ### Publishing a section
 
-The ten files are the sections most applications change. The others have a file only when you ask for one: `npx mimar config:publish <section>` writes `config/<section>.ts`, with the same table and an example, and changing nothing until you edit it.
+The ten files are the sections most applications change. The others have a file only when you ask for one: `npx mimar config:publish <section>` writes `config/<section>.ts`, which sets each of the section's settings as the ten files do.
 
 ```bash
 npx mimar config:publish server
@@ -123,7 +135,7 @@ npx mimar config:publish --all
 | `vite` | Where Vite's development server writes its URL, and the build's folder | [Asset bundling](vite.md) |
 | `workflow` | Where durable workflow runs are kept | [Workflows](workflows.md) |
 
-`config:publish` never replaces a file: it stops with an error when the file exists, and `--all` keeps the ones that exist and writes the rest. `--force` replaces a file, and what you changed in it is lost. A file published by a later version lists that version's settings: to see what a new version added to a section, publish it again with `--force` and compare the file in git.
+`config:publish` never replaces a file: it stops with an error when the file exists, and `--all` keeps the ones that exist and writes the rest. `--force` replaces a file, and what you changed in it is lost. A file published by a later version holds that version's settings and defaults: to see what a new version changed in a section, publish it again with `--force` and compare the file in git.
 
 ## Your own settings
 
@@ -231,8 +243,10 @@ Packages add sections of their own ([Service providers](providers.md#a-section-o
 
 Lowest first: defaults from the environment → each service provider's `config` hook (package defaults) → your `config/` files. Then everything is checked and frozen. Application code never reads `process.env`.
 
+A setting a `config/` file sets replaces what a package set for it. The files `config:publish` writes set each connection, disk, mailer and client by name (`database.connections.default = { … }`), so one that a package adds beside them stays.
+
 ## Coming from Laravel
 
-`config/` has Laravel's ten files, with two renamed: `filesystems.php` is `storage.ts` and `logging.php` is `log.ts`. They list each setting's variable and default, as Laravel's comments do, but they do not hold the values: the framework does, and reads every value from the environment. So a file holds only what you change, and a new default reaches your application with the upgrade that brings it. The sections a new application leaves out, as Laravel leaves out `broadcasting.php` and `hashing.php`, come from `npx mimar config:publish <section>`, as from `php artisan config:publish`, and `npx mimar config:show database` is `php artisan config:show database`.
+`config/` has Laravel's ten files, with two renamed: `filesystems.php` is `storage.ts` and `logging.php` is `log.ts`. Each reads its settings from the environment with a default, as Laravel's do: `'driver' => env('SESSION_DRIVER', 'database')` is `session.driver = env.string('SESSION_DRIVER', 'database')`, and the compiler checks the value. A file changes the section the framework built, so a setting it leaves out keeps the framework's value, as Laravel fills a key a config file leaves out from its own. The sections a new application leaves out, as Laravel leaves out `broadcasting.php` and `hashing.php`, come from `npx mimar config:publish <section>`, as from `php artisan config:publish`, and `npx mimar config:show database` is `php artisan config:show database`.
 
 `config('app.name')` with a string is `config().app.name`, checked by the compiler. `config('services.stripe.key')` is `config(services).stripe.key`, for a section of your own.

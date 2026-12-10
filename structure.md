@@ -6,7 +6,7 @@ A Mimar application keeps Laravel's layout. Each kind of file has one place, so 
 | --- | --- |
 | `main.ts` | The entry point: the server, the console and the tests all start here |
 | `bootstrap/app.ts` | The application's setup: routes, middleware, error handling, service providers |
-| `config/` | A file per configuration section, Laravel's ten to start with: each lists its settings, their variables and defaults, and changes what the environment cannot express ([Configuration](configuration.md#the-config-folder)) |
+| `config/` | A file per configuration section, Laravel's ten to start with: each sets its settings from their variables and defaults ([Configuration](configuration.md#the-config-folder)) |
 | `app/http/handlers/` | HTTP handlers, one file per resource |
 | `app/http/middleware/` | The application's middleware |
 | `app/http/inputs/` | [Validation](validation.md) inputs shared by several handlers; an input used by one stays in its handler file |
@@ -77,4 +77,4 @@ Imports between files in the same folder may be relative; they then carry their 
 
 ## Coming from Laravel
 
-`app/Http/Controllers` is `app/http/handlers`: a handler is a function, not a class method. `config/app.php` and its nine siblings are `config/app.ts` and the others, with `filesystems.php` named `storage.ts` and `logging.php` named `log.ts`. They list each setting's variable and default, but the values come from `.env` and the framework's defaults: a file holds only what you change (see [Configuration](configuration.md#the-config-folder)).
+`app/Http/Controllers` is `app/http/handlers`: a handler is a function, not a class method. `config/app.php` and its nine siblings are `config/app.ts` and the others, with `filesystems.php` named `storage.ts` and `logging.php` named `log.ts`. Each sets its settings from their variables and defaults, as Laravel's do (see [Configuration](configuration.md#the-config-folder)).
