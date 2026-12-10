@@ -311,14 +311,14 @@ if (await twoFactor.verify(secret, code)) {
 - **The secret** is 20 random bytes in base32. Keep it, and the recovery codes, in `column.encrypted()` columns, so a copy of the table gives nobody a second factor.
 - **`verify()`** accepts the code of the current 30-second step and of one step either side, for a phone whose clock is a little off. A code is accepted once, and none older than the last one accepted, so a code seen over someone's shoulder cannot be used again. The steps are remembered in the default cache store; with `memory`, that holds on one process only. Spaces in the code are ignored.
 - **`qrCode()`** draws any text as a QR code, made in Mimar without a dependency.
-- **Recovery codes** are eight `xxxxxxxxxx-xxxxxxxxxx` codes, each to be used once in place of a code when the phone is lost: compare the one typed with each stored code, remove it when it matches, and offer new ones.
+- **Recovery codes** are eight `xxxxxxxxxx-xxxxxxxxxx` codes, each to be used once in place of a code when the phone is lost. `twoFactor.redeemRecoveryCode(codes, code)` compares the one typed with each, in constant time, and returns the codes left, to save, or `null` when none matches.
 - **In tests**, `twoFactor.code(secret)` gives the current code on the application's clock. Move the clock 30 seconds before using the next one.
 
 Signing in with two factors is the application's flow, as in the kits:
 
 1. Check the password with `auth.validate()`, which signs nobody in.
 2. When the user has two-factor authentication on, keep their id (and "remember me") in the session, and send them to the challenge page.
-3. The challenge checks a code with `twoFactor.verify()` or a recovery code, limits tries with [`rateLimit`](rate-limiting.md), then signs the user in with `auth.login(user, { remember })`.
+3. The challenge checks a code with `twoFactor.verify()` or a recovery code with `twoFactor.redeemRecoveryCode()`, limits tries with [`rateLimit`](rate-limiting.md), then signs the user in with `auth.login(user, { remember })`.
 
 Turning two-factor authentication on or off should sit behind `confirmPassword()`.
 
@@ -541,7 +541,7 @@ test('signing in', async (app) => {
 | `auth.confirmPassword(password)` | Checks the signed-in user's password again and records the time; validation error on `password` otherwise |
 | `authenticate()`, `guest()`, `verified()` | Route middleware |
 | `confirmPassword()` | Middleware: the `confirmPassword` page, or 423, unless the password was confirmed within `AUTH_PASSWORD_TIMEOUT` |
-| `twoFactor.generateSecret()`, `.url()`, `.qrCode()`, `.verify()`, `.recoveryCodes()`, `.code()` | [Two-factor authentication](#two-factor-authentication) |
+| `twoFactor.generateSecret()`, `.url()`, `.qrCode()`, `.verify()`, `.recoveryCodes()`, `.redeemRecoveryCode()`, `.code()` | [Two-factor authentication](#two-factor-authentication) |
 | `authVia(resolve)` | Middleware that signs in the user a request's token names |
 | `AuthenticationError` | 401, or the login page for a browser |
 | `startAuth()` | Middleware that reads the signed-in user from the session, else from the "remember me" cookie. The `web` group has it once `auth.session()` is set up; an application rarely adds it itself |
