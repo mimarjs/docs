@@ -8,7 +8,7 @@ Mimar is not sold on raw throughput: it is a TypeScript framework on Node.js, an
 
 | Budget | Limit | Measured | What is measured |
 | --- | --- | --- | --- |
-| Request overhead | at most 3x bare `node:http`'s median latency | 2.46x: 0.571 ms against 0.232 ms (83,955 and 201,526 requests per second) | A JSON `GET` through the full stack of an `api` route (a provider, the container, the global middleware, routing, the request's scope), against a `node:http` server sending the same JSON |
+| Request overhead | at most 3x bare `node:http`'s median latency, and a change may slow it by at most 10% | 2.46x: 0.571 ms against 0.232 ms (83,955 and 201,526 requests per second) | A JSON `GET` through the full stack of an `api` route (a provider, the container, the global middleware, routing, the request's scope), against a `node:http` server sending the same JSON |
 | The request scope | under 10% of the time the framework adds to a request | 4.5%: 0.31 µs with 50 reads (0.14 µs for a scope opened and not read), against the 6.95 µs the framework adds | The time a scope adds to a request, opened and read up to 50 times, against the same handler without it, in one process; compared with the time the framework adds to a request over bare `node:http` |
 | Database-backed request | at least 85% of a hand-written handler's throughput | 127.6%: 8,541 against 6,696 requests per second | The latest 20 of 200 posts with their author (two queries) from PostgreSQL, as JSON, against `node:http` and a `pg` pool running the same queries and sending the same JSON |
 | Cold boot | under 400 ms with the optimize manifest | 110.5 ms (111.9 ms without the manifest) | From starting `node app.ts serve` to the line it prints when it listens, `APP_ENV=production`, the built package |
@@ -22,15 +22,18 @@ Two figures need a word. The hand-written database handler turns each timestamp 
 
 CI's runners are shared machines, so CI compares servers that run side by side on the same runner (the ratios), measures the scope's cost in one process, and gives the absolute figures (milliseconds, megabytes) their tolerance. Type checking compares the instantiations and types `tsc` counts, which are the same on every machine; seconds are compared only on the machine that recorded them.
 
+The request overhead's ratio also depends on the runner's CPU, more than on its load: the same code measures 2.2x on an AMD EPYC 9V45, 2.5x on an Intel Xeon 6975P-C, 3x to 3.3x on an Intel Xeon 8573C or an AMD EPYC 9V74, and 3.3x to 3.8x on an AMD EPYC 7763, and GitHub hands out all of them. So CI does not hold the ratio it measures to 3x. It measures each change against the commit the change is based on, on the same runner: the change may slow the framework's median latency by at most 10%, and the base commit's recorded ratio, from the machine below, scaled by the change, must stay within 3x. With no change to measure, that comparison reads between -6% and +5% from run to run. A cost added to each request reads smaller on the CPUs where the framework is slowest: one that slows it by 15% on the machine below measured 6% to 9% on an AMD EPYC 7763.
+
 ## How it is measured
 
 - **Each server runs in its own process**, started as an application starts: `node app.ts serve`, with `APP_ENV=production` and logging off.
 - **The load generator** (`benchmarks/load.ts`) runs in two worker threads of the harness process, on the same machine. It keeps 50 connections open, each sending one `GET` and waiting for the whole response before the next (a closed loop, HTTP/1.1 keep-alive, no pipelining, no compression). It records each latency in nanoseconds, so sub-millisecond latencies compare exactly, and it never limits a bare `node:http` server.
 - **A warm-up, then a measured run**: 3 seconds of requests that are not recorded, then 10 seconds that are.
 - **Servers compared with each other are measured in rounds**: all are started, then each is loaded in turn, three times over, so that a change in the machine's load falls on each of them alike. Each figure is the median of the three rounds.
+- **The request overhead is measured in interleaved batches**: after a warm-up, the servers take turns in one-second batches, 30 rounds of them (as many seconds as three 10-second runs), in an order that changes every round so that each server runs in each place as often. The ratio is taken within each round, and the figure is the median of those ratios. The recorded figure, 2.46x, was measured in rounds before this method; on the same machine the batches give 2.41x to 2.46x.
 - **The scope's cost is measured in one process** (`benchmarks/http/scope-cost.ts`): a minimal handler runs in batches of 2,000 requests, alternately within a scope and without one, and the figure is the median difference over 101 rounds, after a warm-up. The machine's load moves both halves of a round alike, which it does not do to two servers loaded one after the other. The same pairs over HTTP are in the result file as well, for reading.
 - **Each result file records** the Node version, the machine, the method and the date next to its figures, in `benchmarks/results/`. Results are compared only with results from the same machine.
-- **CI** runs the same commands with a 2-second warm-up and 5-second runs, on a GitHub-hosted Ubuntu runner with PostgreSQL 17 in a service container.
+- **CI** runs the same commands with a 2-second warm-up and 5-second runs (15 one-second rounds for the request overhead), on a GitHub-hosted Ubuntu runner with PostgreSQL 17 in a service container. For the request overhead it checks out the commit the change is based on beside the change, and loads that commit's application, on its own framework, in the same rounds.
 
 ## The machine
 
@@ -76,7 +79,15 @@ pnpm bench laravel
 pnpm bench:typecheck --sizes 20,100,300
 ```
 
-`pnpm bench:check` compares the results with the budgets, and `pnpm bench:typecheck --check` measures the recorded sizes again. `BENCH_WARMUP_SECONDS`, `BENCH_DURATION_SECONDS` and `BENCH_ROUNDS` shorten or lengthen a run, and the result file records them. A new application's tests are timed in its folder, against the framework you built:
+`pnpm bench:check` compares the results with the budgets, and `pnpm bench:typecheck --check` measures the recorded sizes again. `BENCH_WARMUP_SECONDS`, `BENCH_DURATION_SECONDS` and `BENCH_ROUNDS` shorten or lengthen a run, and the result file records them. `BENCH_BASE`, a checkout of another commit with its dependencies installed, makes `pnpm bench overhead` measure the framework against that commit's as well, and `pnpm bench:check` then judges the change, as on CI:
+
+```bash
+git worktree add ../base main
+pnpm --dir ../base install
+BENCH_BASE=../base pnpm bench overhead
+```
+
+A new application's tests are timed in its folder, against the framework you built:
 
 ```bash
 node path/to/framework/benchmarks/application-tests.ts
