@@ -144,7 +144,7 @@ An account whose stored password is not an Argon2 hash (empty, a placeholder, or
 
 The users table keeps only the SHA-256 of the remember token, so a copy of the table signs no one in. A user has one remember token at a time. Each sign-in with `remember: true` gives the user a new one, and so does signing out: either ends "remember me" on the user's other devices, while sessions already open stay signed in. (Laravel keeps the token as it is and reuses it, so there a new sign-in leaves the other devices remembered.) The cookie is not renewed when it signs the user in. A copied cookie works for `AUTH_REMEMBER_LIFETIME` (400 days), until the user signs in with "remember me" again, signs out or changes the password.
 
-`v.password()` gives a [`Password`](hashing.md), which cannot be logged by accident. Its `min(1)` replaces the eight-character minimum that a new password needs.
+`v.password()` gives a [`Password`](hashing.md), which cannot be logged by accident. Its `min(1)` replaces the eight-character minimum, or the application's [password defaults](validation.md#password-defaults), that a new password needs, so a password chosen before the defaults changed still signs in.
 
 Throttling is not hidden in the framework. The handler counts the tries itself with [`rateLimit`](rate-limiting.md), so you can see and change the limit. The example counts tries per address and IP address together. That does not slow one IP address trying one password against many addresses; add a second limit per IP address for that: ``rateLimit.hit(`login-ip:${request.ip}`, { perMinute: 30 })``.
 

@@ -141,6 +141,7 @@ The application uses what the package exports: `resolve(BillingClient)` anywhere
 | Drivers | `extend(name, factory)` on `app.cache()`, `session()`, `queue()`, `mail()`, `storage()`, `broadcast()`, `workflow()`, `feature()`, `notification()`, `log()`, `db()`; social login providers on `app.socialite()` | Check each with its [conformance suite](#drivers); a social login provider is tested against its provider's answers ([Social login](socialite.md#adding-a-provider)) |
 | Error rendering | `app.exceptions()` | Render the package's errors with the right status |
 | Head defaults | `app.head().defaults(data)` | |
+| Validation rules, messages in other languages, password defaults | `app.validation().rule(name, rule)`, `.messages(locale, messages)`, `.passwords(() => rule)` | Declare a rule's name in `CustomRules` so the application's inputs can use it: [Validation](validation.md#rules-by-name) |
 | Views and mail | exported functions | The application passes its own through the provider's [options](#options) |
 | Frontend files | `app.routing().assets(directory)` | Served at `/vendor/<name>/`, [below](#frontend-files) |
 | Inertia pages | an install command the application runs once | [Below](#pages-the-application-copies) |
@@ -383,7 +384,6 @@ The fixture holds what an application would: `routes/`, `config/` files to check
 
 - No discovery of providers from `package.json`: an application lists each provider.
 - No `vendor:publish`. Configuration is changed in a `config/` file, behaviour by registering again in the application's provider, views through options, and pages through an install command.
-- Packages cannot add validation messages in other languages or password defaults through the provider. A package exports its own rules, built with `check()`, for the application's inputs.
 - No building of frontend files: a package serves files it built before publishing.
 - No conformance suite for log channels or notification channels.
 

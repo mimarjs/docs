@@ -32,14 +32,14 @@ A `Password` holds the text of a password, and it is hard to leak. `String(passw
 
 | Where | What you get |
 | --- | --- |
-| `v.password()` in an input | A `Password`, at least 8 characters; `.min(1)` for a sign-in form |
+| `v.password()` in an input | A `Password`, at least 8 characters or the application's [password defaults](validation.md#password-defaults); `.min(1)` for a sign-in form |
 | A `password()` column, read | A `PasswordHash`: the stored string, typed so it is not mistaken for a password |
 | A `password()` column, written | Takes a `Password`, hashed before the row is written, or a `PasswordHash`, stored as it is. A plain string is refused, so no password is stored as typed |
 | `new Password(text)` | A `Password` from text you hold, in a seeder or a command |
 
 The column is hidden, so a model turned into JSON never contains it. A form that fails validation never flashes a password field back into the session.
 
-`v.password()` takes the rules for a new password: `min(n)`, `letters()`, `mixedCase()`, `numbers()`, `symbols()` and `confirmed()`. `confirmed()` compares with the field `passwordConfirmation`.
+`v.password()` takes the rules for a new password: `min(n)`, `letters()`, `mixedCase()`, `numbers()`, `symbols()` and `confirmed()`. `confirmed()` compares with the field `passwordConfirmation`. Until a rule sets its own strength with one of the first five, it checks the application's [password defaults](validation.md#password-defaults).
 
 ## Cost
 
