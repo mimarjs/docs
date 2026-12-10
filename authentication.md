@@ -68,7 +68,7 @@ declare module 'mimarjs' {
 
 What `auth.session()` checks:
 
-- **It needs** an `id`, an `email` and a `password()` column. Users sign in with another column when you name it: `auth.session(User, { username: 'login' })`.
+- **It needs** an `id`, an `email` and a `password()` column. Users sign in with another column when you name it: `auth.session(User, { username: 'login' })`. The password may be nullable, for users who sign in with [social login](socialite.md) and have none.
 - **`rememberToken` turns on "remember me".** A column without it is fine until you sign someone in with `remember`.
 - **`emailVerifiedAt` turns on [verification](verification.md).**
 
@@ -433,4 +433,4 @@ The `password()` column replaces the `hashed` cast. `v.password()` replaces the 
 - **No sign-in pages are generated.** The starter application has them; otherwise you write them, as above. `install:api` writes the API's routes.
 - **There is one session guard.** Named guards and several user tables are not supported. An API authenticates through `authVia()`, alongside the session.
 - **No token package.** `install:api` writes the token code into your application, and you maintain it from there.
-- **Not yet available:** auth events, password confirmation, two-factor authentication, and sign-in with GitHub or Google.
+- **Not yet available:** auth events, password confirmation and two-factor authentication. Sign-in with GitHub, Google and other providers is [social login](socialite.md).

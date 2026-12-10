@@ -39,6 +39,7 @@ Every setting starts at its safe value. Each protection can be turned off where 
 | `X-Forwarded-*` headers are ignored, and always for `app.fetch()` | On | `TRUSTED_PROXIES` ([Deployment](deployment.md)) |
 | Only the framework's errors and errors with a `render()` method show their status and message; any other error is a reported 500 | On | Extend `HttpError` ([Errors](errors.md#how-an-error-becomes-a-response)) |
 | Redirects go only to this site | On, `redirect()` and `back()` | `redirect.away(url)` for a target you chose ([Responses](responses.md)) |
+| A social login callback must bring back the state its browser's session holds, once; the token exchange sends PKCE's verifier (every provider that documents PKCE: all but Facebook, LinkedIn and Bitbucket) and the callback URL the sign-in started with; an OpenID Connect ID token must name the issuer, this client and the sign-in's nonce; the callback URL must be on the site; each provider answer is at most 1 MB | On | `stateless()` drops the state, PKCE and the nonce, for routes without a session ([Social login](socialite.md)) |
 | Files from a disk are sent with `nosniff`, and a page, SVG or XML file in a sandbox | On | None ([File storage](storage.md)) |
 | Dotfiles are not served from `public/` or `route.static()`, except under `.well-known/` | On | A route of your own ([Routing](routing.md#registering-routes)) |
 | Paths given to a disk never leave its root, and Windows device names are refused on every system | On | None |
@@ -80,6 +81,7 @@ Each area below parses what a client sends, decides who may do what, or keeps a 
 | Signed URLs and redirects | `src/http/signature.ts`, `response.ts` | `tests/http/`, `tests/auth/` |
 | Encryption | `src/crypt/` | `tests/crypt/` |
 | Password hashing | `src/hash/` | `tests/hash/` |
+| Social login | `src/socialite/` | `tests/socialite/`, against a local OpenID Connect provider |
 | SQL generation and database TLS | `src/db/` | `tests/db/`, `tests/db/tls.test.ts`, the query builder conformance suite on SQLite, PostgreSQL and MySQL |
 | HTML output | `src/view/html.ts`, `reader.ts`, `javascript.ts`, `head.ts` | `tests/view/`, `tests/view/fuzz.test.ts` |
 | Mail headers | `src/mail/` | `tests/mail/` |
