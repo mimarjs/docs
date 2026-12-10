@@ -77,4 +77,4 @@ Imports between files in the same folder may be relative; they then carry their 
 
 ## Coming from Laravel
 
-`app/Http/Controllers` is `app/http/handlers`: a handler is a function, not a class method. `config/app.php` and its nine siblings are `config/app.ts` and the others, with `filesystems.php` named `storage.ts` and `logging.php` named `log.ts`. They list each setting's variable and default, but the values come from `.env` and the framework's defaults: a file holds only what you change (see [Configuration](configuration.md#the-config-folder)).
+`app/Http/Controllers` is `app/http/handlers`: a handler is a function, not a class method. `config/app.php` and its nine siblings are `config/app.ts` and the others, with `filesystems.php` named `storage.ts` and `logging.php` named `log.ts`. Each sets its settings from their variables and defaults, as Laravel's do (see [Configuration](configuration.md#the-config-folder)).
