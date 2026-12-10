@@ -10,7 +10,7 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Deployment](deployment.md) | Releasing, optimizing, running the processes on a container platform or a server, and hardening them |
 | [Performance](performance.md) | The performance budgets CI holds the framework to, how they are measured and reproduced, and Laravel's benchmark application |
 | [Application setup and lifecycle](lifecycle.md) | `bootstrap/app.ts`, the boot order, startup checks, serving and stopping |
-| [Configuration](configuration.md) | The environment, `config/` files, `config()` |
+| [Configuration](configuration.md) | The environment, the `config/` files, `config()`, `config:show` and `config:publish` |
 | [The service container](container.md) | `singleton`, `bind`, `instance`, `resolve` |
 | [Service providers](providers.md) | `defineProvider` and its `config`, `register` and `boot` hooks |
 | [Packages](packages.md) | Installing and writing packages: what a provider can contribute, options, precedence, frontend files under `/vendor/`, install commands for pages, conformance suites for drivers, testing with a fixture application |

@@ -1,6 +1,6 @@
 # Configuration
 
-Every framework setting has a default and an environment variable, and the defaults run with no infrastructure at all. You set what differs in `.env`. Settings the environment cannot express, and your own settings, go in the `config/` folder.
+Every framework setting has a default and an environment variable, and the defaults run with no infrastructure at all. You set what differs in `.env`. The `config/` folder has a file for each of Laravel's familiar sections, which lists that section's settings and is where you change what the environment cannot express. Your own settings go there too.
 
 ## The environment
 
@@ -40,9 +40,94 @@ A value can use another variable: `${NAME}` is replaced, once, by that variable 
 
 A value the framework cannot use (`SERVER_PORT=abc`) does not stop at the first read: it is recorded, and the application refuses to start with every such problem listed.
 
+## The config folder
+
+A new application has Laravel's ten files in `config/`, under Mimar's names for the sections:
+
+| File | Holds | Laravel's file |
+| --- | --- | --- |
+| `app.ts` | The name, environment, key, URL, time zone and locale | `app.php` |
+| `auth.ts` | How long "remember me", password reset links and verification links last | `auth.php` |
+| `cache.ts` | The cache store and its key prefix | `cache.php` |
+| `database.ts` | The database connections | `database.php` |
+| `storage.ts` | The disks files are kept on | `filesystems.php` |
+| `log.ts` | Where log records go, from which level, and what they hide | `logging.php` |
+| `mail.ts` | The mailers and the sender | `mail.php` |
+| `queue.ts` | The queue connections, and where failed jobs and batches are recorded | `queue.php` |
+| `services.ts` | The OAuth clients of [social login](socialite.md), and your own settings for other services | `services.php` |
+| `session.ts` | Where sessions are kept, how long they last, and their cookie | `session.php` |
+
+Each file opens with a table of its section's settings: the variable each is read from, and its default. Under it is one function, which changes the section, and holds only an example, commented out:
+
+```ts
+import { defineConfig } from 'mimarjs'
+
+// The database connections, and the one used when none is named. Each setting is read from the variable beside it.
+// When the variable is not set, the framework's default applies, so a new default in a later Mimar reaches this
+// application too. This file changes nothing until you edit the function below: set a value there in code, or add
+// what no variable can express.
+//
+// `npx mimar config:show database` prints the values in use, and `npx mimar docs database` is the guide.
+//
+// Setting                               Variable              Default
+// ------------------------------------  --------------------  -------
+// default                               —                     default
+// connections.default.driver            DB_CONNECTION         sqlite, or DATABASE_URL's scheme
+// connections.default.url               DATABASE_URL          unset
+// …
+// connections.default.ssl               DB_SSL                prefer for a remote host, disable for this machine
+export default defineConfig('database', (database, env) => {
+    // A second connection, used with db.connection('analytics'):
+    // database.connections.analytics = { url: env.required('ANALYTICS_DATABASE_URL') }
+})
+```
+
+So the files change nothing until you edit them, and the defaults stay the framework's. Laravel copies its defaults into your application on the day you create it, and they stay there after an upgrade; a Mimar application gets the new default of a later version, unless it set a value of its own in `.env` or in its function.
+
+## Changing a framework section
+
+Most settings are a line in `.env`. Edit a section's function for what a variable cannot express, such as a second database connection or a mailer of your own, or to give a setting this application's own default:
+
+```ts
+import { defineConfig } from 'mimarjs'
+
+export default defineConfig('server', (server, env) => {
+    server.trustedProxies = [...server.trustedProxies, ...env.list('LOAD_BALANCERS')]
+    server.shutdownTimeout = env.duration('SERVER_SHUTDOWN_TIMEOUT', '60s')
+})
+```
+
+The function receives the section as the environment built it, and changes it in place; `SERVER_SHUTDOWN_TIMEOUT` still wins over the default of 60 seconds above, because the function reads it. The section name is checked by the compiler, and so is every value. The framework's settings are read with `config()`: `config().app.name`, `config().server.port`.
+
+Every export of every file in `config/` is read at startup, so the file names are a convention: a change to the `server` section works from any file. `npx mimar about` lists the files that define or change settings.
+
+### Publishing a section
+
+The ten files are the sections most applications change. The others have a file only when you ask for one: `npx mimar config:publish <section>` writes `config/<section>.ts`, with the same table and an example, and changing nothing until you edit it.
+
+```bash
+npx mimar config:publish server
+npx mimar config:publish --all
+```
+
+| Section | Holds | Guide |
+| --- | --- | --- |
+| `broadcasting` | The connections events are broadcast through | [Broadcasting](broadcasting.md) |
+| `feature` | Where feature flag values are kept | [Feature flags](feature-flags.md) |
+| `hash` | How much work hashing a password takes | [Hashing](hashing.md) |
+| `inertia` | History encryption and server-side rendering | [Inertia](inertia.md) |
+| `redis` | The Redis connections | [Redis](redis.md) |
+| `reverb` | The WebSocket server and the application it serves | [WebSockets](websockets.md) |
+| `server` | Where `serve` listens, its processes, the trusted proxies | [Deployment](deployment.md) |
+| `tracing` | Where spans are exported, and how they are sampled | [Tracing](tracing.md) |
+| `vite` | Where Vite's development server writes its URL, and the build's folder | [Asset bundling](vite.md) |
+| `workflow` | Where durable workflow runs are kept | [Workflows](workflows.md) |
+
+`config:publish` never replaces a file: it stops with an error when the file exists, and `--all` keeps the ones that exist and writes the rest. `--force` replaces a file, and what you changed in it is lost. A file published by a later version lists that version's settings: to see what a new version added to a section, publish it again with `--force` and compare the file in git.
+
 ## Your own settings
 
-A file in `config/` exports a section built from the environment:
+A file in `config/` exports a section built from the environment. The application's settings for other services go in `config/services.ts`, beside the framework's `services` change:
 
 ```ts
 import { defineConfig } from 'mimarjs'
@@ -67,19 +152,39 @@ const key = config(services).stripe.key
 
 `env` reads typed values: `string`, `number`, `boolean`, `enum`, `duration`, `bytes`, `list`, `url`, `required`, `has`. An empty value counts as unset.
 
-## Changing a framework section
+The framework's `services` section is another one: `config().services.github` is GitHub's OAuth client, and `config(services)` is yours.
 
-A file named after a framework section changes it in code:
+## Seeing the values
 
-```ts
-import { defineConfig } from 'mimarjs'
+`npx mimar config:show <section>` prints a section's values as `config()` reads them, each with the variable it comes from:
 
-export default defineConfig('server', (server, env) => {
-    server.trustedProxies = [...server.trustedProxies, ...env.list('LOAD_BALANCERS')]
-})
+```
+  database                              Value                     Variable
+  ────────────────────────────────────  ────────────────────────  ────────────────────
+  default                               default
+  connections.default.driver            sqlite                    DB_CONNECTION
+  connections.default.url               undefined                 DATABASE_URL
+  connections.default.host              undefined                 DB_HOST
+  …
+  connections.default.poolTimeout       10 seconds                DB_POOL_TIMEOUT
 ```
 
-The section name is checked by the compiler. The framework's own settings are read with `config()`: `config().app.name`, `config().server.port`.
+The section may be a framework section or one of your own, named as the file in `config/` exports it (`config:show services` shows both the framework's `services` and yours). Secrets are hidden: `APP_KEY`, passwords, keys, tokens, client secrets and other values named like secrets show as `[hidden]`, header values too, and a URL shows `****` in place of its password (or of a user name standing alone, as a DSN's key does) and of secret query values: `postgres://shop:****@db.internal:5432/shop`. A secret that is not set shows as `undefined`, `null` or `''`, so you can see it is missing.
+
+`--json` writes a list with one entry per source of the section, which is what tools and coding agents should read:
+
+```json
+[
+    {
+        "section": "database",
+        "source": "framework",
+        "values": { "default": "default", "connections": { "default": { "driver": "sqlite", "poolTimeout": "PT10S" } } },
+        "variables": { "connections.default.driver": ["DB_CONNECTION"], "connections.default.url": ["DATABASE_URL"] }
+    }
+]
+```
+
+An entry for your own section has the file as its `source` and no `variables`. A duration is written in ISO 8601 (`PT10S`). An unknown section is an error that lists the sections there are. `config:show` runs even when the environment is incomplete, so it can show what is missing.
 
 ## Seeing the application
 
@@ -128,4 +233,6 @@ Lowest first: defaults from the environment → each service provider's `config`
 
 ## Coming from Laravel
 
-There is one small `config/` folder instead of ten files that mostly read `env()`. `config('app.name')` with a string is `config().app.name`, checked by the compiler.
+`config/` has Laravel's ten files, with two renamed: `filesystems.php` is `storage.ts` and `logging.php` is `log.ts`. They list each setting's variable and default, as Laravel's comments do, but they do not hold the values: the framework does, and reads every value from the environment. So a file holds only what you change, and a new default reaches your application with the upgrade that brings it. The sections a new application leaves out, as Laravel leaves out `broadcasting.php` and `hashing.php`, come from `npx mimar config:publish <section>`, as from `php artisan config:publish`, and `npx mimar config:show database` is `php artisan config:show database`.
+
+`config('app.name')` with a string is `config().app.name`, checked by the compiler. `config('services.stripe.key')` is `config(services).stripe.key`, for a section of your own.
