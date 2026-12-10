@@ -7,6 +7,7 @@ The guides for this version of Mimar. Each guide covers one feature: what it is 
 | [Installation](installation.md) | Requirements, creating and running an application |
 | [Upgrade guide](upgrade.md) | What changes between releases, and what to change in your application |
 | [Directory structure](structure.md) | Where each kind of file goes, and importing your own files as `app/…` |
+| [Starter kits](starter-kits.md) | The base application and the React starter kit: what each gives you, and choosing one |
 | [Deployment](deployment.md) | Releasing, optimizing, running the processes on a container platform or a server, and hardening them |
 | [Performance](performance.md) | The performance budgets CI holds the framework to, how they are measured and reproduced, and Laravel's benchmark application |
 | [Application setup and lifecycle](lifecycle.md) | `bootstrap/app.ts`, the boot order, startup checks, serving and stopping |

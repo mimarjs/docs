@@ -25,6 +25,41 @@ A Mimar application keeps Laravel's layout. Each kind of file has one place, so 
 | `storage/` | Logs, uploads, sessions (`storage/framework/sessions`), caches: what the application writes |
 | `tests/` | The test suite and its setup |
 
+## A new application
+
+The base application, which `npx create-mimar@latest` gives by default, holds these files:
+
+```text
+my-app/
+├── main.ts
+├── bootstrap/app.ts                         routes, middleware, providers, and users signing in with the session
+├── app/
+│   ├── http/handlers/welcome.ts             renders the Welcome page on /
+│   ├── http/middleware/handle-inertia-requests.ts
+│   ├── models/user.ts
+│   └── providers/app-service-provider.ts
+├── config/                                  app.ts, auth.ts, cache.ts, database.ts, log.ts, mail.ts, queue.ts,
+│                                            services.ts, session.ts, storage.ts
+├── database/
+│   ├── factories/user.ts
+│   ├── migrations/                          users and sessions, feature flags, notifications
+│   └── seeders/database.ts
+├── resources/
+│   ├── css/app.css
+│   ├── js/app.tsx, ssr.tsx, pages.ts        Inertia's entry points in the browser and on the server
+│   ├── js/components/logo.tsx
+│   ├── js/pages/Welcome.tsx, Error.tsx
+│   └── views/app.ts                         the HTML document around the pages
+├── routes/web.ts
+├── storage/
+├── tests/setup.ts, tests/feature/           the welcome page, the error page and /up
+├── AGENTS.md, CLAUDE.md, .agents/skills/    instructions for coding agents
+├── Dockerfile, compose.yaml
+└── package.json, vite.config.ts, tsconfig.json, biome.json, .env.example
+```
+
+The [React starter kit](starter-kits.md#the-react-starter-kit) adds the handlers in `app/http/handlers/auth/` and `settings/`, `dashboard.ts`, `app/http/inputs/email.ts`, the pages in `resources/js/pages/Auth/` and `Settings/` and `Dashboard.tsx`, `resources/js/layouts/`, more components, and a test for each flow.
+
 ## Importing your own files
 
 The framework is imported by subpath (`mimarjs/http`, `mimarjs/routing`). Your own files are imported the same way, from `app/`: the application's `package.json` is named `app` and maps its folders, so Node and TypeScript resolve `app/…` to the application itself.

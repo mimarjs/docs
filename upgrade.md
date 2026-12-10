@@ -21,7 +21,7 @@ The installed version brings its own guides: `npx mimar docs upgrade` prints thi
 
 ## What an upgrade does not change
 
-The files the starter gave you (`bootstrap/`, `config/`, `routes/`, the handlers, the pages, the migrations and the tests) are your code from the day the application is created. A release never edits them. When a release changes the starter in a way your application should follow, its section below says what to copy, and the starter's history on GitHub ([mimarjs/mimar](https://github.com/mimarjs/mimar)) shows the change.
+The files the base application or a [starter kit](starter-kits.md) gave you (`bootstrap/`, `config/`, `routes/`, the handlers, the pages, the migrations and the tests) are your code from the day the application is created. A release never edits them. When a release changes them in a way your application should follow, its section below says what to copy, and the history on GitHub shows the change: [mimarjs/mimar](https://github.com/mimarjs/mimar) for the base application, [mimarjs/react-starter-kit](https://github.com/mimarjs/react-starter-kit) for the React kit. An application made before the kits, with `create-mimar` 0.0.1-alpha.2 or earlier, started from what is now the React kit.
 
 ## How each release is described
 

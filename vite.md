@@ -147,7 +147,7 @@ test('the home page renders', async (app) => {
 })
 ```
 
-`withoutVite: true` in `defineTests()` does the same in every test, as the starter's `tests/setup.ts` does:
+`withoutVite: true` in `defineTests()` does the same in every test, as a new application's `tests/setup.ts` does:
 
 <!-- snippet -->
 ```ts
