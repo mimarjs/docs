@@ -99,11 +99,22 @@ A channel's name has letters, digits and `_ - = @ , . ;`, and at most 164 charac
 
 A browser that joins a presence channel receives its members. The others hear that someone joined or left, which Echo's `here`, `joining` and `leaving` receive:
 
-```js
-Echo.join(`rooms.${room.id}`)
-    .here((users) => setUsers(users))
-    .joining((user) => setUsers((users) => [...users, user]))
-    .leaving((user) => setUsers((users) => users.filter((other) => other.id !== user.id)))
+<!-- setup
+declare const room: { id: number }
+declare function setUsers(users: Member[] | ((users: Member[]) => Member[])): void
+interface Member {
+    id: number
+    name: string
+}
+-->
+```ts
+import { echo } from '@laravel/echo-react'
+
+echo()
+    .join(`rooms.${room.id}`)
+    .here((users: Member[]) => setUsers(users))
+    .joining((user: Member) => setUsers((users) => [...users, user]))
+    .leaving((user: Member) => setUsers((users) => users.filter((other) => other.id !== user.id)))
 ```
 
 Each user counts once, however many tabs they have open. The others hear that a user joined when the first tab subscribes, and that they left when the last one leaves. A user is the `id` the channel callback returned, so the number `1` and the string `"1"` are one user.
@@ -112,8 +123,15 @@ Each user counts once, however many tabs they have open. The others hear that a 
 
 A channel whose name starts with `cache-`, `private-cache-` or `presence-cache-` keeps its latest event. A browser that subscribes receives it right away, so a page shows the current state without waiting for the next event. When there is none yet, the browser receives `pusher:cache_miss`, which pusher-js passes on as an event of the same name.
 
-```js
-Echo.channel('cache-prices').listen('.PriceChanged', (event) => setPrice(event.price))
+<!-- setup
+declare function setPrice(price: number): void
+-->
+```ts
+import { echo } from '@laravel/echo-react'
+
+echo()
+    .channel('cache-prices')
+    .listen('.PriceChanged', (event: { price: number }) => setPrice(event.price))
 ```
 
 The server keeps the event while the channel has subscribers, and forgets it when the last one leaves.
@@ -122,10 +140,17 @@ The server keeps the event while the channel has subscribers, and forgets it whe
 
 Echo's `whisper` sends an event from one browser straight to the other subscribers of a channel, without the application. Use it for "is typing…" notices and cursors:
 
-```js
-const channel = Echo.private(`chat.${chat.id}`)
+<!-- setup
+declare const chat: { id: number }
+declare const user: { name: string }
+declare function showTyping(name: string): void
+-->
+```ts
+import { echo } from '@laravel/echo-react'
+
+const channel = echo().private(`chat.${chat.id}`)
 channel.whisper('typing', { name: user.name })
-channel.listenForWhisper('typing', (event) => showTyping(event.name))
+channel.listenForWhisper('typing', (event: { name: string }) => showTyping(event.name))
 ```
 
 They go on private and presence channels only. The sender does not receive its own event. On a presence channel the server adds the sender's `user_id`, so one member cannot speak for another. Which browsers may send them is up to `REVERB_APP_ACCEPT_CLIENT_EVENTS_FROM`:

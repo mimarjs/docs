@@ -64,8 +64,8 @@ declare module 'mimarjs' {
 
 The `Register` entry gives every page the type of the shared props (see [Typed pages](#typed-pages)). Then append it to the `web` stack in `bootstrap/app.ts`:
 
-<!-- snippet -->
 ```ts
+import { Application } from 'mimarjs'
 import { HandleInertiaRequests } from 'app/http/middleware/handle-inertia-requests'
 
 export const app = Application.configure({ basePath: import.meta.dirname })
@@ -95,7 +95,7 @@ The component is `resources/js/pages/Posts/Show.tsx`. It receives the props as t
 ```tsx
 import { Head, Link } from '@inertiajs/react'
 import { routes } from 'app/generated/routes'
-import type { show } from 'app/http/handlers/posts'
+import type { show } from 'app/http/handlers/articles'
 import type { PageProps } from 'mimarjs/client'
 
 export default function Show({ post }: PageProps<typeof show>) {
@@ -166,6 +166,13 @@ export async function dashboard(_request: HttpRequest) {
 
 Props in the same group come in one request; each group is its own request. The page shows a fallback until they arrive:
 
+<!-- setup
+import { Deferred } from '@inertiajs/react'
+declare function PopularPosts(): null
+export const page = (
+/* sample */
+)
+-->
 ```tsx
 <Deferred data="popular" fallback={<p>Loading…</p>}>
     <PopularPosts />
@@ -178,7 +185,15 @@ With `{ rescue: true }`, a deferred prop that fails is reported and left out, an
 
 A merge prop is added to what the client has on a partial reload, instead of replacing it: a "load more" list. `at` merges inside the prop, such as a paginator's `data`. `matchOn` names the key that identifies an item, so an item sent again replaces its older copy:
 
-<!-- snippet -->
+<!-- setup
+import { inertia } from 'mimarjs/inertia'
+import { Post as Message } from 'app/models/post'
+export async function index() {
+    return inertia.render('Messages', {
+/* sample */
+    })
+}
+-->
 ```ts
 messages: inertia.merge(await Message.query().latest().paginate(50), { at: 'data', matchOn: 'id' })
 ```
@@ -189,11 +204,25 @@ messages: inertia.merge(await Message.query().latest().paginate(50), { at: 'data
 
 `inertia.scroll()` takes a paginator from `paginate()`, `simplePaginate()` or `cursorPaginate()`. Its rows are appended as the visitor scrolls down, and prepended when the page started further in and they scroll up:
 
-<!-- snippet -->
+<!-- setup
+import { inertia } from 'mimarjs/inertia'
+import { Post } from 'app/models/post'
+export async function index() {
+/* sample */
+}
+-->
 ```ts
 return inertia.render('Posts/Index', { posts: inertia.scroll(await Post.query().latest().paginate(20)) })
 ```
 
+<!-- setup
+import { InfiniteScroll } from '@inertiajs/react'
+declare const posts: { data: { id: number }[] }
+declare function PostCard(props: { post: { id: number } }): null
+export const page = (
+/* sample */
+)
+-->
 ```tsx
 <InfiniteScroll data="posts">
     {posts.data.map((post) => <PostCard key={post.id} post={post} />)}
@@ -251,8 +280,8 @@ The page subscribes through Echo, so a private channel needs a callback in `rout
 
 Give the client Echo once, in `createInertiaApp()`. `npx mimar reverb:install` adds these lines:
 
-<!-- snippet -->
 ```tsx
+import { createInertiaApp } from '@inertiajs/react'
 import { echo } from '@inertiajs/react/echo'
 
 void createInertiaApp({
@@ -268,7 +297,7 @@ void createInertiaApp({
 `PageProps<typeof handler>` is the type of the props a page receives from that handler. The page imports the handler with `import type`, which leaves no server code in the bundle:
 
 ```tsx
-import type { show } from 'app/http/handlers/posts'
+import type { show } from 'app/http/handlers/articles'
 import type { PageProps } from 'mimarjs/client'
 
 export default function Show({ post, comments, auth }: PageProps<typeof show>) {
@@ -305,8 +334,17 @@ Server code links by handler: `route(posts.show, { post })`. Browser code cannot
 import { Form, Link } from '@inertiajs/react'
 import { routes } from 'app/generated/routes'
 
-<Link href={routes.posts.show({ post: post.id })}>{post.title}</Link>
-<Form action={routes.posts.store()}>…</Form>
+export function PostLinks({ post }: { post: { id: number; title: string } }) {
+    return (
+        <>
+            <Link href={routes.posts.show({ post: post.id })}>{post.title}</Link>
+            <Form action={routes.posts.store()}>
+                <input name="title" />
+                <button type="submit">Publish</button>
+            </Form>
+        </>
+    )
+}
 ```
 
 A route called with its parameters gives `{ url, method }`, the pair `<Link>`, `<Form>` and `router.visit()` accept. It also has:
@@ -335,6 +373,12 @@ npx mimar types && npx tsc --noEmit
 
 A form posts with `useForm` or `<Form>`. When validation fails, the request redirects back, even though the client made it with `fetch`: Inertia requests never get a 422. The page then has the errors, the first message of each field:
 
+<!-- setup
+import { useForm } from '@inertiajs/react'
+export function Create() {
+/* sample */
+}
+-->
 ```tsx
 const form = useForm({ title: '' })
 // form.post('/posts') … form.errors.title
@@ -343,7 +387,8 @@ const form = useForm({ title: '' })
 `InputOf<typeof input>` types a form from its [validation input](validation.md): the fields the server accepts, as the browser sends them. Dates are strings, uploads are `File`s and a password is a string. Export the input from its handler file:
 
 ```tsx
-import type { StorePost } from 'app/http/handlers/posts'
+import { useForm } from '@inertiajs/react'
+import type { StorePost } from 'app/http/handlers/articles'
 import { routes } from 'app/generated/routes'
 import type { InputOf } from 'mimarjs/client'
 
@@ -359,7 +404,14 @@ After a PUT, PATCH or DELETE, a redirect must be a 303 so the client follows it 
 
 `inertia.flash()` passes data to the next page the client shows, after a redirect too. The page has it as `page.flash` (`usePage().flash`), and only that page:
 
-<!-- snippet -->
+<!-- setup
+import { redirect } from 'mimarjs/http'
+import { inertia } from 'mimarjs/inertia'
+import { Post } from 'app/models/post'
+export async function publish(post: Post) {
+/* sample */
+}
+-->
 ```ts
 inertia.flash({ toast: 'Post published.' })
 return redirect(`/posts/${post.slug}`)
@@ -433,6 +485,14 @@ export default createServer((page) =>
 
 `createServer()` would start a separate render server. The `mimar()` Vite plugin makes it return the render function instead, because Mimar renders in its own process, and the default export is what the application calls. In `resources/js/app.tsx`, hydrate a page that arrived rendered:
 
+<!-- setup
+import { createInertiaApp } from '@inertiajs/react'
+import { createRoot, hydrateRoot } from 'react-dom/client'
+void createInertiaApp({
+    resolve: () => ({ default: () => null }),
+/* sample */
+})
+-->
 ```tsx
 setup({ el, App, props }) {
     if (el.hasAttribute('data-server-rendered')) hydrateRoot(el, <App {...props} />)
@@ -460,7 +520,10 @@ With Inertia's own Vite plugin (`@inertiajs/vite`) in the config, it serves the 
 
 `assertInertia()` reads the page from a first visit or an Inertia visit alike:
 
-<!-- snippet -->
+<!-- setup
+import type { TestFunction } from 'mimarjs/testing'
+declare const test: TestFunction
+-->
 ```ts
 test('a post shows with its comments deferred', async (app) => {
     const response = await app.get('/posts/hello')
@@ -495,6 +558,29 @@ test('a post shows with its comments deferred', async (app) => {
 | `inertia.encryptHistory(encrypt?)`, `inertia.clearHistory()`, `inertia.preserveFragment()` | History flags |
 | `inertia.share(fn)` | Props on every page, for a package |
 
+Also from `mimarjs/inertia`, the classes behind the prop kinds and the response, for code that tells them apart or builds on them:
+
+| Name | What it does |
+| --- | --- |
+| `InertiaProp` | The base class of every prop kind. A function that takes any prop kind uses it as the type |
+| `AlwaysProp`, `OptionalProp`, `DeferProp`, `MergeProp`, `OnceProp`, `ScrollProp`, `LiveProp` | What `inertia.always()`, `optional()`, `defer()`, `merge()`, `once()`, `scroll()` and `live()` return. `defer()` and `optional()` results also have `.once()`, and a deferred one has `.merge()`; `ScrollProp` has `.defer(group?)`; `LiveProp` has `.on()` and `.throttle()` |
+| `InertiaResponse` | What `inertia.render()` returns: an HTTP response that carries the component's name and its props. `.status()`, `.header()`, `.cookie()`, `.with()`, `.withErrors()` and `.withInput()` return another `InertiaResponse` |
+| `inertiaOptionsOf(middleware)` | The options a middleware from `inertia.middleware()` was made with, or `undefined` for any other middleware. The framework uses it to find the web stack's Inertia options for pages it renders outside the middleware, such as an unknown URL |
+
+| Type | Describes |
+| --- | --- |
+| `InertiaMiddleware<Shared>` | The middleware `inertia.middleware()` makes; `Shared` is the type of the props its `share` adds. `Register` names it for [typed pages](#typed-pages) |
+| `InertiaOptions<Shared>` | The options of `inertia.middleware()`, listed below |
+| `InertiaPage` | The page object the client receives: `component`, `props`, `url`, `version`, and the flags for history and flash data |
+| `RootView` | What a `rootView` function gets: `page`, `head` and `body` |
+| `InertiaSettings` | The settings an `Inertia` instance is built from. The framework makes it from the application's configuration; an application rarely needs it |
+| `Lazy<T>` | A function that returns a prop's value, or a promise of it |
+| `MergeOptions` | The options of `inertia.merge()` and `prepend()`: `at` and `matchOn` |
+| `OnceOptions` | The options of `inertia.once()`: `key`, `ttl` and `fresh` |
+| `ScrollOptions<T>` | The options of `inertia.scroll()`: `wrapper`, `matchOn` and `metadata` |
+| `ScrollMetadata` | What `<InfiniteScroll>` needs to load the next and previous pages: `pageName`, `previousPage`, `nextPage` and `currentPage` |
+| `LiveChannel`, `LiveListener` | In a live prop's `listeners`, and in the page object's `liveProps`: a channel (its name without the prefix, and whether it is public, private or presence) and the events on it that refresh the prop |
+
 | From `mimarjs/client` | Is |
 | --- | --- |
 | `PageProps<typeof handler>` | The props a page gets from the handler, shared props included |
@@ -502,6 +588,7 @@ test('a post shows with its comments deferred', async (app) => {
 | `InputOf<typeof input>` | The fields a form sends for a validation input |
 | `Wire<T>` | The type of a server value once it reaches the browser |
 | `ClientRoute`, `clientRoute(method, path)` | A link in `app/generated/routes` |
+| `RouteTarget<M>` | What a link gives `<Link href>` and `<Form action>`: `{ url, method }` |
 
 | Middleware option | Default | Is |
 | --- | --- | --- |

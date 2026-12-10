@@ -43,9 +43,10 @@ export default (route: Router) => {
 
 They are handlers, not URLs, so renaming a route cannot break them.
 
+A new application made with `npm create mimar@latest` (the base application) calls `auth.session(User)` and nothing else. It has no sign-in pages and no `auth.pages`, so `authenticate()` answers 401 and `guest()` redirects to `/`. The [React starter kit](starter-kits.md#the-react-starter-kit) (`--starter react`) adds registration, sign-in, password reset, verification, a dashboard and settings, and names its pages in `auth.pages`. The example above is what an application looks like once it has them.
+
 ## The user model
 
-<!-- snippet -->
 ```ts
 import { column, Model } from 'mimarjs/model'
 
@@ -58,12 +59,6 @@ export class User extends Model('users', {
     rememberToken: column.string().nullable().hidden(),
     ...column.timestamps(),
 }) {}
-
-declare module 'mimarjs' {
-    interface Register {
-        user: User
-    }
-}
 ```
 
 What `auth.session()` checks:
@@ -72,11 +67,29 @@ What `auth.session()` checks:
 - **`rememberToken` turns on "remember me".** A column without it is fine until you sign someone in with `remember`.
 - **`emailVerifiedAt` turns on [verification](verification.md).**
 
+Declare the model once, where the application is set up (the base application does it in `bootstrap/app.ts`):
+
+```ts
+import type { User } from 'app/models/user'
+
+declare module 'mimarjs' {
+    interface Register {
+        user: User
+    }
+}
+```
+
 The `Register` declaration types `auth.user()` as `User` everywhere, so handlers, policies and views agree on its shape.
 
 The table, in a migration:
 
-<!-- snippet -->
+<!-- setup
+import { schema } from 'mimarjs/schema'
+async function main() {
+/* sample */
+}
+void main
+-->
 ```ts
 await schema.create('users', (table) => {
     table.id()
@@ -195,7 +208,7 @@ A command or a job has no request and no user. To run code as a user there, use 
 
 Put the middleware on a group, as in the routes above. A browser that is sent to sign in comes back to the page it asked for once it has signed in, and `verified()` does the same after verification. A request counts as JSON when it asks for JSON, does not accept HTML, or is in the `api` group, so an API client gets a status code and never a redirect.
 
-Without `auth.pages`:
+Without `auth.pages`, which is how the base application starts:
 
 - `authenticate()` answers 401.
 - `guest()` redirects to `/`.
@@ -203,7 +216,17 @@ Without `auth.pages`:
 
 ## Changing a password
 
-<!-- snippet -->
+<!-- setup
+import { auth } from 'mimarjs/auth'
+import type { Password } from 'mimarjs/hash'
+import type { User } from 'app/models/user'
+declare const user: User
+declare const form: { password: Password; currentPassword: Password }
+async function main() {
+/* sample */
+}
+void main
+-->
 ```ts
 await auth.updatePassword(user, form.password)        // a Password: hashed, saved, other devices signed out
 await auth.logoutOtherDevices(form.currentPassword)   // checks the password, then signs out every other device
@@ -240,7 +263,14 @@ $ npx mimar migrate
 
 It needs `app/models/user.ts`. If `bootstrap/app.ts` no longer reads as a new application has it, the command does not edit it. It prints the two lines to add instead: the import and `routing.web(web).api(api)`. Run a second time, it refuses. `--force` replaces the files and keeps the migration.
 
-<!-- snippet -->
+<!-- setup
+import { authenticate } from 'mimarjs/auth'
+import type { Middleware } from 'mimarjs/http'
+import type { Router } from 'mimarjs/routing'
+import * as tokens from 'app/http/handlers/api/tokens'
+import * as user from 'app/http/handlers/api/user'
+declare const apiToken: Middleware
+-->
 ```ts
 export default (route: Router) => {
     route.post('/tokens', tokens.store)
@@ -351,7 +381,15 @@ A token without the route's ability is a 401, because it signs no one in there.
 
 Users of the web application can make tokens in a settings page too. The page calls `ApiToken.issue(auth.userOrFail(), form.name)` and flashes `plain` to the next page, which shows it once. The page lists the user's tokens by name, prefix and last use. To revoke a token, delete its row. Look it up through the user's own tokens, so that another user's token is a 404:
 
-<!-- snippet -->
+<!-- setup
+import { auth } from 'mimarjs/auth'
+import type { HttpRequest } from 'mimarjs/http'
+import { ApiToken } from 'app/models/api-token'
+async function destroy(request: HttpRequest<{ token: string }>) {
+/* sample */
+}
+void destroy
+-->
 ```ts
 const token = await ApiToken.query().where('userId', auth.userOrFail().id).fromRoute(request, 'token')
 await token.delete()
@@ -361,7 +399,11 @@ The [blog example](https://github.com/mimarjs/examples/tree/main/blog) has the w
 
 ## Testing
 
-<!-- snippet -->
+<!-- setup
+import { Password } from 'mimarjs/hash'
+import { users } from 'app/database/factories/user'
+import { test } from 'app/tests/setup'
+-->
 ```ts
 test('a signed-in user sees the dashboard', async (app) => {
     const user = await app.create(users)
@@ -410,6 +452,26 @@ test('signing in', async (app) => {
 | `authenticate()`, `guest()`, `verified()` | Route middleware |
 | `authVia(resolve)` | Middleware that signs in the user a request's token names |
 | `AuthenticationError` | 401, or the login page for a browser |
+| `startAuth()` | Middleware that reads the signed-in user from the session, else from the "remember me" cookie. The `web` group has it once `auth.session()` is set up; an application rarely adds it itself |
+
+From `mimarjs/auth`, the types:
+
+| Type | Describes |
+| --- | --- |
+| `AuthUser` | The type of the signed-in user: your model, as `interface Register { user: User }` declares it |
+| `Credentials` | What `auth.attempt()` and `auth.validate()` take: the username column (`email`), any other conditions, and a `Password` |
+| `AuthResolver` | The function `authVia()` takes: it finds the user a request's token names, or returns `null` |
+| `Authenticatable` | What a model needs to sign in: an `id` and a `password` column, which may be nullable |
+| `AuthSetup` | The `auth` argument of `withAuth((auth) => …)`: `session()`, `pages()` and `mail()` |
+| `AuthPages` | The handlers `auth.pages()` names: `login`, `home` and, optionally, `verificationNotice` |
+| `AuthMailables` | What `auth.mail()` takes: `reset` and `verify`, each an optional mailable |
+| `AuthMailable` | A mailable that can stand in for one of the auth mails: what `defineMail()` returns, taking that mail's data |
+| `ResetPasswordMailData` | The data of the [password reset](passwords.md#the-mail) mail: `url`, `token`, `email`, `name`, `minutes` |
+| `VerifyEmailMailData` | The data of the [verification](verification.md#the-mail) mail: `url`, `email`, `name`, `minutes` |
+| `SessionGuard` | The guard `auth.session()` builds: the model, its key, the username column, and whether it has `rememberToken` and `emailVerifiedAt` |
+| `AuthMailer` | The function that sends an auth mail. For the framework's own wiring; an application does not call it |
+
+`AuthManager`, `AuthManagerOptions` and `AuthRegistry` are the framework's own machinery. `AuthManager` is the service in the container that keeps the guard, the pages and the reset tokens, and `AuthRegistry` is what `withAuth()` fills in. An application does not use them; they are exported for the framework and for tests.
 
 ## Coming from Laravel
 
@@ -430,7 +492,7 @@ The `password()` column replaces the `hashed` cast. `v.password()` replaces the 
 
 ## What it does not do
 
-- **No sign-in pages are generated.** The [React starter kit](starter-kits.md#the-react-starter-kit) has them; otherwise you write them, as above. `install:api` writes the API's routes.
+- **No sign-in pages are generated.** The base application has none, and `authenticate()` answers 401 there until you add them. The [React starter kit](starter-kits.md#the-react-starter-kit) has them; otherwise you write them, as above. `install:api` writes the API's routes.
 - **There is one session guard.** Named guards and several user tables are not supported. An API authenticates through `authVia()`, alongside the session.
 - **No token package.** `install:api` writes the token code into your application, and you maintain it from there.
 - **Not yet available:** auth events, password confirmation and two-factor authentication. Sign-in with GitHub, Google and other providers is [social login](socialite.md).

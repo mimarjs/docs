@@ -33,7 +33,9 @@ The callback URL is `/auth/<provider>/callback` on the site the sign-in started 
 
 A user who signs up with GitHub has no password, and the model needs to know which account at which provider is theirs. Make `password` nullable and add two columns:
 
-<!-- snippet -->
+<!-- setup
+import { column, Model } from 'mimarjs/model'
+-->
 ```ts
 export class User extends Model('users', {
     id: column.id(),
@@ -48,7 +50,13 @@ export class User extends Model('users', {
 }) {}
 ```
 
-<!-- snippet -->
+<!-- setup
+import { schema } from 'mimarjs/schema'
+async function main() {
+/* sample */
+}
+void main
+-->
 ```ts
 await schema.create('users', (table) => {
     table.id()
@@ -118,7 +126,12 @@ async function signUp(provider: string, account: SocialUser): Promise<User | nul
 }
 ```
 
-<!-- snippet -->
+<!-- setup
+import { guest } from 'mimarjs/auth'
+import type { Router } from 'mimarjs/routing'
+import * as socialLogin from 'app/http/handlers/auth/social-login'
+declare const route: Router
+-->
 ```ts
 route.group({ middleware: [guest()] }, (group) => {
     group.get('/auth/{provider}/redirect', socialLogin.create)
@@ -167,7 +180,13 @@ X gives an address only with the `users.email` scope, which the app must be allo
 
 ## Scopes and parameters
 
-<!-- snippet -->
+<!-- setup
+import { socialite } from 'mimarjs/socialite'
+async function main() {
+/* sample */
+}
+void main
+-->
 ```ts
 socialite.driver('github').scopes(['read:org']).redirect()          // user:email and read:org
 socialite.driver('github').setScopes(['read:user']).redirect()      // only read:user
@@ -264,11 +283,38 @@ export default defineProvider({
 
 Set `emailVerified` only from a field in which the provider says the user owns the address. A provider that refuses PKCE takes `pkce: false`: the state still ties the callback to the browser, but a code stolen from a callback URL could then be used in another sign-in. A provider whose token endpoint takes the client in an `Authorization: Basic` header, as X's and Bitbucket's do, takes `basicAuth: true`. Its client is `services.discord`, which you add in `config/services.ts` as above. A [package](packages.md) adds providers the same way, from its own service provider.
 
+The factory you pass to `extend()` receives `{ name, config }`: the name the provider is registered under, and its client from `config/services.ts` (`null` when there is none). A factory registered under a built-in provider's name replaces that provider, for a different scope list or a self-hosted variant.
+
+`socialite.oidc(options)` takes:
+
+| Option | Meaning |
+| --- | --- |
+| `issuer` | The issuer, exactly as the provider writes it. Required |
+| `scopes` | Scopes asked for on every sign-in. Default `openid`, `profile` and `email` |
+| `label` | The provider's name in messages. Default: the name it is registered under |
+
+`socialite.oauth2(options)` takes:
+
+| Option | Meaning |
+| --- | --- |
+| `authorizeUrl` | Where the user approves the application. It may carry query parameters of its own. Required |
+| `tokenUrl` | Where the callback's code is traded for tokens. Required |
+| `user` | Reads the user from the provider's API with the access token, and returns the `SocialUserData`: `id`, and optionally `nickname`, `name`, `email`, `emailVerified`, `avatar` and `raw`. Required |
+| `scopes` | Scopes asked for on every sign-in. Default none |
+| `label` | The provider's name in messages |
+| `pkce` | `false` for a provider that refuses PKCE. Default `true` |
+| `basicAuth` | `true` when the token endpoint takes the client in an `Authorization: Basic` header. Default `false` |
+
+Both return a `SocialiteProvider`, which is what the factory returns. The state, PKCE and nonce checks belong to the framework, whatever the provider does.
+
 ## Testing
 
 `socialite.fake()` skips the provider. `redirect()` goes to `https://socialite.fake/<provider>/authorize`, and `user()` returns the user you give, without a state to check:
 
-<!-- snippet -->
+<!-- setup
+import { AccessDeniedError, socialite } from 'mimarjs/socialite'
+import { test } from 'app/tests/setup'
+-->
 ```ts
 test('a new GitHub user is signed up and signed in', async (app) => {
     socialite.fake('github', { id: 583231, name: 'Ada', email: 'ada@example.com', emailVerified: true })
@@ -284,7 +330,7 @@ test('a declined sign-in goes back to the login page', async (app) => {
 })
 ```
 
-A faked provider needs no client ID. Faked users have the token `fake-token` unless you give one.
+A faked provider needs no client ID. Faked users have the token `fake-token` unless you give one. The user you pass to `fake()` is the same fields as `SocialUserData`, plus the tokens when a test needs them: `token`, `refreshToken`, `expiresIn` and `approvedScopes`.
 
 ## Reference
 
@@ -299,8 +345,25 @@ A faked provider needs no client ID. Faked users have the token `fake-token` unl
 | `.stateless()` | Keeps nothing in the session |
 | `socialite.fake(name, user or error)` | In tests: skips the provider |
 | `socialite.oidc(options)`, `socialite.oauth2(options)` | A provider, for `app.socialite().extend(name, factory)` |
+| `SocialUser` | What `user()` returns, as in [The user](#the-user) |
+| `SocialiteDriver` | What `socialite.driver(name)` returns: one provider's sign-in, with the methods above |
+| `SocialiteProvider` | A provider as `socialite.oidc()` and `socialite.oauth2()` make it |
+| `SocialiteManager` | The framework's service behind `socialite`, which keeps the providers and the fakes. An application does not use it |
 | `InvalidStateError`, `AccessDeniedError` | 403 for a callback that is not this browser's sign-in, and for a declined one |
 | `ProviderError` | 502 for a provider's answer that does not check out |
+
+| Type | Describes |
+| --- | --- |
+| `SocialiteProviderName` | A provider's name: the nine built-in ones, or any string for a provider you added |
+| `SocialiteProviderFactory` | The function `extend()` takes: it receives a `SocialiteProviderContext` and returns a `SocialiteProvider` |
+| `SocialiteProviderContext` | What the factory receives: the provider's `name` and its `config` client |
+| `OidcProviderOptions` | The options of `socialite.oidc()`, as in [Adding a provider](#adding-a-provider) |
+| `OAuth2ProviderOptions` | The options of `socialite.oauth2()` |
+| `SocialUserData` | What a provider says about a user: what the `user` function of `oauth2()` returns, and what `fake()` takes |
+| `SocialToken` | The tokens of a sign-in: `token`, `refreshToken`, `expiresIn`, `approvedScopes` |
+| `FakeSocialUser` | The user `fake()` takes: a `SocialUserData`, and optionally the tokens |
+| `ResolvedProvider` | A provider ready for a sign-in, with its client. Used inside the framework; an application does not need it |
+| `SocialiteManagerOptions` | What the framework builds `SocialiteManager` from: the added providers and the `services` section. An application does not need it |
 
 ## Coming from Laravel
 
@@ -317,7 +380,7 @@ A faked provider needs no client ID. Faked users have the token `fake-token` unl
 
 ## What it does not do
 
-- **No sign-in buttons are generated.** Add a link to `/auth/<provider>/redirect` on your login page.
+- **No sign-in buttons are generated, and no social login routes.** Neither the base application nor the React starter kit has them. Add the handlers and routes above, and a link to `/auth/<provider>/redirect` on your login page.
 - **No OAuth 1.0** providers, and no `userFromToken()` for a token a mobile application already has.
 - **No token refresh.** The refresh token is on the user; refresh it with the [HTTP client](http-client.md) if you call the provider's API later.
 - **No ID token signature check,** for the reason above. An ID token that reaches the application any other way must not be trusted.

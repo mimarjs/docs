@@ -64,6 +64,21 @@ Unknown flags, missing arguments and wrong values print the problem and the usag
 
 Without a terminal, or with `--no-interaction`, a question takes its default or fails with a message naming it, so scripts never hang.
 
+A command with `hidden: true` runs but is left out of `list`. Every command also takes `-q`/`--quiet` (only errors and JSON), `-v`/`--verbose`, `-n`/`--no-interaction` and `--no-color`.
+
+## In tests
+
+`app.command()` runs a command in the test's application and captures its output and exit code; `answers` answers questions by their text ([Testing](testing.md)):
+
+```ts
+import { test } from 'app/tests/setup'
+
+test('the command sends the email', async (app) => {
+    const result = await app.command('users:welcome', ['ada@example.com', '--force'])
+    result.assertSuccessful()
+})
+```
+
 ## Built-in commands
 
 `list`, `help`, `serve [--workers=…]` ([several processes](deployment.md#several-processes-on-one-machine)), `dev [--port=…] [--host=…] [--no-vite] [--no-queue] [--no-reverb]` ([developing](installation.md#developing)), `about [--json] [--only=…]` ([seeing the configuration](configuration.md#seeing-the-application)), `config:show <section> [--json]` ([seeing the values](configuration.md#seeing-the-values)), `config:publish [section] [--all] [--force]` ([publishing a section](configuration.md#publishing-a-section)), `route:list [--json] [--middleware]`, `types [--check] [--verbose]` ([typed links](inertia.md#links-in-the-browser)), `test [files…] [--filter=…] [--watch] [--coverage]` ([testing](testing.md#running-the-tests)), `env`, `key:generate`, `eval "<expression>"` (it may `await`, and import the application's files: `npx mimar eval "(await import('app/models/user')).User.query().count()"`), `docs [topic]`, `optimize [--except=…]` and `optimize:clear [--except=…]` ([optimization](deployment.md#optimization)), `down [--secret=…] [--retry=…]` and `up` ([maintenance mode](errors.md#maintenance-mode)), and the generators below. The [cache](cache.md#commands), [queue](queues.md#commands) and [schedule](scheduling.md#running-the-scheduler) commands are in their guides.
@@ -98,6 +113,32 @@ Names can be typed in any case: `make:handler BlogPosts` writes `blog-posts.ts`,
 `install:api` adds bearer tokens for the users. It writes the `ApiToken` model and its migration, the middleware, `routes/api.ts` with the routes that issue, use and revoke a token, and their tests. Unlike a generator, it also mounts `routes/api.ts` in `bootstrap/app.ts`. See [API tokens](authentication.md#api-tokens).
 
 `reverb:install` sets the application up to broadcast through [the WebSocket server](websockets.md#setting-up): the server's credentials in `.env`, Echo, pusher-js and `ws` in `package.json`, Echo configured in `resources/js/app.tsx`, and `routes/channels.ts` mounted in `bootstrap/app.ts`.
+
+## Reference
+
+From `mimarjs/console`:
+
+| Name | What it does |
+| --- | --- |
+| `defineCommand({ name, description, args, flags, hidden, longRunning, run })` | Defines a command |
+| `arg.string()`, `arg.number()`, `arg.enum()` | Positional arguments |
+| `flag.boolean()`, `flag.string()`, `flag.number()`, `flag.enum()` | `--name` options |
+| `isCommand(value)` | Whether a value was made by `defineCommand()`. The framework uses it to find commands; a package that loads definitions may too |
+| `Io` | The `io` object a command receives; the methods are in [The io object](#the-io-object) |
+| `PromptRequiredError` | What a question throws when there is no terminal and no default, naming the question |
+| `ConsoleKernel` | Finds and runs commands: `register()`, `get()`, `all()`, `run(argv, options)`, `help()`, `listing()`. The `npx mimar` binary uses it; an application rarely does |
+| `consoleCommandChannel` | The `mimar:console.command` diagnostics channel, with start, end and error events for every command (see [Tracing](tracing.md#the-channels)) |
+
+| Type | Describes |
+| --- | --- |
+| `Arg<T>`, `Flag<T>` | An argument or flag definition; `T` is the type `run` receives |
+| `CommandDefinition` | What `defineCommand()` returns |
+| `AnyCommand` | A command of any argument and flag types, for code that holds a list of them |
+| `CommandContext` | What `run` receives: `args`, `flags` and `io` |
+| `Choice` | A choice of `select()` and `multiselect()` with a `label` and a `hint`: `{ value, label?, hint? }` |
+| `IoOptions` | What builds an `Io`: output functions, `colors`, `interactive`, `verbosity`, `signal`, `answers`, `environment`, `force`. For tools and tests that run commands themselves |
+| `Verbosity` | `'quiet'`, `'normal'` or `'verbose'` |
+| `RunOptions` | The second argument of `ConsoleKernel.run()`: `stdout`, `stderr`, `answers`, `interactive`, `colors`, `environment`, `signal` |
 
 ## Coming from Laravel
 

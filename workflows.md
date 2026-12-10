@@ -52,7 +52,7 @@ Because every advance calls the function from the top, the rules are:
 - **Everything with a side effect or a changing answer goes in a step**: queries, mail, jobs, HTTP calls, files, the time and random values.
 - **Step names are unique within a run.** A step's name is the identity of its saved result.
 
-The framework checks the first two. Outside a step, its database, cache writes, mail, queue, HTTP client, storage, `now()`, `today()`, `random()`, `uuid()` and `ulid()`, starting, resuming and cancelling runs throw, and the run fails with what to change:
+The framework checks the first two. Outside a step, its database, cache writes, mail, queue, HTTP client, storage, `now()`, `today()`, `random()`, `uuid()` and `ulid()`, starting, resuming and cancelling runs throw, and the run fails with what to change, with a `WorkflowOutsideStepError`:
 
 ```
 Workflow `orders.ship` ran a database query outside a step. Code outside steps is replayed on every advance,
@@ -126,7 +126,7 @@ A step's attempt that throws is tried again after a backoff, on a later advance.
 import { http } from 'mimarjs/http-client'
 import { defineWorkflow, PermanentFailure } from 'mimarjs/workflow'
 
-export const ChargeOrder = defineWorkflow('orders.charge', async (run, input: { orderId: number; amount: number }) => {
+export const ChargeCard = defineWorkflow('orders.charge-card', async (run, input: { orderId: number; amount: number }) => {
     const charge = await run.step(
         'charge the card',
         async (step) => {
@@ -145,7 +145,13 @@ export const ChargeOrder = defineWorkflow('orders.charge', async (run, input: { 
 
 Throw `PermanentFailure` when another try cannot help, such as a declined card: the step fails at once. When a step's tries run out, `run.step()` throws `StepFailedError`, now and on every later advance. Not caught, it fails the run, and the workflow's `failed` hook runs. Caught, the workflow decides what comes next, such as a step that undoes what was done:
 
-<!-- snippet -->
+<!-- setup
+import { type Run, StepFailedError } from 'mimarjs/workflow'
+declare const run: Run
+declare const input: { orderId: number }
+declare function charge(orderId: number): Promise<{ chargeId: string }>
+declare function releaseStock(orderId: number): Promise<void>
+-->
 ```ts
 try {
     await run.step('charge the card', () => charge(input.orderId))
@@ -162,7 +168,13 @@ An attempt that outlasts its `timeout` fails with `StepTimeoutError`, and its `s
 
 Steps of one `Promise.all` run at the same time, in one advance:
 
-<!-- snippet -->
+<!-- setup
+import type { Run } from 'mimarjs/workflow'
+declare const run: Run
+declare const input: { orderId: number }
+declare function makeInvoice(orderId: number): Promise<{ number: string }>
+declare function buyLabel(orderId: number): Promise<{ trackingUrl: string }>
+-->
 ```ts
 const [invoice, label] = await Promise.all([
     run.step('make the invoice', () => makeInvoice(input.orderId)),
@@ -181,7 +193,13 @@ The framework refuses, failing the run with a message that says what to change:
 
 `run.sleep(duration)` suspends the run, and `run.sleepUntil(time)` suspends it until a `Temporal.Instant` or a `Temporal.ZonedDateTime`. No worker holds the run meanwhile: its wake time is saved with it, on the application's clock, so a sleep survives deploys and restarts, and the advance queued for that time goes on with it.
 
-<!-- snippet -->
+<!-- setup
+import type { Run } from 'mimarjs/workflow'
+declare const run: Run
+declare const input: { userId: number }
+declare function sendWelcome(userId: number): Promise<void>
+declare function sendTips(userId: number): Promise<void>
+-->
 ```ts
 await run.step('send the welcome email', () => sendWelcome(input.userId))
 await run.sleep('3 days')
@@ -248,7 +266,34 @@ A run **owns** a token from its first wait for it until it completes, fails or i
 
 A resume that arrives before the run first waits for its token finds no owner, and keeps nothing. When the value may come first, such as a payment provider's callback that can beat the run to its wait, claim the token as the run starts: the run owns it from the start, and keeps the values that arrive before it waits.
 
-<!-- snippet -->
+The workflow waits for the callback after it charges the card:
+
+```ts
+import { http } from 'mimarjs/http-client'
+import { defineToken, defineWorkflow } from 'mimarjs/workflow'
+
+export const paymentSettled = defineToken<{ paid: boolean }>('payments.settled')
+
+export const ChargeOrder = defineWorkflow('orders.charge', async (run, input: { orderId: number }) => {
+    const charge = await run.step('charge the card', async (step) => {
+        const response = await http.post('https://payments.example.com/charges', {
+            json: { order: input.orderId },
+            headers: { 'Idempotency-Key': step.key },
+        })
+        return response.throw().json<{ chargeId: string }>()
+    })
+    const settled = await run.waitFor(paymentSettled(input.orderId), { timeout: '2 days' })
+    return { chargeId: charge.chargeId, paid: settled?.paid ?? false }
+})
+```
+
+Start it with the token claimed:
+
+<!-- setup
+import { Order } from 'app/models/order'
+import { ChargeOrder, paymentSettled } from 'app/workflows/charge-order'
+declare const order: Order
+-->
 ```ts
 await ChargeOrder.start({ orderId: order.id }, { claim: [paymentSettled(order.id)] })
 ```
@@ -259,7 +304,13 @@ A start that claims a token another unfinished run owns throws `TokenTakenError`
 
 `run.inbox(token)` takes many values, which `next()` reads in the order they arrived. `next()` takes a `timeout` too:
 
-<!-- snippet -->
+<!-- setup
+import { defineToken, defineWorkflow } from 'mimarjs/workflow'
+const expenseVoted = defineToken<{ userId: number; approve: boolean }>('expenses.voted')
+export const ApproveByTwo = defineWorkflow('expenses.approve-by-two', async (run, input: { expenseId: number }) => {
+/* sample */
+})
+-->
 ```ts
 const votes = run.inbox(expenseVoted(input.expenseId))
 const approvers = new Set<number>()
@@ -296,7 +347,10 @@ A resume URL is a bearer token: whoever holds it can resume its run, and can req
 
 `workflow.cancel(id, { reason })` ends an unfinished run as `cancelled`, with the reason as its `error`. No further step starts; a step that is running finishes, and its result is not saved. The run gives up its `unique` key, its tokens and the values it kept, and [`RunCancelled`](#events) is dispatched. A cancelled [child](#child-workflows) throws in its parent. It resolves to false when the run does not exist or has ended. `npx mimar workflow:cancel` does the same from the command line.
 
-<!-- snippet -->
+<!-- setup
+import { workflow } from 'mimarjs/workflow'
+declare const run: { id: string }
+-->
 ```ts
 await workflow.cancel(run.id, { reason: 'The order was withdrawn.' })
 ```
@@ -305,7 +359,10 @@ await workflow.cancel(run.id, { reason: 'The order was withdrawn.' })
 
 `workflow.retry(id)` makes a failed run go on from the step that failed. The steps it passed keep their results and do not run again; the step that failed starts again with all its tries; the run's `attempt` goes up by one, and its next advance is queued. It resolves to false when the run does not exist or has not failed. Fix the cause first, such as a bug in a step or a service that was down, then retry:
 
-<!-- snippet -->
+<!-- setup
+import { workflow } from 'mimarjs/workflow'
+declare const run: { id: string }
+-->
 ```ts
 await workflow.retry(run.id)
 ```
@@ -327,7 +384,12 @@ A run may sleep or wait for days, so a deploy often changes a workflow while run
 
 A step's saved result comes back as it was saved, whatever type the step now declares: TypeScript's types are not checked when a run reads it. A run that started before a step's result changed shape gets the old shape, so make the new code accept both, until the old runs have finished:
 
-<!-- snippet -->
+<!-- setup
+import type { Run } from 'mimarjs/workflow'
+declare const run: Run
+declare const input: { customerId: number }
+declare function loadCustomer(id: number): Promise<{ first: string; last: string }>
+-->
 ```ts
 // The step used to return { name }, and now returns { first, last }.
 const customer: { first?: string; name?: string } = await run.step('load the customer', () => loadCustomer(input.customerId))
@@ -350,7 +412,10 @@ So keep the old workflow until its runs have finished, and define the new proces
 
 `run.now()`, `run.random()` and `run.uuid()` are read once and saved, so every later advance gets the same answer. Use them instead of `now()`, `Math.random()` and `uuid()` in code outside steps:
 
-<!-- snippet -->
+<!-- setup
+import type { Run } from 'mimarjs/workflow'
+declare const run: Run
+-->
 ```ts
 const startedAt = await run.now()
 const variant = (await run.random()) < 0.5 ? 'a' : 'b'
@@ -362,7 +427,13 @@ The run also has `run.id`, `run.name` (the workflow's), `run.startedAt` and `run
 
 Attributes are short labels to find runs by: strings, finite numbers or booleans, under names of up to 64 characters. Give them at the start, or set them as the run goes; they merge with the ones the run has:
 
-<!-- snippet -->
+<!-- setup
+import type { Run } from 'mimarjs/workflow'
+import { Order } from 'app/models/order'
+import { ShipOrder } from 'app/workflows/ship-order'
+declare const order: Order
+declare const run: Run
+-->
 ```ts
 await ShipOrder.start({ orderId: order.id }, { attributes: { customer: order.userId, express: true } })
 
@@ -417,10 +488,17 @@ A child is named by its workflow, `orders.ship` above. A run that starts one wor
 
 A child that fails or is cancelled throws `ChildWorkflowError` in its parent, on that advance and on every later one. Uncaught, it fails the parent; caught, the parent can make up for it:
 
-<!-- snippet -->
+<!-- setup
+import { ChildWorkflowError, defineWorkflow } from 'mimarjs/workflow'
+import { ChargeCard } from 'app/workflows/charge-card'
+declare function releaseStock(orderId: number): Promise<void>
+export const Checkout = defineWorkflow('orders.checkout', async (run, input: { orderId: number; amount: number }) => {
+/* sample */
+})
+-->
 ```ts
 try {
-    await run.child(ChargeCard, { orderId: input.orderId })
+    await run.child(ChargeCard, { orderId: input.orderId, amount: input.amount })
 } catch (error) {
     if (!(error instanceof ChildWorkflowError)) throw error
     await run.step('release the stock', () => releaseStock(input.orderId))
@@ -464,7 +542,9 @@ export const schedule = defineSchedule((schedule) => {
 
 `workflow.find(id)` gives a run with its steps, or null:
 
-<!-- snippet -->
+<!-- setup
+declare const id: string
+-->
 ```ts
 import { workflow } from 'mimarjs/workflow'
 
@@ -487,7 +567,9 @@ run?.waitingFor             // the tokens it waits for: ['expenses.decided.42']
 
 `workflow.list(filter)` gives runs newest first, without their input, output and steps: their `id`, `name`, `status`, `error`, `attributes`, `attempt`, `wakeAt`, `startedAt` and `finishedAt`. The filter takes a `status`, a workflow `name`, `attributes` a run must all have, and a `limit`, 100 unless it says otherwise:
 
-<!-- snippet -->
+<!-- setup
+import { workflow } from 'mimarjs/workflow'
+-->
 ```ts
 const failed = await workflow.list({ status: 'failed', name: 'orders.ship', attributes: { tenant: 'acme' }, limit: 20 })
 ```
@@ -569,14 +651,22 @@ Times are stored as milliseconds since 1970, in UTC.
 
 A package adds a store from its service provider. The store implements `WorkflowStore` from `mimarjs/workflow`: creating runs (once per `unique` key), claiming a run's lease only when it is free or has run out, saving a step result under the lease, giving each token one owner and keeping the values resumed for it (`wait`, `stopWaiting`, `resume`, which keeps a value given for one run only while that run owns the token, `waiting`), releasing the lease with how the advance ended, and finding and listing runs. A `resume` that ignores its fourth argument, the run, lets a URL bound to one run resume another without any error; the conformance suite below checks it.
 
-<!-- snippet -->
+<!-- setup
+import type { Registrar } from 'mimarjs'
+import type { WorkflowStore } from 'mimarjs/workflow'
+declare const app: Registrar
+declare const DynamoWorkflowStore: new (name: string) => WorkflowStore
+-->
 ```ts
 app.workflow().extend('dynamo', (context) => new DynamoWorkflowStore(context.name))
 ```
 
-Check it with the conformance suite, which runs the built-in stores through the same tests:
+Check it with the conformance suite, which runs the built-in stores through the same tests. Its third argument, `WorkflowConformanceOptions`, takes a `scope` that runs each test inside a unit of work of an application, for a store that needs one:
 
-<!-- snippet -->
+<!-- setup
+import type { WorkflowStore } from 'mimarjs/workflow'
+declare const DynamoWorkflowStore: new (name: string) => WorkflowStore
+-->
 ```ts
 import { testWorkflowStore } from 'mimarjs/testing/conformance'
 
@@ -587,11 +677,12 @@ testWorkflowStore('dynamo', () => new DynamoWorkflowStore('dynamo'))
 
 Every advance is traced on the diagnostics channel `mimar:workflow.advance`, with the run's id and workflow name, and once it ends, its outcome: `waiting`, `completed`, `failed` or `lost` (its lease ran out meanwhile). Every step attempt is traced on `mimar:workflow.step`, with the run, workflow, step and attempt, and its outcome: `completed`, `retrying` or `failed`.
 
-<!-- snippet -->
-```ts
-import diagnostics from 'node:diagnostics_channel'
+`workflowAdvanceChannel` and `workflowStepChannel` are those two channels, typed. Subscribe to them, or to `diagnostics.tracingChannel('mimar:workflow.advance')` and `diagnostics.tracingChannel('mimar:workflow.step')` by name:
 
-diagnostics.tracingChannel('mimar:workflow.step').subscribe({
+```ts
+import { workflowStepChannel } from 'mimarjs/workflow'
+
+workflowStepChannel.subscribe({
     asyncEnd: (event) => console.log(event.workflow, event.step, event.attempt, event.outcome),
 })
 ```
@@ -600,7 +691,6 @@ diagnostics.tracingChannel('mimar:workflow.step').subscribe({
 
 `app.runWorkflow(Workflow, input)` starts a run in the test's application and advances it in the test, without a queue or a worker, until it ends or waits. The test moves the clock or resumes a token, then advances the run again; the run's assertions check it as it stood after the last advance:
 
-<!-- snippet -->
 ```ts
 import { ApproveExpense, expenseDecided } from 'app/workflows/approve-expense'
 import { test } from 'app/tests/setup'
@@ -639,7 +729,11 @@ Assertions chain, and a failed one shows the run and each of its steps. `run.inf
 
 Two options shape the run. `steps` gives results for steps by name: each is saved as completed, and its function never runs, so the test needs no fake of the service it calls. `claim` makes the run own tokens from its start, so the test can resume a token before the run reaches its wait, as a value that [arrives early](#values-that-arrive-early) does; a resume of a token the run does not own fails the test.
 
-<!-- snippet -->
+<!-- setup
+import type { TestApplication } from 'mimarjs/testing'
+import { ChargeOrder, paymentSettled } from 'app/workflows/charge-order'
+declare const app: TestApplication
+-->
 ```ts
 const run = await app.runWorkflow(ChargeOrder, { orderId: 1 }, {
     steps: { 'charge the card': { chargeId: 'ch_1' } },
@@ -657,7 +751,6 @@ Every advance in a test is replayed a second time, so a workflow whose code outs
 
 Tests run on the `sync` queue, so a feature test that starts a run advances it as it starts, until it completes, fails or waits. To check what was started without running it, fake the workflows:
 
-<!-- snippet -->
 ```ts
 import { workflow } from 'mimarjs/workflow'
 import { ShipOrder } from 'app/workflows/ship-order'
@@ -675,9 +768,94 @@ test('shipping an order starts its workflow', async (app) => {
 
 `events.fake([RunCompleted])` catches the events of runs, to check that a run ended as it should:
 
-<!-- snippet -->
 ```ts
-const caught = events.fake([RunFailed])
-await ShipOrder.start({ orderId: 1 })
-caught.assertNotDispatched(RunFailed)
+import { events } from 'mimarjs/events'
+import { RunFailed } from 'mimarjs/workflow'
+import { ShipOrder } from 'app/workflows/ship-order'
+import { test } from 'app/tests/setup'
+
+test('shipping an order does not fail its run', async () => {
+    const caught = events.fake([RunFailed])
+    await ShipOrder.start({ orderId: 1 })
+    caught.assertNotDispatched(RunFailed)
+})
 ```
+
+## Reference
+
+From `mimarjs/workflow`. The functions and classes an application uses are explained above; these are the rest.
+
+| Name | What it does |
+| --- | --- |
+| `isWorkflow(value)` | True when `value` was made by `defineWorkflow()`. For code that takes a workflow or something else |
+| `isToken(value)` | True when `value` is a token made by `defineToken()`, not a string |
+| `WorkflowStarter` | The service that starts runs, which each workflow's `start()` calls. Resolve it to start a run of a workflow chosen at run time. An application rarely needs it |
+| `WorkflowManager` | The application's workflows and the store of their runs: what `workflow.*` and `Workflow.start()` call. Resolve it when you need `store()`, `workflows()` or `recover()` directly |
+| `MemoryWorkflowStore` | The `memory` store: runs kept in this process, lost when it stops. For tests, and applications without a database |
+| `DatabaseWorkflowStore` | The `database` store, over a connection you give it. For a driver package that builds on it |
+| `createWorkflowTables()` | What `workflow.createTables()` calls: makes the five tables on `DB_WORKFLOW_CONNECTION`. Call it in a migration |
+| `workflowTables` | The names of the tables: `workflowTables.runs` is `'workflow_runs'`, and `steps`, `attributes`, `waits` and `resumes` are the others |
+| `workflowRunColumns(table)`, `workflowStepColumns(table)`, `workflowAttributeColumns(table)`, `workflowWaitColumns(table)`, `workflowResumeColumns(table)` | The columns of each table, for a migration that makes the tables itself, to add an index or change a type: `schema.create(workflowTables.runs, workflowRunColumns)` |
+| `workflowCommands` | The `workflow:*` commands as one list. The framework registers them; an application rarely needs it |
+| `runEvents` | `RunCompleted`, `RunFailed` and `RunCancelled` as one list. The framework registers them |
+| `advanceJob` | The `workflow:advance` job that moves a run on. Queued by each start and each advance; an application never dispatches it |
+| `resumePath` | `'/_workflow/resume'`, the path signed resume and webhook URLs point at |
+| `resumeRequest(request)` | The handler of that route. The framework registers it; an application rarely needs it |
+| `workflowAdvanceChannel` | The diagnostics channel `mimar:workflow.advance`, typed: see [watching runs](#watching-runs) |
+| `workflowStepChannel` | The diagnostics channel `mimar:workflow.step`, typed |
+| `WorkflowOutsideStepError` | What a workflow's code outside a step throws when it does I/O, reads the clock or makes a random value, [above](#code-outside-steps-runs-many-times) |
+| `InvalidWorkflowError` | A workflow or an option that cannot work, found when it is defined or used: a name over 255 characters, no handler, a `unique` key that is not 1 to 255 characters, a negative `delay`, a `limit` below 1 |
+| `UnregisteredWorkflowError` | A start of a workflow the application does not register, or an advance of a run whose workflow it does not, [after a rename](#changing-a-workflow-with-runs-in-flight) |
+| `WorkflowInputError` | The input of a start is not plain data, such as a model or a `Date`: pass ids |
+| `StepResultError` | A step returned something that is not plain data. The step fails at once, without retries |
+| `WorkflowAttributeError` | An attribute a store cannot keep: a name over 64 characters, or a value that is not a string, a finite number or a boolean |
+| `WorkflowReplayError` | A workflow broke a rule of replay: a step name twice, a `run.*` call left pending, an await on something else, or different `run.*` calls on a replay |
+| `UnknownWorkflowStoreError` | `WORKFLOW_STORE` names a store that does not exist. Stops the application at startup |
+
+| Type | Describes |
+| --- | --- |
+| `WorkflowOptions` | The third argument of `defineWorkflow()`: `failed`, `queue`, `connection` |
+| `WorkflowInput`, `WorkflowOutput` | The input and the output type of a workflow: `WorkflowInput<typeof ShipOrder>` |
+| `AnyWorkflow` | A workflow of any input and output, for code that takes workflows in general |
+| `PendingWorkflow` | A workflow with its input, which `Workflow.with(input)` gives and whose `start()` starts it |
+| `StartOptions` | The options of `start()`: `unique`, `delay`, `queue`, `connection`, `attributes`, `claim` |
+| `Started` | What `start()` gives: `id`, `existing`, `pending` |
+| `StartArgs`, `InputArgs`, `ChildArgs` | The arguments of `start()`, `with()` and `run.child()`: the input may be left out when the workflow takes none |
+| `StepOptions` | The options of `run.step()`: `tries`, `backoff`, `timeout` |
+| `StepInfo` | What a step's function receives: `name`, `attempt`, `runId`, `key`, `signal` |
+| `WaitOptions` | The options of `run.waitFor()` and `inbox.next()`: `timeout` |
+| `Inbox` | What `run.inbox(token)` gives: `next()` reads the next value |
+| `Storable`, `StorableCheck` | What a step may return, and the check that turns anything else into a type error |
+| `TokenFactory`, `TokenLike` | What `defineToken()` gives, and a token or its key as a string, which `workflow.resume()` and `run.waitFor()` take |
+| `Resumed` | What `workflow.resume()` gives: `'delivered'`, `'buffered'`, `'not-found'` or `'pending'` |
+| `ResumeUrlOptions` | The options of `resumeUrl()` and `webhookUrl()`: `expires`, `run` |
+| `RunInfo`, `RunSummary`, `StepRecord` | What `workflow.find()` gives, what `workflow.list()` gives, and one of a run's steps, sleeps, waits or children |
+| `RunStatus`, `RunFilter`, `RunAttributes` | A run's status, the filter of `workflow.list()` and a run's labels |
+| `EntryKind`, `EntryStatus` | The kinds of a run's journal entries (`step`, `sleep`, `wait`, `inbox`, `now`, `random`, `uuid`, `child`) and their statuses |
+| `WorkflowAdvanceEvent`, `WorkflowStepEvent` | What the two diagnostics channels publish, [above](#watching-runs) |
+| `StartedRun` | A start `workflow.fake()` caught, with its `input`, `id`, `connection`, `queue`, `delay`, `unique`, `attributes` and `claim` |
+| `WorkflowFake` | What `workflow.fake()` gives: the starts it caught and the assertions about them |
+| `WorkflowManagerOptions` | What a `WorkflowManager` is made from. The framework builds it |
+| `AdvancePayload` | The payload of the advance job: the run's id and the time it was queued for |
+
+For a driver package that adds a [store](#your-own-store): `WorkflowStore` is the interface, and each of these is a type of its arguments or results.
+
+| Type | Describes |
+| --- | --- |
+| `WorkflowStoreFactory` | The function `app.workflow().extend()` takes: builds a store from its name |
+| `DatabaseWorkflowStoreOptions` | The options of `DatabaseWorkflowStore`: the connection |
+| `NewRun` | A run to save, which `create` receives |
+| `RunRecord` | A run as a store keeps it, without its journal |
+| `Entry` | One entry of a run's journal; its kind and name are unique within the run |
+| `Outcome` | How an advance ended, which `release` saves: waiting, completed or failed |
+| `Claim` | What `claim` found: the run with its journal and a lease, a lease another advance holds, or a run that has ended |
+| `Waited` | What `wait` found: the value, a wait, a token another run owns, or a lost lease |
+| `Delivery` | What `resume` did with a value: not found, queued for the run, or due |
+
+From `mimarjs/testing`, for [tests](#testing):
+
+| Name | What it does |
+| --- | --- |
+| `TestRun` | What `app.runWorkflow()` gives: `advance()`, `resume()`, `info` and the assertions above |
+| `RunWorkflowOptions` | The options of `app.runWorkflow()`: `steps`, `claim`, `attributes` |
+| `RunWorkflowArgs` | The arguments of `app.runWorkflow()` after the workflow: the input may be left out when the workflow takes none, then the options |

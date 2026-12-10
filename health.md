@@ -101,7 +101,6 @@ The checks' result is reused for one second, on the application's clock, and pro
 
 A [test](testing.md) asks the route like any other:
 
-<!-- snippet -->
 ```ts
 import { test } from 'app/tests/setup'
 
@@ -112,6 +111,21 @@ test('the application is healthy', async (app) => {
 ```
 
 `app.travel('1s')` moves past the second a result is reused for, so the next request runs the checks again.
+
+## Reference
+
+From `mimarjs/health`:
+
+| Name | What it does |
+| --- | --- |
+| `check(name, run, options?)` | A check of your own: fails when `run` throws, rejects or returns `false` |
+| `check.database(options?)`, `check.cache(options?)`, `check.queue(options?)`, `check.redis(options?)` | The built-in checks, in the table above |
+| `HealthCheckFailedError` | Throw it from a check that found what it checks unwell. Its message goes to the log, never to the caller |
+
+| Type | Describes |
+| --- | --- |
+| `HealthCheckOptions` | What every check takes: `name` (what the route lists when it fails) and `timeout` (`'2s'` by default) |
+| `HealthCheck` | A check, as `routing.health()` takes it |
 
 ## Coming from Laravel
 

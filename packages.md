@@ -12,8 +12,12 @@ npm install mimar-billing
 
 Then list its provider in `bootstrap/app.ts`, before your own:
 
-<!-- snippet -->
+<!-- setup
+import type { Provider } from 'mimarjs'
+declare const AppServiceProvider: Provider
+-->
 ```ts
+import { Application } from 'mimarjs'
 import { BillingServiceProvider } from 'mimar-billing'
 
 export const app = Application.configure({ basePath: `${import.meta.dirname}/..` })
@@ -141,6 +145,7 @@ The application uses what the package exports: `resolve(BillingClient)` anywhere
 | Frontend files | `app.routing().assets(directory)` | Served at `/vendor/<name>/`, [below](#frontend-files) |
 | Inertia pages | an install command the application runs once | [Below](#pages-the-application-copies) |
 | Health checks | `app.routing().health(path, checks)` | Added to the application's [health route](health.md) |
+| Tracing | `app.tracing().processor(processor)`, `.withoutExporter()` | Hands the application's spans to the package's processor, such as an OpenTelemetry bridge |
 | A section of `mimar about`, optimize commands | `app.about()`, `app.optimizes()` | [Service providers](providers.md#a-section-of-about) |
 
 A provider cannot choose the session guard or replace the HTTP kernel.
@@ -201,14 +206,19 @@ The application lists `billing({ invoiceView: myInvoice })`. Options are for cho
 
 A package with built CSS, JavaScript or images serves them from its provider:
 
-<!-- snippet -->
+<!-- setup
+import type { Registrar } from 'mimarjs'
+declare const app: Registrar
+-->
 ```ts
 app.routing().assets(new URL('../dist', import.meta.url))
 ```
 
 The files are served at `/vendor/<provider name>/`, so `dist/portal.css` is `/vendor/billing/portal.css`. The application needs no build step for them. Link to one with `vendorAsset`:
 
-<!-- snippet -->
+<!-- setup
+import { html } from 'mimarjs/view'
+-->
 ```ts
 import { vendorAsset } from 'mimarjs/routing'
 
@@ -250,19 +260,18 @@ A package that adds a driver registers it with `extend` on the registry, then ch
 
 | Registry | Suite |
 | --- | --- |
-| `app.cache()` | `testCacheStore(name, factory, options)` ([Cache](cache.md)) |
-| `app.session()` | `testSessionDriver(name, factory, options)` ([Session](session.md)) |
-| `app.queue()` | `testQueueDriver(name, factory, options)` ([Queues](queues.md)) |
-| `app.mail()` | `testMailTransport(name, setup, options)` ([Mail](mail.md)) |
-| `app.storage()` | `testDiskDriver(name, factory, options)` ([File storage](storage.md)) |
-| `app.feature()` | `testFeatureStore(name, factory, options)` ([Feature flags](feature-flags.md)) |
-| `app.workflow()` | `testWorkflowStore(name, factory, options)` ([Workflows](workflows.md)) |
+| `app.cache()` | `testCacheStore(name, factory, options)` ([Cache](cache.md)); `options` is `CacheConformanceOptions` |
+| `app.session()` | `testSessionDriver(name, factory, options)` ([Session](session.md)); `options` is `SessionConformanceOptions` |
+| `app.queue()` | `testQueueDriver(name, factory, options)` ([Queues](queues.md)); `options` is `QueueConformanceOptions` |
+| `app.mail()` | `testMailTransport(name, setup, options)` ([Mail](mail.md)); `options` is `MailConformanceOptions` |
+| `app.storage()` | `testDiskDriver(name, factory, options)` ([File storage](storage.md)); `options` is `DiskConformanceOptions` |
+| `app.feature()` | `testFeatureStore(name, factory, options)` ([Feature flags](feature-flags.md)); `options` is `FeatureConformanceOptions` |
+| `app.workflow()` | `testWorkflowStore(name, factory, options)` ([Workflows](workflows.md)); `options` is `WorkflowConformanceOptions` |
 | `app.broadcast()` | `testBroadcastDriver(name, setup)` ([Broadcasting](broadcasting.md#your-own-driver)) |
-| `app.db()` | `testDatabaseDriver(name, { connection, driver })` |
+| `app.db()` | `testDatabaseDriver(name, { connection, driver })`, and seven more suites for [database drivers](#database-drivers) |
 
 A cache store, for example:
 
-<!-- snippet -->
 ```ts
 import { testCacheStore } from 'mimarjs/testing/conformance'
 import { dynamoCacheStore } from '../src/index.ts'
@@ -270,13 +279,77 @@ import { dynamoCacheStore } from '../src/index.ts'
 testCacheStore('dynamo', dynamoCacheStore, { shared: true })
 ```
 
+A cache store, a queue driver, a session driver and the others take a factory the suite calls itself. A suite that needs more says so in its options: `scope` runs each test inside a unit of work of an application, for a driver that needs one (`{ scope: (work) => app.scope(work) }`); `realTime: true` on `QueueConformanceOptions` and `clock: 'server'` on `CacheConformanceOptions` tell the suite that the service keeps its own time, so it waits for delays instead of moving the clock; `shared: false` says a store is kept in memory, so two stores do not see each other's entries.
+
+### Drivers that read back
+
+A mail transport and a broadcast driver send what a service receives, so their suites ask for a **harness**: the driver, and a function that reads back what the service got. The suite sends through the driver, then compares:
+
+<!-- setup
+import type { BroadcastDriver } from 'mimarjs/broadcast'
+import type { MailTransport } from 'mimarjs/mail'
+import type { DeliveredMail, ReceivedBroadcast } from 'mimarjs/testing/conformance'
+declare const acmeTransport: MailTransport
+declare const acmeBroadcastDriver: BroadcastDriver
+declare function readTestInbox(): Promise<readonly DeliveredMail[]>
+declare function readTestChannels(): Promise<readonly ReceivedBroadcast[]>
+-->
+```ts
+import { testBroadcastDriver, testMailTransport } from 'mimarjs/testing/conformance'
+
+testMailTransport('acme', () => ({
+    transport: acmeTransport,
+    delivered: readTestInbox,       // every message the service accepted, oldest first
+}))
+
+testBroadcastDriver('acme', () => ({
+    driver: acmeBroadcastDriver,
+    received: readTestChannels,     // every broadcast the service received, one entry per channel
+}))
+```
+
+`MailTransportHarness` and `BroadcastDriverHarness` are what the functions return. Both may also have `run` (where a send works, such as inside an application's scope, for a transport that uses the HTTP client) and `close` (releases what the harness holds, after each test). A mail harness adds nothing else; a broadcast harness adds `accepts` for a driver that signs subscriptions. `delivered()` gives `DeliveredMail` objects, and `received()` gives `ReceivedBroadcast` ones. For a mail transport, `MailConformanceOptions` takes `failing`, a harness whose service refuses every message, to check that `send` rejects. `conformanceMessage(overrides)` makes the message the suite sends, with every field a test does not set left plain: use it in your own tests of the transport.
+
+### Database drivers
+
+A package that adds a database driver runs the suites a built-in driver passes. Each takes the database to test, as `{ connection, driver }`: `connection` is a URL or the separate fields of a test database, whose tables the suites create and drop, and `driver` is the driver's factory, which the suite uses instead of the built-in one for the connection's driver name:
+
+<!-- setup
+declare const url: string
+-->
+```ts
+import {
+    testDatabaseDriver,
+    testFactories,
+    testMigrator,
+    testModels,
+    testPagination,
+    testQueryBuilder,
+    testRelationships,
+    testSchemaBuilder,
+} from 'mimarjs/testing/conformance'
+import { libsqlDriver } from '../src/index.ts'
+
+const database = { connection: { url }, driver: libsqlDriver }
+
+testDatabaseDriver('libsql', database)    // values survive a round trip, failures are classified, transactions behave
+testQueryBuilder('libsql', database)      // the query builder's grammar
+testSchemaBuilder('libsql', database)     // schema changes, read back through introspection
+testMigrator('libsql', database)          // ordering, batches, locks, schema dumps
+testModels('libsql', database)            // reads, writes, column types, hooks
+testRelationships('libsql', database)     // loading, counting and querying through relationships
+testPagination('libsql', database)        // page, simple and cursor pagination
+testFactories('libsql', database)         // factories and seeders
+```
+
+`ConformanceDatabase` is the type of that argument, and `DatabaseConformanceOptions` the one `testDatabaseDriver` and `testQueryBuilder` take. Register the driver under a name of its own with `app.db().extend('libsql', () => libsqlDriver())`, [as the database guide shows](database.md#drivers).
+
 A driver registered under a built-in name, such as `redis`, replaces the built-in one. Log channels and notification channels have no suite: a log channel writes lines, and a notification channel sends what its own service accepts.
 
 ## Testing a package
 
 Test the package the way an application uses it: a small fixture application in the package's tests that lists its provider.
 
-<!-- snippet -->
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -290,7 +363,7 @@ test('the portal answers', async () => {
     const app = await createTestApp(setup.create(), { env: { BILLING_KEY: 'test' } })
     const response = await app.get('/billing/portal')
     response.assertOk()
-    assert.equal(response.json().currency, 'usd')
+    assert.equal(response.json<{ currency: string }>().currency, 'usd')
 })
 ```
 
@@ -310,9 +383,39 @@ The fixture holds what an application would: `routes/`, `config/` files to check
 
 - No discovery of providers from `package.json`: an application lists each provider.
 - No `vendor:publish`. Configuration is changed in a `config/` file, behaviour by registering again in the application's provider, views through options, and pages through an install command.
-- Packages cannot add validation messages in other languages or password defaults through the provider yet. A package exports its own rules, built with `check()`, for the application's inputs.
+- Packages cannot add validation messages in other languages or password defaults through the provider. A package exports its own rules, built with `check()`, for the application's inputs.
 - No building of frontend files: a package serves files it built before publishing.
 - No conformance suite for log channels or notification channels.
+
+## Reference
+
+From `mimarjs/testing/conformance`, the suites a driver package runs. Each call defines a group of tests on Node's test runner, so call it at the top of a test file.
+
+| Name | What it does |
+| --- | --- |
+| `testCacheStore(name, factory, options?)`, `testSessionDriver(...)`, `testQueueDriver(...)`, `testDiskDriver(...)`, `testFeatureStore(...)`, `testWorkflowStore(...)` | The suite of a [driver](#drivers) in the table there |
+| `testMailTransport(name, setup, options?)`, `testBroadcastDriver(name, setup)` | The suites of a mail transport and a broadcast driver, which read back what the service received |
+| `testDatabaseDriver(name, options)` | The suite of a database driver: round trips of every value, failure classes, transactions |
+| `testQueryBuilder(name, options)` | Every query builder feature on the database, compared with the answers the other databases give |
+| `testSchemaBuilder(name, options)` | Every schema operation, read back through the builder's introspection |
+| `testMigrator(name, options)` | The migrator: ordering, batches, the lock that keeps two runners apart, failed migrations and schema dumps |
+| `testModels(name, options)` | Models: reads, every write, each column type, defaults, `updatedAt` and hooks |
+| `testRelationships(name, options)` | Every kind of relationship, loaded, counted and queried through |
+| `testPagination(name, options)` | `paginate()`, `simplePaginate()` and `cursorPaginate()` |
+| `testFactories(name, options)` | Factories, states, sequences, `for()`, `has()`, `attach()` and seeders |
+| `conformanceMessage(overrides?)` | The message the mail suite sends, with the fields a test does not set left plain |
+
+| Type | Describes |
+| --- | --- |
+| `CacheConformanceOptions` | The options of `testCacheStore`: `clock`, `shared`, `scope`, `config` |
+| `SessionConformanceOptions` | The options of `testSessionDriver`: `concurrent`, `scope`, `config` |
+| `QueueConformanceOptions` | The options of `testQueueDriver`: `scope`, `config`, `database`, `redis`, `cache`, `realTime`, `unordered`, `clearRemovesReserved` |
+| `DiskConformanceOptions` | The options of `testDiskDriver`: `keepsContentType`, `streamSize` |
+| `FeatureConformanceOptions`, `WorkflowConformanceOptions` | The options of `testFeatureStore` and `testWorkflowStore`: `scope` |
+| `MailConformanceOptions` | The options of `testMailTransport`: `failing` |
+| `MailTransportHarness`, `DeliveredMail` | What the mail setup returns, and a message as it arrived |
+| `BroadcastDriverHarness`, `ReceivedBroadcast` | What the broadcast setup returns, and a broadcast as the service received it |
+| `DatabaseConformanceOptions`, `ConformanceDatabase` | The database to test: `connection` and, when it is not the built-in driver, `driver` |
 
 ## Coming from Laravel
 

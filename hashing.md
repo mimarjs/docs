@@ -64,7 +64,11 @@ When you change the cost, stored hashes keep working: each hash records the para
 | `hash.needsRehash(hashed)` | Whether the hash was made with another cost or algorithm |
 | `new Password(text)`, `password.expose()` | Wraps text; gives it back |
 | `Hasher` | The class behind `hash`, from the container: `app.resolve(Hasher)` |
-| `hashPresets` | The parameters of each cost |
+| `hashPresets` | The `HashParameters` of each cost: `hashPresets.standard` is `{ memory: 65536, passes: 3, parallelism: 1 }` |
+
+| Type | Describes |
+| --- | --- |
+| `HashParameters` | The cost of one hash: `memory` in KiB, `passes` and `parallelism` |
 
 `hash` uses the application of the current request or command. In a test, `app.swap(Hasher, new Hasher('low'))` replaces it.
 
