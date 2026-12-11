@@ -9,7 +9,7 @@ What changes between Mimar releases, and what to change in your application for 
 An application names one version of Mimar in its `package.json`. To move to another, install it, then let the checks show what the new version expects:
 
 ```bash
-npm install mimarjs@0.0.1-alpha.2
+npm install mimarjs@0.0.1-alpha.3
 npx mimar types
 npm run check
 npm test
@@ -21,7 +21,7 @@ The installed version brings its own guides: `npx mimar docs upgrade` prints thi
 
 ## What an upgrade does not change
 
-The files the base application or a [starter kit](starter-kits.md) gave you (`bootstrap/`, `config/`, `routes/`, the handlers, the pages, the migrations and the tests) are your code from the day the application is created. A release never edits them. When a release changes them in a way your application should follow, its section below says what to copy, and the history on GitHub shows the change: [mimarjs/mimar](https://github.com/mimarjs/mimar) for the base application, [mimarjs/react-starter-kit](https://github.com/mimarjs/react-starter-kit) for the React kit. An application made before the kits, with `create-mimar` 0.0.1-alpha.2 or earlier, started from what is now the React kit.
+The files the base application or a [starter kit](starter-kits.md) gave you (`bootstrap/`, `config/`, `routes/`, the handlers, the pages, the migrations and the tests) are your code from the day the application is created. A release never edits them. When a release changes them in a way your application should follow, its section below says what to copy, and the history on GitHub shows the change: [mimarjs/mimar](https://github.com/mimarjs/mimar) for the base application, [mimarjs/react-starter-kit](https://github.com/mimarjs/react-starter-kit), [mimarjs/vue-starter-kit](https://github.com/mimarjs/vue-starter-kit) and [mimarjs/svelte-starter-kit](https://github.com/mimarjs/svelte-starter-kit) for the kits. An application made before the kits, with `create-mimar` 0.0.1-alpha.2 or earlier, started from what is now the React kit.
 
 ## How each release is described
 
@@ -112,6 +112,32 @@ The starter changed in this release. Copy what your application needs from [mima
 - **`tests/setup.ts`:** `preventStrayRequests: true`, so a test that calls another service without faking it fails instead of reaching the network.
 - **Deployment:** the `Dockerfile`, `.dockerignore` and `compose.yaml` ([Deployment](deployment.md)).
 - **Agent instructions:** `AGENTS.md` and the skills in `.agents/skills/`, which now cover mail, notifications, files, the HTTP client, feature flags and workflows.
+
+## 0.0.1-alpha.3
+
+This release adds [social login](socialite.md) through every provider Laravel Socialite lists, [password confirmation](authentication.md#confirming-the-password) and [two-factor authentication](authentication.md#two-factor-authentication), what a [package](packages.md) needs from its service provider (and `npm create mimar-package` to start one), [rules by name](validation.md#rules-by-name), [messages in other languages](validation.md#messages-in-other-languages) and [password defaults](validation.md#password-defaults), and the [config folder](configuration.md#the-config-folder) with `mimar config:show` and `mimar config:publish`. None of them needs anything from an application until it uses them.
+
+`create-mimar` now asks which [starter kit](starter-kits.md) to use: the base application, the default, or the React, Vue or Svelte kit, each with [options](starter-kits.md#options) for teams, two-factor authentication and social login.
+
+It also fixes response bodies that came back empty when a garbage collection ran before they were read: the results of `http.pool()`, files read from an S3 disk, and a mounted handler's response through `app.fetch()`.
+
+### Smaller changes
+
+**Impact: Low.**
+
+- When two providers render the same error class with `exceptions.render()`, the later one now wins where the earlier one did, so the application's provider, listed last, replaces a package's renderer.
+- `mimar about` and the duplicate-name message say which provider added a definition with `app.add()`, such as `app.add() in the "billing" provider`. A test that compares that source sees the provider's name.
+- The framework has a `services` section now, the OAuth clients of social login, read with `config().services`. Your own section in `config/services.ts`, `export const services`, read with `config(services)`, is unchanged.
+- `install:api` looks at the user model when it runs. An application that adds the two-factor columns after running it keeps a `POST /api/tokens` that takes the password alone: add the check that [Tokens and two-factor authentication](authentication.md#tokens-and-two-factor-authentication) shows.
+
+### From the React starter kit
+
+An application made with `create-mimar` 0.0.1-alpha.2 or earlier started from what is now the React kit. The kit changed in this release. Copy what your application needs from [mimarjs/react-starter-kit](https://github.com/mimarjs/react-starter-kit):
+
+- **Config files:** the kit has Laravel's ten files in `config/` ([The config folder](configuration.md#the-config-folder)). They are optional, since a section without a file keeps the framework's values. `npx mimar config:publish session` writes one; `--all` writes every section and keeps the files you have, `config/services.ts` included. For the social login clients, copy the kit's `defineConfig('services', …)` into your `config/services.ts`, above your own section.
+- **Health test:** `tests/feature/health.test.ts`, which checks that `/up` answers.
+- **Options:** teams, two-factor authentication and social login are in the kit's repository, each in its own files and in the lines between comments such as `// @teams` and `// @end` in shared files. Add one by copying them ([Options](starter-kits.md#options)).
+- **Agent instructions:** `AGENTS.md` and the skills in `.agents/skills/`, which now cover the config files, `config:show`, rules by name, messages in other languages and password defaults.
 
 ## Coming from Laravel
 
